@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
+import { cookies } from "next/headers";
 import { Lexend_Deca, Manrope } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./provider";
@@ -63,10 +64,11 @@ export default async function RootLayout({
 }>) {
   // The CSP nonce is generated per request, so every page must be rendered per
   // request; a build-time prerender would ship script tags without a nonce.
+  const theme = (await cookies()).get("theme")?.value;
   await connection();
 
   return (
-    <html lang="en" className="dark">
+    <html lang="en" className={theme === "dark" ? "dark" : undefined}>
       <body
         className={`${manrope.variable} ${Lexend.variable} font-sans antialiased`}
       >
