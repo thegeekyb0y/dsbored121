@@ -95,33 +95,33 @@ export default function TodoList() {
   const getPriorityColor = (p: string) => {
     if (p === "HIGH") return "text-red-400 border-red-400/50 bg-red-400/10";
     if (p === "LOW")
-      return "text-green-400 border-green-400/50 bg-green-400/10";
+      return "text-success border-green-400/50 bg-green-400/10";
     return "text-yellow-400 border-yellow-400/50 bg-yellow-400/10";
   };
 
   return (
-    <div className="h-full flex flex-col bg-krakedblue/20 border border-krakedlight/20 p-6 shadow-lg backdrop-blur-md overflow-hidden">
-      <h3 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
-        <CheckCircle2 className="w-6 h-6 text-green-400" />
+    <div className="h-full flex flex-col bg-surface border border-line-strong/20 p-6 shadow-lg backdrop-blur-md overflow-hidden">
+      <h3 className="text-xl font-bold text-text mb-4 flex items-center gap-2">
+        <CheckCircle2 className="w-6 h-6 text-success" />
         Tasks
       </h3>
 
       {/* Input Area */}
-      <div className="flex flex-col gap-3 mb-6 p-4 bg-black/20 rounded-lg border border-white/5">
+      <div className="flex flex-col gap-3 mb-6 p-4 bg-surface-2 rounded-lg border border-line">
         <input
           type="text"
           value={newTodo}
           onChange={(e) => setNewTodo(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && handleAdd()}
           placeholder="Add a new task..."
-          className="bg-transparent border-b border-gray-600 p-2 text-white focus:border-green-500 outline-none placeholder:text-gray-500"
+          className="bg-transparent border-b border-line p-2 text-text focus-visible:shadow-focus outline-none placeholder:text-text-3"
         />
 
         <div className="flex gap-3 items-center">
           <select
             value={priority}
             onChange={(e) => setPriority(e.target.value as Priority)}
-            className="bg-gray-800 text-xs text-white px-3 py-1.5 rounded border border-gray-600 outline-none focus:border-green-500"
+            className="bg-surface-2 text-xs text-text px-3 py-1.5 rounded border border-line outline-none focus-visible:shadow-focus"
           >
             <option value="HIGH">High Priority</option>
             <option value="MEDIUM">Medium Priority</option>
@@ -132,12 +132,12 @@ export default function TodoList() {
             type="date"
             value={dueDate}
             onChange={(e) => setDueDate(e.target.value)}
-            className="bg-gray-800 text-xs text-white px-3 py-1.5 rounded border border-gray-600 outline-none focus:border-green-500 scheme-dark"
+            className="bg-surface-2 text-xs text-text px-3 py-1.5 rounded border border-line outline-none focus-visible:shadow-focus scheme-dark"
           />
 
           <button
             onClick={handleAdd}
-            className="ml-auto bg-green-600 hover:bg-green-500 text-white p-2 rounded-full transition-colors"
+            className="ml-auto bg-accent-brand hover:bg-accent-brand text-text p-2 rounded-full transition-colors"
           >
             <Plus className="w-4 h-4" />
           </button>
@@ -147,9 +147,9 @@ export default function TodoList() {
       {/* List Area */}
       <div className="flex-1 overflow-y-auto space-y-2 pr-2 scrollbar-thin scrollbar-thumb-gray-700 scrollbar-track-transparent">
         {loading ? (
-          <p className="text-center text-gray-500 py-4">Loading tasks...</p>
+          <p className="text-center text-text-3 py-4">Loading tasks...</p>
         ) : todos.length === 0 ? (
-          <div className="text-center text-gray-500 py-8 flex flex-col items-center">
+          <div className="text-center text-text-3 py-8 flex flex-col items-center">
             <CheckCircle2 className="w-12 h-12 mb-2 opacity-20" />
             <p>No tasks yet. Stay focused!</p>
           </div>
@@ -159,16 +159,16 @@ export default function TodoList() {
               key={todo.id}
               className={`group flex items-center gap-3 p-3 rounded-lg border transition-all duration-200 ${
                 todo.completed
-                  ? "bg-black/20 border-transparent opacity-60"
-                  : "bg-krakedblue/10 border-white/5 hover:border-white/10 hover:bg-krakedblue/20"
+                  ? "bg-surface-2 border-transparent opacity-60"
+                  : "bg-surface-2 border-line hover:border-line hover:bg-surface"
               }`}
             >
               <button
                 onClick={() => toggleComplete(todo.id, todo.completed)}
-                className="text-gray-400 hover:text-green-400 transition-colors"
+                className="text-text-3 hover:text-success transition-colors"
               >
                 {todo.completed ? (
-                  <CheckCircle2 className="w-5 h-5 text-green-500" />
+                  <CheckCircle2 className="w-5 h-5 text-success" />
                 ) : (
                   <Circle className="w-5 h-5" />
                 )}
@@ -177,7 +177,7 @@ export default function TodoList() {
               <div className="flex-1 min-w-0">
                 <p
                   className={`truncate ${
-                    todo.completed ? "line-through text-gray-500" : "text-white"
+                    todo.completed ? "line-through text-text-3" : "text-text"
                   }`}
                 >
                   {todo.title}
@@ -191,7 +191,7 @@ export default function TodoList() {
                     {todo.priority}
                   </span>
                   {todo.dueDate && (
-                    <span className="flex items-center gap-1 text-gray-400">
+                    <span className="flex items-center gap-1 text-text-3">
                       <CalendarIcon className="w-3 h-3" />
                       {new Date(todo.dueDate).toLocaleDateString(undefined, {
                         month: "short",
@@ -204,7 +204,7 @@ export default function TodoList() {
 
               <button
                 onClick={() => deleteTodo(todo.id)}
-                className="opacity-0 group-hover:opacity-100 text-gray-500 hover:text-red-400 transition-opacity p-2"
+                className="opacity-0 group-hover:opacity-100 text-text-3 hover:text-red-400 transition-opacity p-2"
               >
                 <Trash2 className="w-4 h-4" />
               </button>
