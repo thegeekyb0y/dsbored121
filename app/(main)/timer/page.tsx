@@ -1,11 +1,15 @@
 "use client";
 
 import { useSession } from "next-auth/react";
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
+import { PlayIcon } from "lucide-react";
+
 import ModeSelector from "@/app/components/ModeSelector";
 import SubjectSelect from "@/app/components/SubjectSelect";
 import UnifiedTimer from "@/app/components/UnifiedTimer";
-import { PlayIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { FieldError } from "@/components/ui/field-error";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function TimerPage() {
   const { status } = useSession();
@@ -14,42 +18,53 @@ export default function TimerPage() {
   const [timerActive, setTimerActive] = useState(false);
   const [showSubjectSelect, setShowSubjectSelect] = useState(false);
   const [isCheckingSession, setIsCheckingSession] = useState(true);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    if (status === "authenticated") {
-      const checkActiveSession = async () => {
-        try {
-          const response = await fetch("/api/sessions/active");
-          const data = await response.json();
-
-          if (data.activeSession) {
-            // There's an active session, restore the UI state
-            setSubject(data.activeSession.tag);
-            setTimerActive(true);
-            setShowSubjectSelect(false);
-          }
-        } catch (error) {
-          console.error("Failed to check active session:", error);
-        } finally {
-          setIsCheckingSession(false);
-        }
-      };
-
-      checkActiveSession();
-    } else if (status === "unauthenticated") {
-      setIsCheckingSession(false);
+    if (status !== "authenticated") {
+      if (status === "unauthenticated") {
+        // Defer to avoid a synchronous setState inside the effect body.
+        const timer = setTimeout(() => setIsCheckingSession(false), 0);
+        return () => clearTimeout(timer);
+      }
+      return;
     }
+
+    let cancelled = false;
+
+    async function checkActiveSession() {
+      try {
+        const response = await fetch("/api/sessions/active");
+        const data = await response.json();
+        if (!cancelled && data.activeSession) {
+          setSubject(data.activeSession.tag);
+          setTimerActive(true);
+          setShowSubjectSelect(false);
+        }
+      } catch (err) {
+        console.error("Failed to check active session:", err);
+      } finally {
+        if (!cancelled) setIsCheckingSession(false);
+      }
+    }
+
+    checkActiveSession();
+    return () => {
+      cancelled = true;
+    };
   }, [status]);
 
   const handleStartClick = () => {
+    setError("");
     setShowSubjectSelect(true);
   };
 
   const handleSubjectConfirm = () => {
     if (!subject) {
-      alert("Please select a subject");
+      setError("Pick a subject before starting.");
       return;
     }
+    setError("");
     setShowSubjectSelect(false);
     setTimerActive(true);
   };
@@ -66,13 +81,15 @@ export default function TimerPage() {
     setShowSubjectSelect(false);
   };
 
-  // --- GUEST LAYOUT ---
   if (status === "unauthenticated") {
     return (
-      <div className="w-full flex flex-col items-center justify-center gap-4 bg-linear-to-b from-krakedblue/40 to-krakedbg/10 py-6 md:py-10 border border-krakedlight/20 rounded-xl px-4">
-        <div className="text-4xl font-bold pt-4 pb-2 hidden md:block">
-          Study Timer
-        </div>
+      <div className="flex flex-col items-center gap-6">
+        <header className="flex flex-col items-center gap-2 text-center">
+          <h1 className="text-display-2 font-semibold text-text">Study timer</h1>
+          <p className="max-w-md text-body text-text-2">
+            Guest sessions are not recorded. Sign in to keep streaks and stats.
+          </p>
+        </header>
         <ModeSelector mode={mode} onModeChange={setMode} />
         <UnifiedTimer
           mode={mode}
@@ -86,64 +103,64 @@ export default function TimerPage() {
 
   if (isCheckingSession) {
     return (
-      <div className="w-full flex flex-col items-center justify-center gap-4 bg-krakedbg/10 py-6 md:py-10 border border-krakedlight/20 rounded-xl px-4 min-h-[400px]">
-        <div className="text-gray-400">Just a second...</div>
+      <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
+        <Skeleton className="h-8 w-40" />
+        <Skeleton className="h-64 w-full rounded-panel" />
       </div>
     );
   }
 
-  // --- AUTHENTICATED LAYOUT ---
   return (
-    <div className="w-full flex flex-col items-center bg-linear-to-b from-krakedblue/30 to-krakedblue/0 py-6 md:py-8 border border-krakedlight/20 rounded-xl px-4">
-      {/* Hidden on mobile because UnifiedTimer has its own header now */}
-      <h1 className="text-4xl font-bold text-center mb-8 hidden md:block">
-        Study Timer
-      </h1>
+    <div className="flex flex-col items-center gap-6">
+      <header className="flex flex-col items-center gap-2 text-center">
+        <h1 className="text-display-2 font-semibold text-text">Study timer</h1>
+        <p className="max-w-md text-body text-text-2">
+          {timerActive
+            ? "Session running. Pauses are recorded, not estimated."
+            : "Pick a mode and a subject, then start the session."}
+        </p>
+      </header>
 
-      <div className="flex flex-col items-center w-full max-w-3xl">
-        <ModeSelector
-          mode={mode}
-          onModeChange={(newMode) => !timerActive && setMode(newMode)}
-        />
+      <ModeSelector
+        mode={mode}
+        onModeChange={(newMode) => !timerActive && setMode(newMode)}
+      />
 
-        {showSubjectSelect && (
-          <div className="w-full max-w-sm mb-6 p-6 bg-gray-800 shadow-xl z-20 rounded-xl border border-gray-700">
-            <SubjectSelect value={subject} onChange={setSubject} />
-            <div className="flex gap-4 mt-4">
-              <button
-                onClick={handleSubjectConfirm}
-                disabled={!subject}
-                className="flex-1 bg-krakedblue2 hover:bg-krakedblue2/80 text-white px-4 py-2 rounded-md font-semibold disabled:opacity-50"
-              >
-                Start
-              </button>
-              <button
-                onClick={() => setShowSubjectSelect(false)}
-                className="flex-1 bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-md font-semibold"
-              >
-                Cancel
-              </button>
-            </div>
+      {showSubjectSelect ? (
+        <div className="w-full max-w-sm rounded-panel border border-line bg-surface p-5 shadow-card">
+          <SubjectSelect value={subject} onChange={setSubject} />
+          <FieldError className="mt-2">{error}</FieldError>
+          <div className="mt-4 flex gap-3">
+            <Button className="flex-1" onClick={handleSubjectConfirm}>
+              Start
+            </Button>
+            <Button
+              variant="secondary"
+              className="flex-1"
+              onClick={() => {
+                setShowSubjectSelect(false);
+                setError("");
+              }}
+            >
+              Cancel
+            </Button>
           </div>
-        )}
+        </div>
+      ) : null}
 
-        {!timerActive ? (
-          <button
-            onClick={handleStartClick}
-            className="bg-green-700 hover:bg-green-800 border-2 flex items-center gap-4 border-krakedlight text-white px-4 md:px-8 py-4 md:py-6 font-normal text-2xl shadow-lg transition-transform hover:scale-105 active:scale-95 justify-center"
-          >
-            <PlayIcon className="w-6 h-6 md:w-8 md:h-8 fill-current" />
-            Start Study Session
-          </button>
-        ) : (
-          <UnifiedTimer
-            mode={mode}
-            onComplete={handleComplete}
-            subject={subject}
-            onSessionRestored={handleSessionRestored}
-          />
-        )}
-      </div>
+      {!timerActive ? (
+        <Button size="lg" onClick={handleStartClick} className="px-8">
+          <PlayIcon className="size-5 fill-current" />
+          Start study session
+        </Button>
+      ) : (
+        <UnifiedTimer
+          mode={mode}
+          onComplete={handleComplete}
+          subject={subject}
+          onSessionRestored={handleSessionRestored}
+        />
+      )}
     </div>
   );
 }
