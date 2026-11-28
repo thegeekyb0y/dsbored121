@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Lexend_Deca, Manrope } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./provider";
@@ -55,11 +56,15 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // The CSP nonce is generated per request, so every page must be rendered per
+  // request; a build-time prerender would ship script tags without a nonce.
+  await connection();
+
   return (
     <html lang="en" className="dark">
       <body
