@@ -10,6 +10,9 @@ import { useEffect, useState, useCallback } from "react";
 import { ArrowLeft, Copy } from "lucide-react";
 import { RoomDetailSkeleton } from "@/app/components/RoomsSkeleton";
 import LiveTimer from "@/app/components/LiveTimer";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 interface Member {
   id: string;
@@ -85,6 +88,7 @@ export default function RoomPage() {
   const [roomData, setRoomData] = useState<RoomData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [copied, setCopied] = useState(false);
   const [activeSessions, setActiveSessions] = useState<
     Map<string, ActiveSessionState>
   >(new Map());
@@ -240,160 +244,183 @@ export default function RoomPage() {
   }, [channel]);
 
   if (loading) return <RoomDetailSkeleton />;
-  if (error) return <div>Error: {error}</div>;
-  if (!roomData) return <div>Room not found</div>;
+  if (error || !roomData) {
+    return (
+      <div className="mx-auto max-w-md rounded-panel border border-line bg-surface p-8 text-center">
+        <h1 className="text-title font-semibold text-text">
+          Room unavailable
+        </h1>
+        <p className="mt-2 text-body text-text-2">
+          {error || "This room could not be found."}
+        </p>
+        <Button className="mt-6" onClick={() => router.push("/rooms")}>
+          Back to rooms
+        </Button>
+      </div>
+    );
+  }
 
   const isHost = session?.user?.id === roomData.room.hostId;
 
-  const handleCopy = () => {
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(roomData.room.code);
-    } else {
-      const el = document.createElement("textarea");
-      el.value = roomData.room.code;
-      document.body.appendChild(el);
-      el.select();
-      document.execCommand("copy");
-      document.body.removeChild(el);
+  const handleCopy = async () => {
+    try {
+      if (navigator.clipboard) {
+        await navigator.clipboard.writeText(roomData.room.code);
+      } else {
+        const el = document.createElement("textarea");
+        el.value = roomData.room.code;
+        document.body.appendChild(el);
+        el.select();
+        document.execCommand("copy");
+        document.body.removeChild(el);
+      }
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch (copyError) {
+      console.error("Failed to copy room code:", copyError);
     }
   };
 
   return (
-    <div className="max-w-4xl mx-auto px md:px-4 py-12">
-      <div className="bg-krakedblue/20 border border-krakedlight/30 shadow p-2 md:p-6 mb-6 ">
-        <div className="flex justify-between items-start">
-          <div className="flex items-center gap-4 mb-2">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+      <header className="flex flex-col gap-5 rounded-panel border border-line bg-surface p-6 shadow-card">
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex items-center gap-3">
             <button
+              type="button"
+              aria-label="Back to rooms"
               onClick={() => router.back()}
-              className="p-2 hover:bg-white/10 rounded-full transition"
+              className="inline-flex size-9 items-center justify-center rounded-card text-text-2 transition-colors hover:bg-surface-2 hover:text-text focus-visible:outline-none focus-visible:shadow-focus"
             >
-              <ArrowLeft className="w-6 h-6 text-white" />
+              <ArrowLeft className="size-5" />
             </button>
-            <h1 className="md:text-3xl text-lg font-bold">
-              {roomData.room.name}
-            </h1>
+            <div>
+              <h1 className="text-title font-semibold text-text">
+                {roomData.room.name}
+              </h1>
+              <p className="mt-1 text-label text-text-3">
+                Share this code to invite people
+              </p>
+            </div>
           </div>
-          <p className="text-krakedblue2 md:block hidden p-2 mb-4">
-            Room Code: {roomData.room.code}
-          </p>
+          {isHost ? <Badge variant="warning">Host</Badge> : null}
         </div>
 
-        <div className="md:mt-2 px-2">
-          <p className="md:text-lg text-sm text-krakedlight">
-            Share this code to invite your friends!
-          </p>
-          <button
-            onClick={handleCopy}
-            className="mt-2 flex items-center justify-center gap-2 bg-krakedblue px-4 py-2 rounded-xs text-white hover:bg-blue-600 transition-colors"
-          >
-            <Copy className="h-4 w-4" />
-            <span>Copy Room Code</span>
-          </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <code className="rounded-card border border-line bg-surface-2 px-3 py-2 font-mono text-mono tracking-[0.2em] text-text">
+            {roomData.room.code}
+          </code>
+          <Button variant="secondary" size="sm" onClick={handleCopy}>
+            <Copy className="size-4" />
+            {copied ? "Copied" : "Copy code"}
+          </Button>
         </div>
-      </div>
+      </header>
 
-      <div className="bg-krakedblue/20 shadow p-6 rounded-lg">
-        <h2 className="text-xl font-semibold mb-4">
-          Members ({roomData.members.length})
-        </h2>
+      <section className="overflow-hidden rounded-panel border border-line bg-surface shadow-card">
+        <div className="flex items-center justify-between border-b border-line px-6 py-4">
+          <h2 className="text-label font-medium text-text">
+            Members ({roomData.members.length})
+          </h2>
+          <span className="text-mono text-text-3">
+            {activeSessions.size} studying
+          </span>
+        </div>
 
-        <div className="space-y-3">
+        <ul className="divide-y divide-line">
           {roomData.members.map((member) => {
             const activeSession = activeSessions.get(member.user.id);
             const isActive = !!activeSession && !activeSession.isPaused;
             const isPaused = !!activeSession && activeSession.isPaused;
             const studyDuration = studyDurations[member.user.id] || 0;
             const isSelf = session?.user?.id === member.user.id;
-
             const userImageSrc = getUserImage(member.user);
+            const isHostMember = member.user.id === roomData.room.hostId;
 
             return (
-              <div
+              <li
                 key={member.id}
-                className={`flex items-center gap-3 p-3 transition-colors ${
-                  isSelf
-                    ? "bg-krakedblue/80 border border-krakedyellow"
-                    : "bg-krakedblue/60"
-                }`}
+                className={cn(
+                  "flex items-center gap-3 px-6 py-3",
+                  isSelf && "bg-surface-2"
+                )}
               >
-                {/* Status dot */}
-                <div
-                  className={`w-3 h-3 rounded-full shrink-0 ${
-                    isActive
-                      ? "bg-green-500 animate-pulse"
-                      : isPaused
-                      ? "bg-yellow-500"
-                      : "bg-gray-500"
-                  }`}
+                <span
+                  aria-hidden="true"
                   title={isActive ? "Active" : isPaused ? "Paused" : "Offline"}
+                  className={cn(
+                    "size-2.5 shrink-0 rounded-full",
+                    isActive
+                      ? "animate-pulse bg-success"
+                      : isPaused
+                        ? "bg-warning"
+                        : "bg-line-strong"
+                  )}
                 />
 
-                {/* 櫨 UPDATED: Avatar Rendering */}
-                <div className="relative w-10 h-10 rounded-full overflow-hidden bg-gray-700 shrink-0">
+                <div className="relative size-9 shrink-0 overflow-hidden rounded-full bg-surface-3">
                   {userImageSrc ? (
                     <Image
                       src={userImageSrc}
                       alt={member.user.name || "User"}
                       fill
                       className="object-cover"
-                      unoptimized={true} // Keep for external/preset images
+                      unoptimized
                     />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-xs text-white font-bold">
+                    <span className="flex size-full items-center justify-center text-mono font-medium text-text-2">
                       {member.user.name ? member.user.name[0] : "U"}
-                    </div>
+                    </span>
                   )}
                 </div>
 
-                <div className="flex-1">
-                  <p className="font-medium text-white">
-                    {member.user.name || "Unknown"}
-                    {isSelf && (
-                      <span className="ml-2 text-xs text-krakedyellow">
-                        (You)
-                      </span>
-                    )}
+                <div className="min-w-0 flex-1">
+                  <p className="flex items-center gap-2 text-label font-medium text-text">
+                    <span className="truncate">
+                      {member.user.name || "Unknown"}
+                    </span>
+                    {isSelf ? (
+                      <span className="text-mono text-text-3">(you)</span>
+                    ) : null}
                   </p>
 
                   {isActive ? (
-                    <div className="flex items-center gap-2">
+                    <p className="mt-0.5 flex items-center gap-2 text-mono text-text-2">
                       <LiveTimer
                         startedAt={activeSession.startedAt}
                         completedToday={activeSession.completedToday}
-                        className="text-green-400 font-semibold text-sm"
+                        className="font-medium text-success"
                       />
-                      <span className="text-gray-400">ﾂｷ</span>
-                      <span className="text-xs text-gray-400">
-                        {activeSession.tag}
-                      </span>
-                    </div>
+                      <span className="text-text-3">·</span>
+                      <span className="truncate">{activeSession.tag}</span>
+                    </p>
                   ) : isPaused ? (
-                    <p className="text-sm text-yellow-400">
+                    <p className="mt-0.5 text-mono text-warning">
                       Paused
-                      <span className="ml-2 text-gray-400">
-                        | Studied Today: {formatDuration(studyDuration)}
+                      <span className="ml-2 text-text-3">
+                        Studied today: {formatDuration(studyDuration)}
                       </span>
                     </p>
                   ) : (
-                    <p className="text-sm text-gray-500">
+                    <p className="mt-0.5 text-mono text-text-3">
                       Offline
-                      <span className="ml-2 text-gray-400">
-                        | Studied Today: {formatDuration(studyDuration)}
+                      <span className="ml-2">
+                        Studied today: {formatDuration(studyDuration)}
                       </span>
                     </p>
                   )}
                 </div>
 
-                {member.user.id === roomData.room.hostId && (
-                  <span className="ml-auto text-xs bg-krakedyellow text-gray-900 px-2 py-1 rounded-full shrink-0 font-medium">
+                {isHostMember ? (
+                  <Badge variant="neutral" className="shrink-0">
                     Host
-                  </span>
-                )}
-              </div>
+                  </Badge>
+                ) : null}
+              </li>
             );
           })}
-        </div>
-      </div>
+        </ul>
+      </section>
     </div>
   );
 }
