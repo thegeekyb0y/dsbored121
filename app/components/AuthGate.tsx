@@ -1,8 +1,10 @@
 "use client";
 
 import { useSession, signIn } from "next-auth/react";
-import { Lock, UserLock } from "lucide-react";
+import { UserLock } from "lucide-react";
 import { ReactNode } from "react";
+
+import { Button } from "@/components/ui/button";
 
 interface AuthGateProps {
   children: ReactNode;
@@ -12,7 +14,7 @@ interface AuthGateProps {
 
 export default function AuthGate({
   children,
-  title = "Login Required",
+  title = "Sign in required",
   description = "Sign in to access this feature and sync your progress.",
 }: AuthGateProps) {
   const { status } = useSession();
@@ -20,40 +22,29 @@ export default function AuthGate({
 
   return (
     <div className="relative h-full w-full">
-      {/* Overlay for Guests */}
-      {isGuest && (
-        <div className="absolute inset-0 z-50 flex flex-col items-center justify-center p-6 text-center bg-black/40 backdrop-blur-[3px] border border-white/10 transition-all duration-500">
-          <div className="bg-black/60 p-6 rounded-2xl border border-white/5 shadow-2xl flex flex-col items-center">
-            <div className="flex">
-              <div className="w-16 h-16 flex items-center justify-center mx-auto mb-6">
-                <UserLock className="w-8 h-8 text-white" />
-              </div>
-              <div className="flex flex-col">
-                <h3 className="text-xl font-bold text-white mb-2 text-left">
-                  {title}
-                </h3>
-                <p className="text-sm text-gray-400 mb-6 max-w-fit text-left">
-                  {description}
-                </p>
-              </div>
+      {isGuest ? (
+        <div className="absolute inset-0 z-50 flex items-center justify-center rounded-panel border border-line bg-bg/70 p-6 text-center backdrop-blur-sm">
+          <div className="flex max-w-xs flex-col items-center gap-4 rounded-panel border border-line bg-surface p-6 shadow-lift">
+            <span className="inline-flex size-12 items-center justify-center rounded-panel bg-surface-2 text-text-2">
+              <UserLock className="size-5" />
+            </span>
+            <div className="flex flex-col gap-1">
+              <h3 className="text-title font-semibold text-text">{title}</h3>
+              <p className="text-label text-text-2">{description}</p>
             </div>
-            <button
-              onClick={() => signIn()}
-              className="bg-green-600 hover:bg-green-500 text-white px-6 py-2.5 rounded-full font-semibold text-sm transition-all transform hover:scale-105 shadow-lg shadow-green-900/20"
-            >
-              Login to Unlock
-            </button>
+            <Button size="sm" onClick={() => signIn()}>
+              Sign in to unlock
+            </Button>
           </div>
         </div>
-      )}
+      ) : null}
 
-      {/* The actual content (Blurred if guest) */}
       <div
-        className={`h-full transition-all duration-500 ${
+        className={
           isGuest
-            ? "opacity-20 pointer-events-none filter blur-sm"
-            : "opacity-100"
-        }`}
+            ? "pointer-events-none h-full opacity-20 blur-sm transition-all duration-500"
+            : "h-full transition-all duration-500"
+        }
       >
         {children}
       </div>

@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import WeeklyChart from "./WeeklyChart";
 import { RefreshCw } from "lucide-react";
+
+import WeeklyChart from "./WeeklyChart";
 
 interface DayData {
   date: string;
@@ -38,23 +39,25 @@ export default function WeeklyStatsWidget({
   }, [refreshTrigger]);
 
   return (
-    <div className="h-full flex flex-col bg-krakedblue/20 border border-krakedlight/20 p-6 shadow-lg backdrop-blur-md">
-      <div className="flex justify-between items-center mb-4">
-        <h3 className="text-xl font-bold text-white">Weekly Progress</h3>
+    <div className="flex h-full flex-col rounded-panel border border-line bg-surface p-6 shadow-card">
+      <div className="mb-4 flex items-center justify-between">
+        <h3 className="text-title font-semibold text-text">Weekly progress</h3>
         <button
+          type="button"
+          aria-label="Refresh weekly progress"
           onClick={fetchStats}
-          className={`p-2 hover:bg-white/10 transition-colors ${
+          className={`inline-flex size-8 items-center justify-center rounded-card text-text-3 transition-colors hover:bg-surface-2 hover:text-text focus-visible:outline-none focus-visible:shadow-focus ${
             loading ? "animate-spin" : ""
           }`}
         >
-          <RefreshCw className="w-4 h-4 text-gray-400" />
+          <RefreshCw className="size-4" />
         </button>
       </div>
 
-      <div className="flex-1 h-auto w-full">
+      <div className="flex-1">
         {loading && data.length === 0 ? (
-          <div className="h-full flex items-center justify-center text-gray-500">
-            Loading...
+          <div className="flex h-full items-center justify-center text-body text-text-3">
+            Loading…
           </div>
         ) : (
           <WeeklyChart data={data} />
