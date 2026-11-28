@@ -38,14 +38,24 @@ export default function ActivityHeatmap({
   // Create a map for quick lookup
   const activityMap = new Map(data.map((d) => [d.date, d.minutes]));
 
-  // Get intensity color based on minutes studied
-  const getColor = (minutes: number): string => {
-    if (minutes === 0) return "#0a1a2f";
-    if (minutes < 60) return "#123a6f";
-    if (minutes < 120) return "#1f5fbf";
-    if (minutes < 180) return "#4a88ff";
-    if (minutes < 240) return "#aecdff";
-    return "#dbe9ff";
+  // Intensity is rendered with the brand ramp so the heatmap works in both
+  // themes; level 0 is an empty day.
+  const levelClasses = [
+    "bg-surface-2",
+    "bg-accent-brand/20",
+    "bg-accent-brand/40",
+    "bg-accent-brand/60",
+    "bg-accent-brand/80",
+    "bg-accent-brand",
+  ];
+
+  const getLevel = (minutes: number): number => {
+    if (minutes <= 0) return 0;
+    if (minutes < 60) return 1;
+    if (minutes < 120) return 2;
+    if (minutes < 180) return 3;
+    if (minutes < 240) return 4;
+    return 5;
   };
 
   const generateDays = () => {
@@ -99,15 +109,12 @@ export default function ActivityHeatmap({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
       {/* Activity Timeline */}
-      <Card
-        className="bg-krakedblue/30 border-none rounded-none 
-      shadow-lg overflow-hidden"
-      >
+      <Card className="overflow-hidden">
         <CardHeader>
-          <CardTitle className="text-white font-semibold flex items-center gap-2 text-base sm:text-lg">
-            Activity Timeline
+          <CardTitle className="text-title font-semibold text-text">
+            Activity timeline
           </CardTitle>
-          <CardDescription className="text-gray-400 text-sm">
+          <CardDescription className="text-label text-text-3">
             Detailed view of study activity
           </CardDescription>
         </CardHeader>
@@ -118,7 +125,7 @@ export default function ActivityHeatmap({
               {monthMarkers.map((marker, idx) => (
                 <div
                   key={marker.month + idx}
-                  className="text-xs sm:text-sm text-gray-400 font-medium"
+                  className="text-mono font-medium text-text-3"
                 >
                   {marker.month}
                 </div>
@@ -127,7 +134,7 @@ export default function ActivityHeatmap({
 
             <div className="flex">
               {/* Day labels */}
-              <div className="flex flex-col gap-1.5 mr-3 text-xs text-gray-400">
+              <div className="mr-3 flex flex-col gap-1.5 text-mono text-text-3">
                 {dayLabels.map((label) => (
                   <div key={label} className="h-7 leading-7 w-10 text-left">
                     {label}
@@ -154,10 +161,10 @@ export default function ActivityHeatmap({
                       return (
                         <div
                           key={day.date}
-                          className="w-7 h-7 rounded-md cursor-pointer transition-all hover:ring-2 hover:ring-orange-400/50 hover:scale-110"
-                          style={{
-                            backgroundColor: getColor(minutes),
-                          }}
+                          role="img"
+                          tabIndex={0}
+                          aria-label={`${day.date}: ${minutes} minutes studied`}
+                          className={`size-7 cursor-pointer rounded-[6px] transition-transform hover:scale-110 focus-visible:outline-none focus-visible:shadow-focus ${levelClasses[getLevel(minutes)]}`}
                           onMouseEnter={(e) => {
                             setHoveredDay({ date: day.date, minutes });
                             setMousePosition({ x: e.clientX, y: e.clientY });
@@ -166,6 +173,8 @@ export default function ActivityHeatmap({
                             setMousePosition({ x: e.clientX, y: e.clientY })
                           }
                           onMouseLeave={() => setHoveredDay(null)}
+                          onFocus={() => setHoveredDay({ date: day.date, minutes })}
+                          onBlur={() => setHoveredDay(null)}
                         />
                       );
                     })}
@@ -175,34 +184,16 @@ export default function ActivityHeatmap({
             </div>
 
             {/* Legend */}
-            <div className="flex items-center gap-2 sm:gap-3 mt-6 text-xs sm:text-sm text-gray-400 flex-wrap">
+            <div className="mt-6 flex flex-wrap items-center gap-2 text-mono text-text-3 sm:gap-3">
               <span className="whitespace-nowrap">Less activity</span>
 
               <div className="flex gap-1.5">
-                <div
-                  className="w-5 h-5 rounded-md"
-                  style={{ backgroundColor: "#0a1a2f" }} // 0 minutes (darkest)
-                />
-                <div
-                  className="w-5 h-5 rounded-md"
-                  style={{ backgroundColor: "#123a6f" }} // <60
-                />
-                <div
-                  className="w-5 h-5 rounded-md"
-                  style={{ backgroundColor: "#1f5fbf" }} // <120
-                />
-                <div
-                  className="w-5 h-5 rounded-md"
-                  style={{ backgroundColor: "#4a88ff" }} // <180
-                />
-                <div
-                  className="w-5 h-5 rounded-md"
-                  style={{ backgroundColor: "#aecdff" }} // <240
-                />
-                <div
-                  className="w-5 h-5 rounded-md"
-                  style={{ backgroundColor: "#dbe9ff" }} // max (lightest)
-                />
+                {levelClasses.map((className, index) => (
+                  <div
+                    key={index}
+                    className={`size-4 rounded-[5px] border border-line ${className}`}
+                  />
+                ))}
               </div>
 
               <span className="whitespace-nowrap">More activity</span>
@@ -212,7 +203,7 @@ export default function ActivityHeatmap({
           {/* Tooltip */}
           {hoveredDay && (
             <div
-              className="fixed z-50 bg-krakedblue text-white px-4 py-3 rounded-lg text-sm pointer-events-none shadow-xl border border-gray-600"
+              className="pointer-events-none fixed z-50 rounded-card border border-line bg-surface-3 px-3 py-2 text-mono text-text shadow-lift"
               style={{
                 left: mousePosition.x + 10,
                 top: mousePosition.y + 10,
@@ -225,7 +216,7 @@ export default function ActivityHeatmap({
                   year: "numeric",
                 })}
               </div>
-              <div className="text-gray-300 mt-1">
+              <div className="text-text-2 mt-1">
                 {hoveredDay.minutes === 0
                   ? "No activity"
                   : `${Math.floor(hoveredDay.minutes / 60)}h ${
@@ -238,12 +229,12 @@ export default function ActivityHeatmap({
       </Card>
 
       {/* Activity Insights */}
-      <Card className="bg-krakedblue/50 rounded-none border-none col-span-1 lg:col-span-2">
+      <Card className="col-span-1 lg:col-span-2">
         <CardHeader>
-          <CardTitle className="text-white font-semibold flex items-center gap-2">
-            Activity Insights
+          <CardTitle className="text-title font-semibold text-text">
+            Activity insights
           </CardTitle>
-          <CardDescription className="text-gray-400">
+          <CardDescription className="text-label text-text-3">
             Patterns and trends in your studying
           </CardDescription>
         </CardHeader>
@@ -253,8 +244,8 @@ export default function ActivityHeatmap({
             <div className="flex items-center gap-3">
               <div className="text-2xl">🕐</div>
               <div>
-                <div className="text-sm text-gray-400">Most Active Time</div>
-                <div className="text-lg font-semibold text-white">
+                <div className="text-sm text-text-3">Most Active Time</div>
+                <div className="text-lg font-semibold text-text">
                   {insights.mostActiveTime || "Not enough data"}
                 </div>
               </div>
@@ -266,8 +257,8 @@ export default function ActivityHeatmap({
             <div className="flex items-center gap-3">
               <div className="text-2xl">📅</div>
               <div>
-                <div className="text-sm text-gray-400">Most Active Day</div>
-                <div className="text-xl font-semibold text-white ">
+                <div className="text-sm text-text-3">Most Active Day</div>
+                <div className="text-xl font-semibold text-text ">
                   {insights.mostActiveDay || "Not enough data"}
                 </div>
               </div>
@@ -279,12 +270,12 @@ export default function ActivityHeatmap({
             <div className="flex items-center gap-3">
               <div className="text-2xl">⚡</div>
               <div className="flex-1">
-                <div className="text-sm text-gray-400">Current Streak</div>
-                <div className="text-xl font-bold text-white">
+                <div className="text-sm text-text-3">Current Streak</div>
+                <div className="text-xl font-bold text-text">
                   {insights.currentStreak} days
                 </div>
                 {insights.currentStreak > 0 && (
-                  <div className="text-xs text-orange-400">
+                  <div className="text-xs text-warning">
                     Keep the momentum going!
                   </div>
                 )}
@@ -297,12 +288,12 @@ export default function ActivityHeatmap({
             <div className="flex items-center gap-3">
               <div className="text-2xl">🔥</div>
               <div className="flex-1">
-                <div className="text-sm text-gray-400">Longest Streak</div>
-                <div className="text-xl font-bold text-white">
+                <div className="text-sm text-text-3">Longest Streak</div>
+                <div className="text-xl font-bold text-text">
                   {insights.longestStreak} days
                 </div>
                 {insights.longestStreakDate && (
-                  <div className="text-sm text-gray-400 ">
+                  <div className="text-sm text-text-3 ">
                     Achieved on {insights.longestStreakDate}
                   </div>
                 )}
@@ -315,10 +306,10 @@ export default function ActivityHeatmap({
             <div className="flex items-center gap-3">
               <div className="text-2xl">📚</div>
               <div>
-                <div className="text-sm text-gray-400">
+                <div className="text-sm text-text-3">
                   Most Studied Subject
                 </div>
-                <div className="text-lg font-semibold text-white">
+                <div className="text-lg font-semibold text-text">
                   {insights.mostStudiedSubject || "Not enough data"}
                 </div>
               </div>
