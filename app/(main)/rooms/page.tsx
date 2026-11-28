@@ -4,8 +4,12 @@ import { useSession } from "next-auth/react";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Users, Calendar, Plus, ArrowRight, LogIn } from "lucide-react";
-import { RoomsSkeleton } from "@/app/components/RoomsSkeleton";
+import { ArrowRight, Calendar, LogIn, Plus, Users } from "lucide-react";
+
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface Room {
   code: string;
@@ -15,160 +19,151 @@ interface Room {
   joinedAt: string;
 }
 
+function RoomsLoading() {
+  return (
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {[0, 1, 2].map((item) => (
+        <div
+          key={item}
+          className="flex flex-col gap-3 rounded-panel border border-line bg-surface p-6"
+        >
+          <Skeleton className="h-5 w-2/3" />
+          <Skeleton className="h-4 w-1/3" />
+          <Skeleton className="h-4 w-1/2" />
+          <Skeleton className="mt-4 h-9 w-full" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function RoomsListPage() {
-  const { data: session } = useSession();
+  const { data: session, status } = useSession();
   const router = useRouter();
   const [rooms, setRooms] = useState<Room[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Only fetch rooms if session exists
-    if (session) {
-      fetchMyRooms();
-    } else {
-      // If no session, stop loading state but don't proceed to fetch
+    let cancelled = false;
+
+    async function load() {
+      try {
+        const response = await fetch("/api/rooms/my-rooms");
+        const data = await response.json();
+        if (!cancelled) setRooms(data.rooms || []);
+      } catch (error) {
+        console.error("Failed to fetch rooms:", error);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    if (status === "authenticated") {
+      load();
+    } else if (status === "unauthenticated") {
       setLoading(false);
     }
-  }, [session]);
 
-  const fetchMyRooms = async () => {
-    try {
-      const response = await fetch("/api/rooms/my-rooms");
-      const data = await response.json();
-      setRooms(data.rooms || []);
-    } catch (error) {
-      console.error("Failed to fetch rooms:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
+    return () => {
+      cancelled = true;
+    };
+  }, [status]);
 
-  // --- NEW UNATHENTICATED STATE CHECK ---
-  if (!session && !loading) {
+  if (status === "unauthenticated") {
     return (
-      <div className="max-w-xl mx-auto px-4 py-12">
-        <div className="bg-krakedblue/20 border-2 border-krakedlight/50 p-12 text-center shadow-2xl">
-          <LogIn className="w-12 h-12 text-green-400 mx-auto mb-6" />
-          <h2 className="text-3xl font-bold mb-3 text-white">
-            Access Study Rooms
-          </h2>
-          <p className="text-gray-400 mb-8">
-            You need to be logged in to **create or join** study rooms and
-            collaborate with others.
-          </p>
-          <button
-            onClick={() => router.push("/api/auth/signin")}
-            className="flex items-center gap-2 bg-green-700 hover:bg-green-800 text-white px-8 py-4 font-bold text-lg transition-colors mx-auto"
-          >
-            <LogIn className="w-5 h-5" />
-            Log In to Continue
-          </button>
-        </div>
+      <div className="mx-auto flex max-w-xl flex-col items-center gap-4 py-16 text-center">
+        <span className="inline-flex size-12 items-center justify-center rounded-panel border border-line bg-surface-2 text-text-2">
+          <LogIn className="size-5" />
+        </span>
+        <h1 className="text-title font-semibold text-text">
+          Sign in to use study rooms
+        </h1>
+        <p className="max-w-sm text-body text-text-2">
+          Rooms are private to their members. Sign in with Google, then create or
+          join one with a code.
+        </p>
+        <Button onClick={() => router.push("/api/auth/signin")}>
+          Sign in
+        </Button>
       </div>
     );
   }
-  // -----------------------------------------
-
-  // Use skeleton component instead of inline loading
-  if (loading) {
-    return <RoomsSkeleton />;
-  }
 
   return (
-    <div className="max-w-6xl mx-auto px-1 py-12">
-      {/* Header with Create Button */}
-      <div className="flex items-center justify-between mb-5 md:mb-8">
-        <div>
-          <div className="text-md font-normal mb-1 md:mb-2">My Study Rooms</div>
-          <p className="text-gray-400">
-            {rooms.length === 0
-              ? "You haven't joined any rooms yet"
-              : `You're part of ${rooms.length} ${
-                  rooms.length === 1 ? "room" : "rooms"
-                }`}
+    <div className="flex flex-col gap-8">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-display-2 font-semibold text-text">Rooms</h1>
+          <p className="text-body text-text-2">
+            {loading
+              ? "Loading your rooms…"
+              : rooms.length === 0
+                ? "You have not joined a room yet."
+                : `You are in ${rooms.length} ${rooms.length === 1 ? "room" : "rooms"}.`}
           </p>
         </div>
+        <Button onClick={() => router.push("/rooms/new")}>
+          <Plus /> New room
+        </Button>
+      </header>
 
-        <button
-          onClick={() => router.push("/rooms/new")}
-          className="flex items-center gap-2 bg-krakedblue/30 hover:bg-krakedblue/70 text-white px-2 md:px-6 py-3 border border-gray-800 font-normal transition-colors shadow-lg"
-        >
-          <Plus className="w-5 h-5" />
-          <p className="text-sm md:text-lg">New Room</p>
-        </button>
-      </div>
-
-      {/* Empty State / Rooms Grid */}
-      {rooms.length === 0 ? (
-        <div className="bg-[#1a1a1a] border border-gray-800 p-12 text-center">
-          <div className="max-w-md mx-auto">
-            <div className="w-20 h-20 bg-gray-800 flex items-center justify-center mx-auto mb-6">
-              <Users className="w-10 h-10 text-gray-500" />
-            </div>
-            <h2 className="text-2xl font-bold mb-3">No Rooms Yet</h2>
-            <p className="text-gray-400 mb-6">
-              Create your first study room or join an existing one to start
-              studying together!
+      {loading ? (
+        <RoomsLoading />
+      ) : rooms.length === 0 ? (
+        <Card className="items-center py-14 text-center">
+          <CardHeader className="items-center">
+            <span className="mb-2 inline-flex size-12 items-center justify-center rounded-panel bg-surface-2 text-text-3">
+              <Users className="size-5" />
+            </span>
+            <h2 className="text-title font-semibold text-text">No rooms yet</h2>
+            <p className="max-w-sm text-body text-text-2">
+              Create a room and share its code, or join one you have been invited
+              to.
             </p>
-            <div className="flex gap-3 justify-center">
-              <button
-                onClick={() => router.push("/rooms/new")}
-                className="flex items-center gap-2 bg-green-500 hover:bg-green-600 text-white px-6 py-3 font-semibold transition-colors"
-              >
-                <Plus className="w-5 h-5" />
-                Create Room
-              </button>
-              <button
-                onClick={() => router.push("/rooms/new?tab=join")}
-                className="flex items-center gap-2 bg-gray-700 hover:bg-gray-600 text-white px-6 py-3 font-semibold transition-colors"
-              >
-                Join Room
-              </button>
-            </div>
-          </div>
-        </div>
+          </CardHeader>
+          <CardContent className="flex flex-wrap justify-center gap-3">
+            <Button onClick={() => router.push("/rooms/new")}>
+              <Plus /> Create room
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => router.push("/rooms/new?tab=join")}
+            >
+              Join room
+            </Button>
+          </CardContent>
+        </Card>
       ) : (
-        /* Rooms Grid */
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {rooms.map((room) => (
             <Link
               key={room.code}
               href={`/rooms/${room.code}`}
-              className="group bg-krakedblue/20 border border-gray-800 p-6 hover:border-green-500/50 transition-all hover:shadow-lg hover:shadow-green-500/10"
+              className="group rounded-panel border border-line bg-surface p-6 shadow-card transition-[border-color,box-shadow] duration-[var(--duration-ui)] hover:border-line-strong hover:shadow-lift focus-visible:outline-none focus-visible:shadow-focus"
             >
-              {/* Room Header */}
-              <div className="flex items-start justify-between mb-4">
-                <div className="flex-1">
-                  <h3 className="text-xl font-bold text-white mb-1 group-hover:text-green-400 transition-colors">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h2 className="truncate text-title font-semibold text-text">
                     {room.name}
-                  </h3>
-                  <div className="flex items-center gap-2 text-sm text-gray-400">
-                    <span className="font-mono text-green-400">
-                      {room.code}
-                    </span>
-                  </div>
+                  </h2>
+                  <p className="mt-1 font-mono text-mono text-text-3">
+                    {room.code}
+                  </p>
                 </div>
-
-                {room.isHost && (
-                  <span className="bg-yellow-500/20 text-yellow-400 text-xs px-2 py-1 font-medium">
-                    Host
-                  </span>
-                )}
+                {room.isHost ? <Badge variant="warning">Host</Badge> : null}
               </div>
 
-              {/* Room Stats */}
-              <div className="space-y-3 mb-4">
-                <div className="flex items-center gap-2 text-gray-300">
-                  <Users className="w-4 h-4 text-gray-500" />
-                  <span className="text-sm">
+              <dl className="mt-5 flex flex-col gap-2 text-label text-text-2">
+                <div className="flex items-center gap-2">
+                  <Users className="size-4 text-text-3" />
+                  <span>
                     {room.memberCount}{" "}
                     {room.memberCount === 1 ? "member" : "members"}
                   </span>
                 </div>
-
-                <div className="flex items-center gap-2 text-gray-300">
-                  <Calendar className="w-4 h-4 text-gray-500" />
-                  <span className="text-sm">
+                <div className="flex items-center gap-2">
+                  <Calendar className="size-4 text-text-3" />
+                  <span>
                     Joined{" "}
                     {new Date(room.joinedAt).toLocaleDateString("en-US", {
                       month: "short",
@@ -177,30 +172,27 @@ export default function RoomsListPage() {
                     })}
                   </span>
                 </div>
-              </div>
+              </dl>
 
-              {/* Enter Button */}
-              <div className="flex items-center justify-between pt-4 border-t border-gray-800">
-                <span className="text-sm text-gray-400 group-hover:text-green-400 transition-colors">
-                  View Room
-                </span>
-                <ArrowRight className="w-5 h-5 text-gray-500 group-hover:text-green-400 group-hover:translate-x-1 transition-all" />
+              <div className="mt-5 flex items-center justify-between border-t border-line pt-4">
+                <span className="text-label text-text-2">View room</span>
+                <ArrowRight className="size-4 text-text-3 transition-transform duration-[var(--duration-ui)] group-hover:translate-x-0.5 group-hover:text-text" />
               </div>
             </Link>
           ))}
 
-          {/* Add New Room Card */}
           <button
+            type="button"
             onClick={() => router.push("/rooms/new")}
-            className="bg-[#1a1a1a] border-2 border-dashed border-gray-700 p-6 hover:border-green-500/50 transition-all hover:bg-gray-900/50 flex flex-col items-center justify-center min-h-[200px] group"
+            className="flex min-h-[12rem] flex-col items-center justify-center gap-2 rounded-panel border border-dashed border-line-strong bg-surface-2/40 p-6 text-center transition-colors duration-[var(--duration-ui)] hover:bg-surface-2 focus-visible:outline-none focus-visible:shadow-focus"
           >
-            <div className="w-12 h-12 bg-green-500/20 flex items-center justify-center mb-3 group-hover:bg-green-500/30 transition-colors">
-              <Plus className="w-6 h-6 text-green-400" />
-            </div>
-            <span className="text-lg font-semibold text-gray-300 group-hover:text-green-400 transition-colors">
-              Create New Room
+            <span className="inline-flex size-10 items-center justify-center rounded-card bg-surface text-text-2">
+              <Plus className="size-5" />
             </span>
-            <span className="text-sm text-gray-500 mt-1">
+            <span className="text-label font-medium text-text">
+              Create new room
+            </span>
+            <span className="text-label text-text-3">
               Start studying together
             </span>
           </button>

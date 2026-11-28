@@ -181,8 +181,8 @@ export default function UnifiedTimer({
 
   if (isInitializing) {
     return (
-      <div className="bg-krakedblue/40 w-full max-w-lg p-8 text-center rounded-xl">
-        <p className="text-gray-400">Loading session...</p>
+      <div className="w-full max-w-lg rounded-panel border border-line bg-surface p-8 text-center">
+        <p className="text-body text-text-2">Loading session…</p>
       </div>
     );
   }
@@ -192,7 +192,7 @@ export default function UnifiedTimer({
       {!isRunning ? (
         <button
           onClick={isInitialState ? handleStart : handleResume}
-          className="bg-[#40c057] hover:bg-[#40c057]/80 border-2 flex items-center justify-center gap-2 border-krakedlight text-white p-3 md:px-4 md:py-4 font-semibold text-lg transition-transform active:scale-95 rounded-xl md:rounded-lg shadow-lg"
+          className="flex items-center justify-center gap-2 rounded-card bg-accent-brand p-3 text-white transition-[filter,transform] duration-[var(--duration-ui)] hover:brightness-110 focus-visible:outline-none focus-visible:shadow-focus active:scale-95 md:px-4 md:py-4"
           title="Start"
         >
           <PlayIcon className="w-6 h-6 md:w-5 md:h-5 fill-current" />
@@ -203,7 +203,7 @@ export default function UnifiedTimer({
       ) : (
         <button
           onClick={handlePause}
-          className="bg-yellow-600 hover:bg-yellow-700 border-2 flex items-center justify-center gap-2 border-krakedlight text-white p-3 md:px-4 md:py-4 font-semibold text-lg transition-transform active:scale-95 rounded-xl md:rounded-lg shadow-lg"
+          className="flex items-center justify-center gap-2 rounded-card bg-warning p-3 text-black transition-[filter,transform] duration-[var(--duration-ui)] hover:brightness-95 focus-visible:outline-none focus-visible:shadow-focus active:scale-95 md:px-4 md:py-4"
           title="Pause"
         >
           <PauseIcon className="w-6 h-6 md:w-5 md:h-5 fill-current" />
@@ -218,7 +218,7 @@ export default function UnifiedTimer({
           (mode === "pomodoro" &&
             pomodoro.timeLeft === pomodoro.initialDuration)
         }
-        className="bg-blue-600 hover:bg-blue-700 border-2 flex items-center justify-center gap-2 border-krakedlight text-white p-3 md:px-4 md:py-4 font-semibold text-lg disabled:bg-gray-600 disabled:cursor-not-allowed transition-transform active:scale-95 rounded-xl md:rounded-lg shadow-lg"
+        className="flex items-center justify-center gap-2 rounded-card bg-danger p-3 text-black transition-[filter,transform] duration-[var(--duration-ui)] hover:brightness-110 focus-visible:outline-none focus-visible:shadow-focus active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:brightness-100 md:px-4 md:py-4"
         title="Stop & Save"
       >
         <Square className="w-6 h-6 md:w-5 md:h-5 fill-current" />
@@ -229,7 +229,7 @@ export default function UnifiedTimer({
 
       <button
         onClick={resetTimer}
-        className="bg-gray-600 hover:bg-gray-700 border-2 border-krakedlight flex items-center justify-center gap-2 text-white p-3 md:px-4 md:py-4 font-semibold text-lg transition-transform active:scale-95 rounded-xl md:rounded-lg shadow-lg"
+        className="flex items-center justify-center gap-2 rounded-card bg-surface-3 p-3 text-text transition-colors duration-[var(--duration-ui)] hover:bg-surface-2 focus-visible:outline-none focus-visible:shadow-focus active:scale-95 md:px-4 md:py-4"
         title="Reset"
       >
         <RedoIcon className="w-6 h-6 md:w-5 md:h-5" />
@@ -239,13 +239,13 @@ export default function UnifiedTimer({
   );
 
   return (
-    <div className="bg-krakedblue/40 w-full max-w-lg p-4 md:p-8 transition-all duration-500 ease-in-out rounded-2xl flex flex-col justify-between min-h-fit md:min-h-0 md:block relative overflow-hidden">
+    <div className="relative flex w-full max-w-lg flex-col justify-between overflow-hidden rounded-hero border border-line bg-surface p-6 shadow-card transition-all duration-500 md:block md:p-8">
       {/* --- Mobile Header (Corners) --- */}
       <div className="flex md:hidden justify-between items-start mb-2 z-10">
-        <h2 className="text-xl font-bold text-white tracking-tight">
+        <h2 className="text-title font-semibold text-text tracking-tight">
           Study Timer
         </h2>
-        <span className="text-[10px] font-semibold text-gray-300 uppercase tracking-widest bg-white/5 px-2 py-1 rounded-md">
+        <span className="rounded-card bg-surface-2 px-2 py-1 font-mono text-mono uppercase tracking-widest text-text-2">
           {mode === "focus" ? "Focus" : "Pomodoro"}
         </span>
       </div>
@@ -253,14 +253,14 @@ export default function UnifiedTimer({
       {/* --- Timer Display (Center) --- */}
       {/* Removed flex-1 to prevent stretching, added my-6 for mobile spacing */}
       <div className="flex items-center justify-center z-10 my-6 md:my-0">
-        <div className="text-6xl sm:text-8xl md:text-8xl font-bold text-white tracking-wider tabular-nums drop-shadow-2xl md:pb-8">
+        <div className="font-mono text-6xl font-semibold tracking-tight text-text tabular-nums sm:text-8xl md:pb-8">
           {formattedTime}
         </div>
       </div>
 
       {/* --- Desktop Subject (Centered Below Timer) --- */}
       {!isGuest && (
-        <p className="hidden md:block text-gray-300 mb-4 text-center mt-4">
+        <p className="mt-4 mb-4 hidden text-center text-label text-text-2 md:block">
           Subject: {subject || "—"}
         </p>
       )}
@@ -273,10 +273,10 @@ export default function UnifiedTimer({
         {/* Mobile Subject (Right Corner) */}
         {!isGuest && (
           <div className="block md:hidden text-right max-w-[120px]">
-            <p className="text-[10px] text-gray-400 uppercase tracking-wider font-bold mb-0.5">
+            <p className="mb-0.5 text-mono uppercase tracking-wider text-text-3">
               Studying
             </p>
-            <p className="text-white text-sm font-bold truncate leading-tight">
+            <p className="truncate text-label font-medium leading-tight text-text">
               {subject || "No Subject"}
             </p>
           </div>
@@ -285,7 +285,7 @@ export default function UnifiedTimer({
 
       {/* --- Desktop Elapsed Text --- */}
       {mode === "focus" && (
-        <p className="hidden md:block text-gray-400 mt-4 text-center text-sm">
+        <p className="mt-4 hidden text-center text-mono text-text-3 md:block">
           {stopwatch.elapsedSeconds} seconds elapsed
         </p>
       )}

@@ -1,7 +1,6 @@
-"use client";
-
 import React from "react";
-import { AppBar } from "../components/AppBar";
+
+import { AppShell } from "@/components/app-shell";
 
 export default function MainLayout({
   children,
@@ -9,9 +8,14 @@ export default function MainLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-screen">
-      <AppBar />
-      <main className="p-2 pt-8 md:pt-20 max-w-7xl mx-auto">{children}</main>
+    <div className="flex min-h-screen flex-col bg-bg text-text">
+      <AppShell />
+      <main
+        id="main"
+        className="mx-auto w-full max-w-content flex-1 px-4 py-8 md:px-6"
+      >
+        {children}
+      </main>
     </div>
   );
 }
