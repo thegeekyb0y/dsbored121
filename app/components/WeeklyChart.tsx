@@ -29,12 +29,12 @@ export default function WeeklyChart({ data }: WeeklyChartProps) {
   const chartConfig = {
     minutes: {
       label: "Minutes",
-      color: "#2563eb",
+      color: "var(--color-accent-brand)",
     },
   } satisfies ChartConfig;
 
   return (
-    <Card className="bg-krakedblue/20 hover:bg-krakedblue/45 ease-in transition-all duration-300 rounded-none border-none text-white">
+    <Card className="bg-surface transition-colors duration-[var(--duration-ui)] hover:bg-surface-2">
       <CardHeader>
         <CardTitle className="text-xl">Weekly Overview</CardTitle>
         <CardDescription>Last 7 days</CardDescription>

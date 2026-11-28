@@ -72,7 +72,7 @@ export default function ProfilePage() {
 
   if (status === "loading" || isLoading) {
     return (
-      <div className="flex h-screen items-center justify-center text-gray-400">
+      <div className="flex h-screen items-center justify-center text-text-3">
         Loading...
       </div>
     );
@@ -81,12 +81,12 @@ export default function ProfilePage() {
   if (!session) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
-        <p className="text-xl text-gray-300">
+        <p className="text-xl text-text-2">
           Please log in to edit your profile.
         </p>
         <button
           onClick={() => router.push("/api/auth/signin")}
-          className="bg-green-600 px-6 py-3 text-white font-bold"
+          className="bg-accent-brand px-6 py-3 text-text font-bold"
         >
           Log In
         </button>
@@ -103,14 +103,14 @@ export default function ProfilePage() {
             onClick={() => router.back()}
             className="p-2 hover:bg-white/10 rounded-full transition"
           >
-            <ArrowLeft className="w-6 h-6 text-gray-300" />
+            <ArrowLeft className="w-6 h-6 text-text-2" />
           </button>
-          <h1 className="text-3xl font-bold text-white">Edit Profile</h1>
+          <h1 className="text-3xl font-bold text-text">Edit Profile</h1>
         </div>
         <button
           onClick={handleSave}
           disabled={isSaving}
-          className="flex items-center gap-2 bg-krakedgreen2 hover:bg-green-700 text-white px-6 py-2.5 font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-lg hover:shadow-green-500/20"
+          className="flex items-center gap-2 bg-krakedgreen2 hover:bg-green-700 text-text px-6 py-2.5 font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-lg hover:shadow-green-500/20"
         >
           {isSaving ? (
             "Saving..."
@@ -126,9 +126,9 @@ export default function ProfilePage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Left Column: Avatar Selection */}
         <div className="lg:col-span-2 space-y-8">
-          <div className="bg-krakedblue/30 border-t-3 border-gray-500 hover:border-green-600 p-6">
-            <h2 className="text-xl font-semibold text-white mb-4 flex items-center gap-2">
-              <User className="w-5 h-5 text-krakedblue2" />
+          <div className="bg-surface border-t-3 border-gray-500 hover:border-green-600 p-6">
+            <h2 className="text-xl font-semibold text-text mb-4 flex items-center gap-2">
+              <User className="w-5 h-5 text-text-2" />
               Choose Avatar
             </h2>
 
@@ -140,7 +140,7 @@ export default function ProfilePage() {
                   className={`group relative aspect-square  overflow-hidden border-3 transition-all duration-200 ${
                     selectedAvatar === avatar.id
                       ? "border-green-500 scale-105 shadow-[0_0_15px_rgba(34,197,94,0.3)] rounded-full"
-                      : "border-transparent bg-black/20 hover:border-blue-400 rounded-full"
+                      : "border-transparent bg-surface-2 hover:border-line-strong rounded-full"
                   }`}
                 >
                   <Image
@@ -151,7 +151,7 @@ export default function ProfilePage() {
                     sizes="(max-width: 768px) 25vw, 15vw"
                   />
                   {selectedAvatar === avatar.id && (
-                    <div className="absolute inset-0 bg-green-500/20" />
+                    <div className="absolute inset-0 bg-accent-brand/20" />
                   )}
                 </button>
               ))}
@@ -161,22 +161,22 @@ export default function ProfilePage() {
 
         {/* Right Column: Text Fields */}
         <div className="space-y-6">
-          <div className="bg-krakedblue/30 border-gray-500 border-t-3 hover:border-green-600 p-6 space-y-5">
+          <div className="bg-surface border-gray-500 border-t-3 hover:border-green-600 p-6 space-y-5">
             <div>
-              <label className="block text-sm font-medium text-gray-400 mb-2">
+              <label className="block text-sm font-medium text-text-3 mb-2">
                 Display Name
               </label>
               <input
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full p-3 bg-black/40 border rounded-sm border-gray-700 focus:border-green-500 focus:ring-1 focus:ring-green-500 outline-none text-white transition-all placeholder:text-gray-600"
+                className="w-full p-3 bg-surface-2 border rounded-card border-line focus-visible:shadow-focus   outline-none text-text transition-all placeholder:text-text-3"
                 placeholder="Your Name"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-400 mb-2">
+              <label className="block text-sm font-medium text-text-3 mb-2">
                 Status
               </label>
               <input
@@ -184,22 +184,22 @@ export default function ProfilePage() {
                 value={userStatus}
                 onChange={(e) => setUserStatus(e.target.value)}
                 placeholder="e.g. Grinding Algorithms ⚡️"
-                className="w-full p-3 rounded-sm bg-black/40 border border-gray-700 focus:border-green-500 focus:ring-1 focus:ring-green-500 outline-none text-white transition-all placeholder:text-gray-600"
+                className="w-full p-3 rounded-card bg-surface-2 border border-line focus-visible:shadow-focus   outline-none text-text transition-all placeholder:text-text-3"
               />
-              <p className="text-xs text-gray-500 mt-1.5">
+              <p className="text-xs text-text-3 mt-1.5">
                 Visible to others in study rooms.
               </p>
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-400 mb-2">
+              <label className="block text-sm font-medium text-text-3 mb-2">
                 Bio
               </label>
               <textarea
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
                 placeholder="Tell us about yourself..."
-                className="w-full p-3 rounded-sm bg-black/40 border border-gray-700 focus:border-green-500 focus:ring-1 focus:ring-green-500 outline-none text-white transition-all min-h-[120px] resize-none placeholder:text-gray-600"
+                className="w-full p-3 rounded-card bg-surface-2 border border-line focus-visible:shadow-focus   outline-none text-text transition-all min-h-[120px] resize-none placeholder:text-text-3"
               />
             </div>
           </div>

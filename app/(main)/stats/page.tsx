@@ -4,56 +4,108 @@ import { useSession, signIn } from "next-auth/react";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
+import { ArrowLeft, LogIn } from "lucide-react";
+
 import WeeklyChart from "@/app/components/WeeklyChart";
 import SubjectPieChart from "@/app/components/SubjectPie";
 import ActivityHeatmap from "@/app/components/ActivityComponent";
-import { LogIn, ArrowLeft, LucideTextSearch } from "lucide-react";
 import { DUMMY_STATS, StatsData } from "@/lib/dummystats";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+
+function StatTile({
+  label,
+  minutes,
+  sessions,
+}: {
+  label: string;
+  minutes: number;
+  sessions: number;
+}) {
+  return (
+    <Card className="gap-2 py-5">
+      <CardContent className="flex flex-col gap-1">
+        <p className="text-label text-text-3">{label}</p>
+        <p className="font-mono text-3xl font-semibold tabular-nums text-text">
+          {minutes}
+          <span className="ml-1 text-label text-text-2">min</span>
+        </p>
+        <p className="text-mono text-text-3">
+          {sessions} {sessions === 1 ? "session" : "sessions"}
+        </p>
+      </CardContent>
+    </Card>
+  );
+}
 
 export default function StatsPage() {
-  const { data: session, status } = useSession();
+  const { status } = useSession();
   const router = useRouter();
   const [stats, setStats] = useState<StatsData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string>("");
 
   useEffect(() => {
-    if (status === "authenticated") {
-      fetchStats();
-    } else if (status === "unauthenticated") {
+    if (status === "unauthenticated") {
       setStats(DUMMY_STATS);
       setLoading(false);
     }
   }, [status]);
 
-  const fetchStats = async () => {
-    setLoading(true);
-    try {
-      const response = await fetch(`/api/sessions/stats`);
-      if (!response.ok) throw new Error("Failed to fetch");
-      const data = await response.json();
-      setStats(data);
-    } catch {
-      setError("Failed to load stats");
-    } finally {
-      setLoading(false);
+  useEffect(() => {
+    if (status !== "authenticated") return;
+
+    let cancelled = false;
+
+    async function load() {
+      setLoading(true);
+      try {
+        const response = await fetch("/api/sessions/stats");
+        if (!response.ok) throw new Error("Failed to fetch");
+        const data = await response.json();
+        if (!cancelled) setStats(data);
+      } catch {
+        if (!cancelled) setError("Failed to load stats");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
     }
-  };
+
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, [status]);
 
   const isGuest = status === "unauthenticated";
 
-  if (status === "loading" || loading) {
+  if (status === "loading" || (loading && !isGuest)) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div>Loading stats...</div>
+      <div className="flex flex-col gap-6">
+        <Skeleton className="h-8 w-52" />
+        <div className="grid grid-cols-2 gap-4">
+          <Skeleton className="h-28 rounded-panel" />
+          <Skeleton className="h-28 rounded-panel" />
+        </div>
+        <div className="grid gap-4 lg:grid-cols-2">
+          <Skeleton className="h-64 rounded-panel" />
+          <Skeleton className="h-64 rounded-panel" />
+        </div>
       </div>
     );
   }
 
   if (error && !isGuest) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="text-red-600">Error: {error}</div>
+      <div className="mx-auto max-w-md rounded-panel border border-line bg-surface p-8 text-center">
+        <h1 className="text-title font-semibold text-text">
+          Stats unavailable
+        </h1>
+        <p className="mt-2 text-body text-text-2">{error}</p>
+        <Button className="mt-6" onClick={() => router.refresh()}>
+          Try again
+        </Button>
       </div>
     );
   }
@@ -61,107 +113,81 @@ export default function StatsPage() {
   if (!stats) return null;
 
   return (
-    <div className="relative min-h-screen">
-      {isGuest && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
-          <div
-            className="absolute inset-0 bg-black/40 backdrop-blur-[2px] cursor-pointer"
+    <div className="relative flex flex-col gap-8">
+      {isGuest ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center px-4">
+          <button
+            type="button"
+            aria-label="Sign in"
+            className="absolute inset-0 cursor-pointer bg-black/50 backdrop-blur-sm"
             onClick={() => signIn()}
           />
-
-          {/* Floating Glass Card */}
-          <div className="relative bg-krakedblue/20  backdrop-blur-xl p-8 border-t-3 border-x-krakedlight/20 shadow-2xl max-w-md text-center transform transition-all hover:scale-105">
-            <div className="flex">
-              <div className="w-16 h-16 flex items-center justify-center mx-auto mb-6">
-                <LucideTextSearch className="w-8 h-8 text-white" />
-              </div>
-
-              <div className="flex flex-col">
-                <h2 className="text-2xl font-bold text-left pl-6 text-white mb-2">
-                  Unlock Your Insights
-                </h2>
-
-                <p className="text-gray-300 mb-8 pl-6 text-left">
-                  Analyse study patterns, track progress and streaks!
-                </p>
-              </div>
-            </div>
-            <div className="flex flex-col gap-3">
-              <button
-                onClick={() => signIn()}
-                className="w-full bg-green-600 hover:bg-green-500 cursor-pointer text-white font-bold py-3 px-6  flex items-center justify-center gap-2 transition-colors"
-              >
-                <LogIn className="w-5 h-5" />
-                Login to View Stats
-              </button>
-              <button
-                onClick={() => (window.location.href = "/")}
-                className="w-full cursor-pointer hover:bg-white/15 bg-white/5 text-gray-400 font-semibold py-3 px-6  transition-colors"
-              >
-                Back to Timer
-              </button>
+          <div className="relative w-full max-w-md rounded-panel border border-line bg-surface p-8 text-center shadow-lift">
+            <span className="mx-auto mb-4 inline-flex size-12 items-center justify-center rounded-panel bg-surface-2 text-text-2">
+              <LogIn className="size-5" />
+            </span>
+            <h2 className="text-title font-semibold text-text">
+              Unlock your insights
+            </h2>
+            <p className="mt-2 text-body text-text-2">
+              Sign in to track streaks, subject splits and weekly trends from
+              your own sessions.
+            </p>
+            <div className="mt-6 flex flex-col gap-2">
+              <Button onClick={() => signIn()}>
+                <LogIn /> Sign in to view stats
+              </Button>
+              <Button variant="ghost" onClick={() => router.push("/")}>
+                Back to home
+              </Button>
             </div>
           </div>
         </div>
-      )}
+      ) : null}
 
-      {/* Main Content - Blurred if Guest */}
       <div
-        className={`max-w-7xl mx-auto px-1 md:px-12 py-12 transition-all duration-500 ${
-          isGuest ? "blur-md opacity-60 pointer-events-none select-none" : ""
-        }`}
+        className={
+          isGuest
+            ? "pointer-events-none flex flex-col gap-8 opacity-60 blur-sm select-none"
+            : "flex flex-col gap-8"
+        }
       >
-        <div className="flex gap-6 mb-3 md:mb-12">
-          <div className="flex-1">
-            <div className="flex items-center gap-4 mb-4 md:mb-8">
-              <button
-                onClick={() => router.back()}
-                className="p-2 hover:bg-white/10 rounded-full transition"
-              >
-                <ArrowLeft className="w-6 h-6 text-white" />
-              </button>
-              <div className="text-xl md:text-4xl font-normal md:font-bold">
-                Your Study Stats
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-2 md:gap-6">
-              <div className="bg-krakedblue/20 shadow p-2 md:p-6 border border-white/5">
-                <h3 className="md:text-lg text-sm font-semibold mb-2 text-krakedlight">
-                  Today
-                </h3>
-                <div className="md:text-4xl text-2xl font-bold text-white mb-2">
-                  {stats.today.totalMinutes} min
-                </div>
-                <p className="text-krakedlight/80 text-xs md:text-lg">
-                  {stats.today.sessionCount} sessions
-                </p>
-              </div>
-              <div className="bg-krakedblue/20 shadow p-2 md:p-6 border border-white/5">
-                <h3 className="md:text-lg text-sm font-semibold mb-2 text-krakedlight">
-                  This Week
-                </h3>
-                <div className="md:text-4xl text-2xl font-bold text-white mb-2">
-                  {stats.week.totalMinutes} min
-                </div>
-                <p className="text-krakedlight/80 text-xs md:text-lg ">
-                  {stats.week.sessionCount} sessions
-                </p>
-              </div>
-            </div>
+        <header className="flex items-end justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              aria-label="Back"
+              onClick={() => router.back()}
+              className="inline-flex size-9 items-center justify-center rounded-card text-text-2 transition-colors hover:bg-surface-2 hover:text-text focus-visible:outline-none focus-visible:shadow-focus"
+            >
+              <ArrowLeft className="size-5" />
+            </button>
+            <h1 className="text-display-2 font-semibold text-text">Your stats</h1>
           </div>
-          <div className="w-64 shrink-0 md:block hidden">
-            <Image
-              src="/statsfocus.jpg"
-              alt="Focus Character"
-              width={400}
-              height={400}
-              className="rounded-lg grayscale opacity-80"
-              priority={true}
-            />
-          </div>
+          <Image
+            src="/statsfocus.jpg"
+            alt=""
+            width={400}
+            height={400}
+            className="hidden size-24 rounded-panel object-cover opacity-90 md:block"
+            priority
+          />
+        </header>
+
+        <div className="grid grid-cols-2 gap-4">
+          <StatTile
+            label="Today"
+            minutes={stats.today.totalMinutes}
+            sessions={stats.today.sessionCount}
+          />
+          <StatTile
+            label="This week"
+            minutes={stats.week.totalMinutes}
+            sessions={stats.week.sessionCount}
+          />
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 md:gap-6 mb-6 md:mb-12">
+        <div className="grid gap-4 lg:grid-cols-2">
           <WeeklyChart data={stats.dailyData || []} />
           <SubjectPieChart data={stats.bySubject} />
         </div>
