@@ -93,15 +93,15 @@ export default function TodoList() {
   };
 
   const getPriorityColor = (p: string) => {
-    if (p === "HIGH") return "text-red-400 border-red-400/50 bg-red-400/10";
+    if (p === "HIGH") return "text-danger border-danger/40 bg-danger/10";
     if (p === "LOW")
-      return "text-success border-green-400/50 bg-green-400/10";
-    return "text-yellow-400 border-yellow-400/50 bg-yellow-400/10";
+      return "text-success border-success/40 bg-success/10";
+    return "text-warning border-warning/40 bg-warning/10";
   };
 
   return (
-    <div className="h-full flex flex-col bg-surface border border-line-strong/20 p-6 shadow-lg backdrop-blur-md overflow-hidden">
-      <h3 className="text-xl font-bold text-text mb-4 flex items-center gap-2">
+    <div className="h-full flex flex-col bg-surface border border-line p-6 rounded-panel shadow-card overflow-hidden">
+      <h3 className="text-title font-semibold text-text mb-4 flex items-center gap-2">
         <CheckCircle2 className="w-6 h-6 text-success" />
         Tasks
       </h3>
@@ -132,12 +132,12 @@ export default function TodoList() {
             type="date"
             value={dueDate}
             onChange={(e) => setDueDate(e.target.value)}
-            className="bg-surface-2 text-xs text-text px-3 py-1.5 rounded border border-line outline-none focus-visible:shadow-focus scheme-dark"
+            className="bg-surface-2 text-xs text-text px-3 py-1.5 rounded border border-line outline-none focus-visible:shadow-focus"
           />
 
           <button
             onClick={handleAdd}
-            className="ml-auto bg-accent-brand hover:bg-accent-brand text-text p-2 rounded-full transition-colors"
+            className="ml-auto bg-accent-brand p-2 rounded-full text-white hover:brightness-110 focus-visible:outline-none focus-visible:shadow-focus transition-colors"
           >
             <Plus className="w-4 h-4" />
           </button>

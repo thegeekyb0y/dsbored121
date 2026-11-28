@@ -218,7 +218,7 @@ export default function UnifiedTimer({
           (mode === "pomodoro" &&
             pomodoro.timeLeft === pomodoro.initialDuration)
         }
-        className="flex items-center justify-center gap-2 rounded-card bg-danger p-3 text-black transition-[filter,transform] duration-[var(--duration-ui)] hover:brightness-110 focus-visible:outline-none focus-visible:shadow-focus active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:brightness-100 md:px-4 md:py-4"
+        className="flex items-center justify-center gap-2 rounded-card bg-danger p-3 text-black transition-[filter,transform] duration-[var(--duration-ui)] hover:brightness-110 focus-visible:outline-none focus-visible:shadow-focus active:scale-95 disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-text-3 disabled:hover:brightness-100 md:px-4 md:py-4"
         title="Stop & Save"
       >
         <Square className="w-6 h-6 md:w-5 md:h-5 fill-current" />
