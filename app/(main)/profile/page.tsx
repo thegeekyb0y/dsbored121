@@ -86,7 +86,7 @@ export default function ProfilePage() {
         </p>
         <button
           onClick={() => router.push("/api/auth/signin")}
-          className="bg-accent-brand px-6 py-3 text-text font-bold"
+          className="rounded-card bg-accent-brand px-6 py-3 text-white font-semibold focus-visible:outline-none focus-visible:shadow-focus"
         >
           Log In
         </button>
