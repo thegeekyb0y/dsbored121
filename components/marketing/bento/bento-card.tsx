@@ -69,7 +69,7 @@ export function BentoCard({
         </div>
         <span
           aria-hidden="true"
-          className="mt-1.5 size-2.5 shrink-0 rounded-full bg-[var(--card-accent)] shadow-[0_0_12px_var(--card-accent)]"
+          className="mt-1.5 size-2.5 shrink-0 rounded-full bg-[var(--card-accent)]"
         />
       </div>
 

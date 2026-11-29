@@ -45,11 +45,7 @@ export function FeatureBento() {
         </Reveal>
 
         <Reveal delay={0.05} className="mt-10 md:mt-12">
-          <div className="relative rounded-[2rem] border border-white/10 bg-bento p-2.5 shadow-[0_50px_120px_-60px_rgba(6,15,26,0.85)] sm:p-3 md:p-4">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 h-40 rounded-t-[2rem] bg-[linear-gradient(180deg,rgba(255,255,255,0.07),transparent)]"
-            />
+          <div className="relative rounded-[2rem] border border-white/10 bg-bento p-2.5 sm:p-3 md:p-4">
             <div className="relative grid gap-2.5 sm:gap-3 lg:grid-cols-3">
               <RoomsCard className="lg:col-span-2" />
               <TimerCard />

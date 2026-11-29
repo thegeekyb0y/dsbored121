@@ -21,12 +21,14 @@ import { tween } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 const DARK_CTA = "[--cta-from:#34d399] [--cta-to:#10b981] [--cta-ink:#04241a]";
+const HERO_LINK_TONE =
+  "text-[color:var(--hero-nav-ink-soft)] hover:bg-[color:var(--hero-nav-hover)] hover:text-[color:var(--hero-nav-ink)]";
 
 export function SiteNav() {
   const { data: session, status } = useSession();
   const [open, setOpen] = useState(false);
   const [hidden, setHidden] = useState(false);
-  const [onDark, setOnDark] = useState(true);
+  const [overHero, setOverHero] = useState(true);
   const reduce = useReducedMotion();
   const { scrollY, scrollYProgress } = useScroll();
   const progress = useSpring(scrollYProgress, {
@@ -40,14 +42,15 @@ export function SiteNav() {
     setHidden(!reduce && !open && y > previous && y > 120);
   });
 
-  // The hero is always dark, so the pill switches tone once the hero's bottom
-  // edge passes behind it.
+  // The pill switches tone once the hero's bottom edge passes behind it. The
+  // colours themselves come from CSS variables, because the hero is dark at
+  // the top in light mode and pale in dark mode.
   useEffect(() => {
     const hero = document.getElementById("hero");
     if (!hero) return;
 
     const observer = new IntersectionObserver(
-      ([entry]) => setOnDark(entry.isIntersecting),
+      ([entry]) => setOverHero(entry.isIntersecting),
       { rootMargin: "-76px 0px 0px 0px", threshold: 0 }
     );
 
@@ -81,9 +84,9 @@ export function SiteNav() {
       <div
         className={cn(
           "relative mx-auto flex h-14 w-full max-w-content items-center justify-between gap-4 overflow-hidden rounded-pill border px-3 backdrop-blur-xl transition-colors duration-300",
-          onDark
-            ? "border-white/15 bg-[#080d14]/60 text-white shadow-[0_18px_50px_-25px_rgba(0,0,0,0.9)]"
-            : "border-line bg-bg/95 text-text shadow-card"
+          overHero
+            ? "border-[color:var(--hero-nav-border)] bg-[color:var(--hero-nav-bg)] text-[color:var(--hero-nav-ink)]"
+            : "border-line bg-bg/95 text-text"
         )}
       >
         <Link href="/" className="flex items-center gap-2 pl-1">
@@ -92,33 +95,28 @@ export function SiteNav() {
             alt="Kraked"
             width={28}
             height={28}
-            className={cn("size-7", onDark && "drop-shadow-[0_0_10px_rgba(52,211,153,0.45)]")}
+            className="size-7"
           />
           <span
             className={cn(
               "text-label font-semibold tracking-tight",
-              onDark ? "text-white" : "text-text"
+              overHero ? "text-[color:var(--hero-nav-ink)]" : "text-text"
             )}
           >
             Kraked
           </span>
         </Link>
 
-        <NavLinks className="hidden md:flex" onDark={onDark} />
+        <NavLinks className="hidden md:flex" overHero={overHero} />
 
         <div className="hidden items-center gap-1.5 md:flex">
-          <ThemeToggle
-            className={cn(
-              onDark &&
-                "text-white/70 hover:bg-white/10 hover:text-white"
-            )}
-          />
+          <ThemeToggle className={cn(overHero && HERO_LINK_TONE)} />
           {status === "authenticated" ? (
             <Link
               href="/dashboard"
               className={cn(
                 buttonVariants({ variant: "glow", size: "sm" }),
-                onDark && DARK_CTA
+                overHero && DARK_CTA
               )}
             >
               Open app
@@ -128,7 +126,7 @@ export function SiteNav() {
               <Button
                 variant="ghost"
                 size="sm"
-                className={cn(onDark && "text-white/75 hover:bg-white/10 hover:text-white")}
+                className={cn(overHero && HERO_LINK_TONE)}
                 onClick={() => signIn("google", { callbackUrl: "/dashboard" })}
               >
                 Sign in
@@ -136,7 +134,7 @@ export function SiteNav() {
               <Button
                 variant="glow"
                 size="sm"
-                className={cn(onDark && DARK_CTA)}
+                className={cn(overHero && DARK_CTA)}
                 onClick={() => signIn("google", { callbackUrl: "/dashboard" })}
               >
                 Get started
@@ -152,7 +150,9 @@ export function SiteNav() {
           onClick={() => setOpen((value) => !value)}
           className={cn(
             "inline-flex size-10 items-center justify-center rounded-pill transition-colors duration-[var(--duration-ui)] focus-visible:outline-none focus-visible:shadow-focus md:hidden",
-            onDark ? "text-white/80 hover:bg-white/10" : "text-text-2 hover:bg-surface-2"
+            overHero
+              ? "text-[color:var(--hero-nav-ink)] hover:bg-[color:var(--hero-nav-hover)]"
+              : "text-text-2 hover:bg-surface-2"
           )}
         >
           {open ? <X className="size-5" /> : <Menu className="size-5" />}
@@ -161,7 +161,12 @@ export function SiteNav() {
         <motion.div
           aria-hidden="true"
           style={{ scaleX: progress }}
-          className="absolute inset-x-8 bottom-0 h-px origin-left bg-[linear-gradient(90deg,#34d399,#fbbf24,#818cf8)]"
+          className={cn(
+            "absolute inset-x-8 bottom-0 h-px origin-left",
+            overHero
+              ? "bg-[color:var(--hero-nav-accent)]"
+              : "bg-[color:var(--ocean-500)]"
+          )}
         />
       </div>
 
@@ -177,10 +182,10 @@ export function SiteNav() {
           >
             <div
               className={cn(
-                "mt-2 rounded-[1.5rem] border p-4 backdrop-blur-xl",
-                onDark
-                  ? "border-white/15 bg-[#0a1420]/95"
-                  : "border-line bg-bg/95 shadow-card"
+                "mt-2 rounded-[1.5rem] border p-4",
+                overHero
+                  ? "border-[color:var(--hero-nav-border)] bg-[color:var(--hero-menu-bg)]"
+                  : "border-line bg-bg/95"
               )}
             >
               <nav className="flex flex-col gap-1" aria-label="Mobile">
@@ -191,8 +196,8 @@ export function SiteNav() {
                     onClick={() => setOpen(false)}
                     className={cn(
                       "rounded-card px-3 py-3 text-body transition-colors duration-[var(--duration-ui)]",
-                      onDark
-                        ? "text-white/75 hover:bg-white/10 hover:text-white"
+                      overHero
+                        ? HERO_LINK_TONE
                         : "text-text-2 hover:bg-surface-2 hover:text-text"
                     )}
                   >
@@ -203,22 +208,27 @@ export function SiteNav() {
                 <div
                   className={cn(
                     "mt-2 flex items-center justify-between rounded-card border px-3 py-2",
-                    onDark ? "border-white/12 bg-white/5" : "border-line bg-surface"
+                    overHero
+                      ? "border-[color:var(--hero-nav-border)] bg-[color:var(--hero-nav-hover)]"
+                      : "border-line bg-surface"
                   )}
                 >
-                  <span className={cn("text-label", onDark ? "text-white/70" : "text-text-2")}>
+                  <span
+                    className={cn(
+                      "text-label",
+                      overHero
+                        ? "text-[color:var(--hero-nav-ink-soft)]"
+                        : "text-text-2"
+                    )}
+                  >
                     Appearance
                   </span>
-                  <ThemeToggle
-                    className={cn(
-                      onDark && "text-white/70 hover:bg-white/10 hover:text-white"
-                    )}
-                  />
+                  <ThemeToggle className={cn(overHero && HERO_LINK_TONE)} />
                 </div>
 
                 <Button
                   variant="glow"
-                  className={cn("mt-2", onDark && DARK_CTA)}
+                  className={cn("mt-2", overHero && DARK_CTA)}
                   onClick={() => signIn("google", { callbackUrl: "/dashboard" })}
                 >
                   {session ? "Open app" : "Get started"}

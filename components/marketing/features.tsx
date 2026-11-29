@@ -1,6 +1,5 @@
 import { BarChart3, Timer, Users } from "lucide-react";
 
-import { HoverLift } from "@/components/motion/hover-lift";
 import { Reveal } from "@/components/motion/reveal";
 import { Stagger, StaggerItem } from "@/components/motion/stagger";
 
@@ -54,13 +53,7 @@ export function HowItWorks() {
 
             return (
               <StaggerItem key={step.title} className="h-full">
-                <HoverLift className="group relative flex h-full flex-col gap-4 overflow-hidden rounded-panel border border-line bg-surface p-6">
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -right-10 -top-10 size-32 rounded-full opacity-0 blur-2xl transition-opacity duration-[var(--duration-ui)] group-hover:opacity-40"
-                    style={{ backgroundColor: step.tint }}
-                  />
-
+                <div className="group relative flex h-full flex-col gap-4 overflow-hidden rounded-panel border border-line bg-surface p-6 transition-colors duration-[var(--duration-ui)] hover:border-line-strong">
                   <div className="flex items-center justify-between">
                     <span
                       className="inline-flex size-10 items-center justify-center rounded-card"
@@ -86,7 +79,7 @@ export function HowItWorks() {
                   <div className="mt-auto inline-flex w-fit items-center gap-2 rounded-pill border border-line bg-surface-2 px-2.5 py-1 font-mono text-mono text-text-3">
                     {step.meta}
                   </div>
-                </HoverLift>
+                </div>
               </StaggerItem>
             );
           })}

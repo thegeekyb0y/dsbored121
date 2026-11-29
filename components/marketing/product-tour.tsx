@@ -66,7 +66,7 @@ export function ProductTour() {
 
           {PANELS.map(({ value: v, title, body }) => (
             <TabsContent key={v} value={v}>
-              <div className="rounded-hero border border-line bg-surface p-6 shadow-card">
+              <div className="rounded-hero border border-line bg-surface p-6">
                 <MiniPanel value={v} />
                 <div className="mt-6 flex flex-col gap-1">
                   <h3 className="text-title font-semibold text-text">{title}</h3>

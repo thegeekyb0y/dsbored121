@@ -14,8 +14,8 @@ export const NAV_SECTIONS = [
 
 type NavLinksProps = {
   className?: string;
-  /** Light text for the dark hero state. */
-  onDark?: boolean;
+  /** Sit on the hero ramp rather than the solid page bar. */
+  overHero?: boolean;
 };
 
 /**
@@ -23,7 +23,7 @@ type NavLinksProps = {
  * driven by an IntersectionObserver ratio map, so the underline is correct at
  * any zoom level or content height and clears above the first section.
  */
-export function NavLinks({ className, onDark = false }: NavLinksProps) {
+export function NavLinks({ className, overHero = false }: NavLinksProps) {
   const reduce = useReducedMotion();
   const [active, setActive] = useState<string | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
@@ -81,10 +81,10 @@ export function NavLinks({ className, onDark = false }: NavLinksProps) {
             onBlur={() => setHovered(null)}
             className={cn(
               "relative rounded-pill px-3 py-2 text-label transition-colors duration-[var(--duration-ui)] focus-visible:outline-none focus-visible:shadow-focus",
-              onDark
+              overHero
                 ? isCurrent
-                  ? "bg-white/10 text-white"
-                  : "text-white/70 hover:bg-white/10 hover:text-white"
+                  ? "bg-[color:var(--hero-nav-active)] text-[color:var(--hero-nav-ink)]"
+                  : "text-[color:var(--hero-nav-ink-soft)] hover:bg-[color:var(--hero-nav-hover)] hover:text-[color:var(--hero-nav-ink)]"
                 : isCurrent
                   ? "bg-surface-2 text-text"
                   : "text-text-2 hover:bg-surface-2 hover:text-text"
@@ -97,9 +97,9 @@ export function NavLinks({ className, onDark = false }: NavLinksProps) {
                 transition={reduce ? { duration: 0 } : spring.ui}
                 className={cn(
                   "absolute inset-x-3 bottom-0.5 h-[2px] rounded-full",
-                  onDark
-                    ? "bg-[linear-gradient(90deg,#34d399,#fbbf24)]"
-                    : "bg-[linear-gradient(90deg,var(--accent-vivid),var(--accent-vivid-2))]"
+                  overHero
+                    ? "bg-[color:var(--hero-nav-accent)]"
+                    : "bg-[color:var(--ocean-500)]"
                 )}
               />
             ) : null}
