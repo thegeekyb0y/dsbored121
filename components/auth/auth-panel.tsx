@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 
 import { buttonVariants } from "@/components/ui/button";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 function GoogleMark() {
   return (
@@ -59,13 +60,16 @@ export function AuthPanel({
   return (
     <div className="grid min-h-screen bg-bg text-text lg:grid-cols-[1.15fr_1fr]">
       <div className="flex flex-col px-6 py-8 sm:px-10 lg:px-16">
-        <Link
-          href="/"
-          className="inline-flex w-fit items-center gap-2 rounded-card px-1 py-1 text-label text-text-2 transition-colors hover:text-text focus-visible:outline-none focus-visible:shadow-focus"
-        >
-          <ArrowLeft className="size-4" />
-          Back to home
-        </Link>
+        <div className="flex items-center justify-between">
+          <Link
+            href="/"
+            className="inline-flex w-fit items-center gap-2 rounded-card px-1 py-1 text-label text-text-2 transition-colors hover:text-text focus-visible:outline-none focus-visible:shadow-focus"
+          >
+            <ArrowLeft className="size-4" />
+            Back to home
+          </Link>
+          <ThemeToggle />
+        </div>
 
         <div className="flex flex-1 items-center justify-center py-12">
           <div className="flex w-full max-w-sm flex-col gap-8">
