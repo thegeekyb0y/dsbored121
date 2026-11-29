@@ -1,4 +1,5 @@
 import { Reveal } from "@/components/motion/reveal";
+import { Play } from "lucide-react";
 
 /**
  * Third-party Supademo player. Lazy-loaded and isolated in its own section so
@@ -25,6 +26,17 @@ export function ProductDemo() {
 
         <div className="mx-auto mt-10 w-full max-w-4xl">
           <div className="relative aspect-[1.96] w-full overflow-hidden rounded-panel border border-line bg-surface-2 shadow-lift">
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-center"
+            >
+              <span className="inline-flex size-12 items-center justify-center rounded-full bg-[color:var(--accent-vivid)] text-[color:var(--cta-ink)] shadow-[0_10px_30px_-12px_var(--accent-vivid)]">
+                <Play className="size-5 fill-current" />
+              </span>
+              <p className="text-label text-text-2">
+                Interactive walkthrough · 60 seconds
+              </p>
+            </div>
             <iframe
               src="https://app.supademo.com/embed/cmjlfhd0f4plw3zz27vf827ia?embed_v=2"
               title="Master focused study sessions with Kraked"
