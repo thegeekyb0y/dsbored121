@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useMotionValueEvent, useReducedMotion, useScroll } from "motion/react";
 import { BarChart3, Clock, Users } from "lucide-react";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";

@@ -68,7 +68,15 @@ export default async function RootLayout({
   await connection();
 
   return (
-    <html lang="en" className={theme === "dark" ? "dark" : undefined}>
+    <html
+      lang="en"
+      className={[
+        "scroll-smooth motion-reduce:scroll-auto",
+        theme === "dark" ? "dark" : "",
+      ]
+        .filter(Boolean)
+        .join(" ")}
+    >
       <body
         className={`${manrope.variable} ${Lexend.variable} font-sans antialiased`}
       >

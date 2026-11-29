@@ -4,25 +4,33 @@ import Image from "next/image";
 import Link from "next/link";
 import { signIn, useSession } from "next-auth/react";
 import { useEffect, useState } from "react";
-import { useMotionValueEvent, useReducedMotion, useScroll } from "motion/react";
+import {
+  AnimatePresence,
+  motion,
+  useMotionValueEvent,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+} from "motion/react";
 import { Menu, X } from "lucide-react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
+import { NAV_SECTIONS, NavLinks } from "@/components/marketing/nav-links";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { tween } from "@/lib/motion";
 import { cn } from "@/lib/utils";
-
-const LINKS = [
-  { href: "#features", label: "Features" },
-  { href: "#how-it-works", label: "How it works" },
-  { href: "#faq", label: "FAQ" },
-];
 
 export function SiteNav() {
   const { data: session, status } = useSession();
   const [open, setOpen] = useState(false);
   const [hidden, setHidden] = useState(false);
   const reduce = useReducedMotion();
-  const { scrollY } = useScroll();
+  const { scrollY, scrollYProgress } = useScroll();
+  const progress = useSpring(scrollYProgress, {
+    stiffness: 140,
+    damping: 30,
+    restDelta: 0.001,
+  });
 
   useMotionValueEvent(scrollY, "change", (y) => {
     const previous = scrollY.getPrevious() ?? 0;
@@ -36,6 +44,15 @@ export function SiteNav() {
     };
   }, [open]);
 
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open]);
+
   return (
     <header
       className={cn(
@@ -43,7 +60,7 @@ export function SiteNav() {
         hidden && "-translate-y-full"
       )}
     >
-      <div className="mx-auto flex h-16 w-full max-w-content items-center justify-between px-6">
+      <div className="mx-auto flex h-16 w-full max-w-content items-center justify-between gap-4 px-6">
         <Link href="/" className="flex items-center gap-2">
           <Image
             src="/krakedlogo.png"
@@ -57,25 +74,12 @@ export function SiteNav() {
           </span>
         </Link>
 
-        <nav className="hidden items-center gap-1 md:flex" aria-label="Primary">
-          {LINKS.map((link) => (
-            <a
-              key={link.href}
-              href={link.href}
-              className="rounded-card px-3 py-2 text-label text-text-2 transition-colors duration-[var(--duration-ui)] hover:bg-surface-2 hover:text-text focus-visible:outline-none focus-visible:shadow-focus"
-            >
-              {link.label}
-            </a>
-          ))}
-        </nav>
+        <NavLinks className="hidden md:flex" />
 
         <div className="hidden items-center gap-2 md:flex">
           <ThemeToggle />
           {status === "authenticated" ? (
-            <Link
-              href="/dashboard"
-              className={buttonVariants({ size: "sm" })}
-            >
+            <Link href="/dashboard" className={buttonVariants({ variant: "glow", size: "sm" })}>
               Open app
             </Link>
           ) : (
@@ -88,6 +92,7 @@ export function SiteNav() {
                 Sign in
               </Button>
               <Button
+                variant="glow"
                 size="sm"
                 onClick={() => signIn("google", { callbackUrl: "/dashboard" })}
               >
@@ -102,37 +107,56 @@ export function SiteNav() {
           aria-label={open ? "Close menu" : "Open menu"}
           aria-expanded={open}
           onClick={() => setOpen((value) => !value)}
-          className="inline-flex size-10 items-center justify-center rounded-card text-text-2 focus-visible:outline-none focus-visible:shadow-focus md:hidden"
+          className="inline-flex size-10 items-center justify-center rounded-card text-text-2 transition-colors duration-[var(--duration-ui)] hover:bg-surface-2 focus-visible:outline-none focus-visible:shadow-focus md:hidden"
         >
           {open ? <X className="size-5" /> : <Menu className="size-5" />}
         </button>
       </div>
 
-      <div
-        className={cn(
-          "border-t border-line bg-bg md:hidden",
-          open ? "block" : "hidden"
-        )}
-      >
-        <nav className="flex flex-col gap-1 px-6 py-4" aria-label="Mobile">
-          {LINKS.map((link) => (
-            <a
-              key={link.href}
-              href={link.href}
-              onClick={() => setOpen(false)}
-              className="rounded-card px-3 py-3 text-body text-text-2 hover:bg-surface-2 hover:text-text"
-            >
-              {link.label}
-            </a>
-          ))}
-          <Button
-            className="mt-2"
-            onClick={() => signIn("google", { callbackUrl: "/dashboard" })}
+      <motion.div
+        aria-hidden="true"
+        style={{ scaleX: progress }}
+        className="absolute inset-x-0 bottom-0 h-px origin-left bg-[linear-gradient(90deg,var(--accent-vivid),var(--accent-vivid-2),var(--accent-vivid-3))]"
+      />
+
+      <AnimatePresence initial={false}>
+        {open ? (
+          <motion.div
+            key="mobile-menu"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={tween.out}
+            className="overflow-hidden border-t border-line bg-bg md:hidden"
           >
-            {session ? "Open app" : "Get started"}
-          </Button>
-        </nav>
-      </div>
+            <nav className="flex flex-col gap-1 px-6 py-4" aria-label="Mobile">
+              {NAV_SECTIONS.map((link) => (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  onClick={() => setOpen(false)}
+                  className="rounded-card px-3 py-3 text-body text-text-2 transition-colors duration-[var(--duration-ui)] hover:bg-surface-2 hover:text-text"
+                >
+                  {link.label}
+                </a>
+              ))}
+
+              <div className="mt-2 flex items-center justify-between rounded-card border border-line bg-surface px-3 py-2">
+                <span className="text-label text-text-2">Appearance</span>
+                <ThemeToggle />
+              </div>
+
+              <Button
+                variant="glow"
+                className="mt-2"
+                onClick={() => signIn("google", { callbackUrl: "/dashboard" })}
+              >
+                {session ? "Open app" : "Get started"}
+              </Button>
+            </nav>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
     </header>
   );
 }

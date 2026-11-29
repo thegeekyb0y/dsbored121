@@ -1,0 +1,98 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
+
+import { spring } from "@/lib/motion";
+import { cn } from "@/lib/utils";
+
+export const NAV_SECTIONS = [
+  { href: "#features", id: "features", label: "Features" },
+  { href: "#how-it-works", id: "how-it-works", label: "How it works" },
+  { href: "#faq", id: "faq", label: "FAQ" },
+] as const;
+
+type NavLinksProps = {
+  className?: string;
+};
+
+/**
+ * Section links whose indicator glides between items. The active section is
+ * driven by an IntersectionObserver rather than scroll math, so the underline
+ * is correct at any zoom level or content height.
+ */
+export function NavLinks({ className }: NavLinksProps) {
+  const reduce = useReducedMotion();
+  const [active, setActive] = useState<string | null>(null);
+  const [hovered, setHovered] = useState<string | null>(null);
+  const ratios = useRef(new Map<string, number>());
+  const current = hovered ?? active;
+
+  useEffect(() => {
+    const targets = NAV_SECTIONS.map((section) =>
+      document.getElementById(section.id)
+    ).filter((element): element is HTMLElement => element !== null);
+
+    if (targets.length === 0) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          ratios.current.set(
+            entry.target.id,
+            entry.isIntersecting ? entry.intersectionRatio : 0
+          );
+        }
+
+        let best: string | null = null;
+        let bestRatio = 0;
+
+        for (const [id, ratio] of ratios.current) {
+          if (ratio > bestRatio) {
+            best = id;
+            bestRatio = ratio;
+          }
+        }
+
+        setActive(best ? `#${best}` : null);
+      },
+      { rootMargin: "-30% 0px -55% 0px", threshold: [0, 0.2, 0.6] }
+    );
+
+    targets.forEach((target) => observer.observe(target));
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <nav aria-label="Primary" className={cn("items-center gap-1", className)}>
+      {NAV_SECTIONS.map((section) => {
+        const isCurrent = current === section.href;
+
+        return (
+          <a
+            key={section.href}
+            href={section.href}
+            aria-current={active === section.href ? "true" : undefined}
+            onMouseEnter={() => setHovered(section.href)}
+            onMouseLeave={() => setHovered(null)}
+            onFocus={() => setHovered(section.href)}
+            onBlur={() => setHovered(null)}
+            className={cn(
+              "relative rounded-card px-3 py-2 text-label transition-colors duration-[var(--duration-ui)] hover:bg-surface-2 focus-visible:outline-none focus-visible:shadow-focus",
+              isCurrent ? "text-text" : "text-text-2 hover:text-text"
+            )}
+          >
+            {section.label}
+            {isCurrent ? (
+              <motion.span
+                layoutId="nav-underline"
+                transition={reduce ? { duration: 0 } : spring.ui}
+                className="absolute inset-x-3 bottom-0.5 h-[2px] rounded-full bg-[linear-gradient(90deg,var(--accent-vivid),var(--accent-vivid-2))]"
+              />
+            ) : null}
+          </a>
+        );
+      })}
+    </nav>
+  );
+}

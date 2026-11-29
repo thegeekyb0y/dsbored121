@@ -3,7 +3,7 @@
 import * as React from "react"
 import { motion, useReducedMotion } from "motion/react"
 
-import { spring, stagger } from "@/lib/motion"
+import { stagger } from "@/lib/motion"
 
 export function Stagger({
   children,
