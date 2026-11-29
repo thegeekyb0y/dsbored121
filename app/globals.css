@@ -115,6 +115,9 @@
   --text-label--line-height: 1.4;
   --text-mono: 0.8125rem;
   --text-mono--line-height: 1.5;
+  /* Fluid wordmark for the closing footer. */
+  --text-wordmark: max(3.5rem, 32vw);
+  --text-wordmark--line-height: 0.78;
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
