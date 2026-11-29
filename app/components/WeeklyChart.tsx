@@ -23,9 +23,11 @@ interface DayData {
 
 interface WeeklyChartProps {
   data: DayData[];
+  /** Render without the card shell, for use inside another surface. */
+  bare?: boolean;
 }
 
-export default function WeeklyChart({ data }: WeeklyChartProps) {
+export default function WeeklyChart({ data, bare = false }: WeeklyChartProps) {
   const chartConfig = {
     minutes: {
       label: "Minutes",
@@ -33,43 +35,44 @@ export default function WeeklyChart({ data }: WeeklyChartProps) {
     },
   } satisfies ChartConfig;
 
+  const chart = (
+    <ChartContainer config={chartConfig} className={bare ? "h-56 w-full" : undefined}>
+      <BarChart accessibilityLayer data={data}>
+        <CartesianGrid vertical={false} />
+        <XAxis dataKey="day" tickLine={false} tickMargin={10} axisLine={false} />
+        <YAxis
+          tickLine={false}
+          axisLine={false}
+          tickFormatter={(value) => `${Math.floor(value / 60)}h`}
+        />
+        <ChartTooltip
+          cursor={{ fill: "var(--surface-2)" }}
+          content={
+            <ChartTooltipContent
+              formatter={(value) => {
+                const hours = Math.floor(Number(value) / 60);
+                const mins = Number(value) % 60;
+                return `${hours}h ${mins}m`;
+              }}
+            />
+          }
+        />
+        <Bar dataKey="minutes" fill="var(--color-minutes)" radius={0} />
+      </BarChart>
+    </ChartContainer>
+  );
+
+  if (bare) {
+    return <div className="h-full w-full">{chart}</div>;
+  }
+
   return (
     <Card className="bg-surface transition-colors duration-[var(--duration-ui)] hover:bg-surface-2">
       <CardHeader>
-        <CardTitle className="text-xl">Weekly Overview</CardTitle>
+        <CardTitle>Weekly overview</CardTitle>
         <CardDescription>Last 7 days</CardDescription>
       </CardHeader>
-      <CardContent>
-        <ChartContainer config={chartConfig}>
-          <BarChart accessibilityLayer data={data}>
-            <CartesianGrid vertical={false} />
-            <XAxis
-              dataKey="day"
-              tickLine={false}
-              tickMargin={10}
-              axisLine={false}
-            />
-            <YAxis
-              tickLine={false}
-              axisLine={false}
-              tickFormatter={(value) => `${Math.floor(value / 60)}h`}
-            />
-            <ChartTooltip
-              cursor={{ fill: "rgba(37, 99, 235, 0.1)" }}
-              content={
-                <ChartTooltipContent
-                  formatter={(value) => {
-                    const hours = Math.floor(Number(value) / 60);
-                    const mins = Number(value) % 60;
-                    return `${hours}h ${mins}m`;
-                  }}
-                />
-              }
-            />
-            <Bar dataKey="minutes" fill="var(--color-minutes)" radius={0} />
-          </BarChart>
-        </ChartContainer>
-      </CardContent>
+      <CardContent>{chart}</CardContent>
     </Card>
   );
 }

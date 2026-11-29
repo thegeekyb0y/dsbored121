@@ -60,7 +60,7 @@ export default function WeeklyStatsWidget({
             Loading…
           </div>
         ) : (
-          <WeeklyChart data={data} />
+          <WeeklyChart data={data} bare />
         )}
       </div>
     </div>

@@ -4,9 +4,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { signIn, useSession } from "next-auth/react";
 import { useEffect, useState } from "react";
+import { useMotionValueEvent, useReducedMotion, useScroll } from "motion/react";
 import { Menu, X } from "lucide-react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { cn } from "@/lib/utils";
 
 const LINKS = [
@@ -18,6 +20,14 @@ const LINKS = [
 export function SiteNav() {
   const { data: session, status } = useSession();
   const [open, setOpen] = useState(false);
+  const [hidden, setHidden] = useState(false);
+  const reduce = useReducedMotion();
+  const { scrollY } = useScroll();
+
+  useMotionValueEvent(scrollY, "change", (y) => {
+    const previous = scrollY.getPrevious() ?? 0;
+    setHidden(!reduce && y > previous && y > 96);
+  });
 
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
@@ -27,7 +37,12 @@ export function SiteNav() {
   }, [open]);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-bg/80 backdrop-blur-md">
+    <header
+      className={cn(
+        "sticky top-0 z-40 border-b border-line bg-bg/80 backdrop-blur-md transition-transform duration-300 ease-[var(--ease-out)]",
+        hidden && "-translate-y-full"
+      )}
+    >
       <div className="mx-auto flex h-16 w-full max-w-content items-center justify-between px-6">
         <Link href="/" className="flex items-center gap-2">
           <Image
@@ -55,6 +70,7 @@ export function SiteNav() {
         </nav>
 
         <div className="hidden items-center gap-2 md:flex">
+          <ThemeToggle />
           {status === "authenticated" ? (
             <Link
               href="/dashboard"
