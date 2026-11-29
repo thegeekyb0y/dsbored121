@@ -45,7 +45,7 @@ function SelectContent({
         position={position}
         sideOffset={6}
         className={cn(
-          "z-50 max-h-72 min-w-[8rem] overflow-hidden rounded-panel border border-line bg-surface p-1.5 text-text",
+          "z-50 max-h-72 min-w-[8rem] overflow-hidden rounded-panel border border-line bg-surface p-1.5 text-text shadow-lift",
           className
         )}
         {...props}
