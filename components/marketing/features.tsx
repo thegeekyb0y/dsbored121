@@ -53,7 +53,7 @@ export function HowItWorks() {
 
             return (
               <StaggerItem key={step.title} className="h-full">
-                <div className="group relative flex h-full flex-col gap-4 overflow-hidden rounded-panel border border-white/10 bg-[#06101f] p-6 transition-colors duration-[var(--duration-ui)] hover:border-[#2e9bff]/50">
+                <div className="group relative flex h-full flex-col gap-4 overflow-hidden rounded-panel border border-[#d8e6f5] bg-white p-6 transition-colors duration-[var(--duration-ui)] hover:border-[#0b6bd0]/40">
                   <div className="flex items-center justify-between">
                     <span
                       className="inline-flex size-10 items-center justify-center rounded-card"
@@ -64,19 +64,19 @@ export function HowItWorks() {
                     >
                       <Icon className="size-5" />
                     </span>
-                    <span className="font-mono text-mono text-white/55">
+                    <span className="font-mono text-mono text-[#557392]">
                       0{index + 1}
                     </span>
                   </div>
 
                   <div>
-                    <h3 className="text-title font-semibold text-white">
+                    <h3 className="text-title font-semibold text-[#0a2540]">
                       {step.title}
                     </h3>
-                    <p className="mt-2 text-body text-white/60">{step.body}</p>
+                    <p className="mt-2 text-body text-[#557392]">{step.body}</p>
                   </div>
 
-                  <div className="mt-auto inline-flex w-fit items-center gap-2 rounded-pill border border-white/10 bg-white/[0.06] px-2.5 py-1 font-mono text-mono text-white/50">
+                  <div className="mt-auto inline-flex w-fit items-center gap-2 rounded-pill border border-[#dbe8f6] bg-[#f2f8ff] px-2.5 py-1 font-mono text-mono text-[#557392]">
                     {step.meta}
                   </div>
                 </div>
