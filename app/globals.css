@@ -161,6 +161,40 @@
   --bento-ink: #eef2f4;
   --bento-ink-2: #9aa7b4;
   --bento-slate: #8b93a1;
+  /* Ocean Azure hero ramp (light: dark at the top, pale at the bottom). */
+  --ocean-950: #04101c;
+  --ocean-900: #08233d;
+  --ocean-700: #0b4a7a;
+  --ocean-500: #0e7ce0;
+  --ocean-400: #2e9bff;
+  --ocean-200: #9fd3ff;
+  --ocean-50: #eef7ff;
+  --hero-ramp: linear-gradient(
+    180deg,
+    var(--ocean-950) 0%,
+    var(--ocean-900) 20%,
+    var(--ocean-700) 50%,
+    var(--ocean-500) 70%,
+    var(--ocean-400) 78%,
+    var(--ocean-200) 90%,
+    var(--ocean-50) 100%
+  );
+  /* Hero ink + nav tone. Light theme has a dark top, so the copy is light. */
+  --hero-title-ink: #f6fafd;
+  --hero-title-accent: #9fd3ff;
+  --hero-body-ink: #d3e4f2;
+  --hero-muted-ink: #b9cede;
+  --hero-chip-bg: rgb(238 247 255 / 0.1);
+  --hero-chip-border: rgb(238 247 255 / 0.16);
+  --hero-chip-ink: #dbe9f5;
+  --hero-nav-bg: rgb(4 16 28 / 0.62);
+  --hero-nav-border: rgb(238 247 255 / 0.16);
+  --hero-nav-ink: #eef7ff;
+  --hero-nav-ink-soft: rgb(238 247 255 / 0.72);
+  --hero-nav-hover: rgb(238 247 255 / 0.1);
+  --hero-nav-active: rgb(238 247 255 / 0.14);
+  --hero-nav-accent: #9fd3ff;
+  --hero-menu-bg: #061826;
   --success: #15803d;
   --warning: #b45309;
   --danger: #b91c1c;
@@ -260,6 +294,47 @@
   --bento-ink: #f1f4f6;
   --bento-ink-2: #96a3b1;
   --bento-slate: #8b93a1;
+  /* Same seven stops, reversed: pale at the top, dark at the bottom. The
+     extra layer is a soft scrim across the copy band so white body text
+     clears 4.5:1 where the ramp is still azure. It is a background layer on
+     the same element, not an extra node. */
+  --hero-ramp:
+    var(--hero-scrim),
+    linear-gradient(
+      180deg,
+      var(--ocean-50) 0%,
+      var(--ocean-200) 10%,
+      var(--ocean-400) 22%,
+      var(--ocean-500) 30%,
+      var(--ocean-700) 50%,
+      var(--ocean-900) 80%,
+      var(--ocean-950) 100%
+    );
+  /* The copy band moves with the viewport, so the scrim is repositioned per
+     breakpoint to start just under the headline. */
+  --hero-scrim: linear-gradient(
+    180deg,
+    transparent 200px,
+    rgb(4 16 28 / 0.55) 275px,
+    rgb(4 16 28 / 0.55) 540px,
+    transparent 640px
+  );
+  /* The top of the hero is pale in dark mode, so the copy and nav flip to ink. */
+  --hero-title-ink: #04101c;
+  --hero-title-accent: #04101c;
+  --hero-body-ink: #eef7ff;
+  --hero-muted-ink: #d7e7f5;
+  --hero-chip-bg: rgb(4 16 28 / 0.08);
+  --hero-chip-border: rgb(4 16 28 / 0.18);
+  --hero-chip-ink: #08233d;
+  --hero-nav-bg: rgb(238 247 255 / 0.72);
+  --hero-nav-border: rgb(4 16 28 / 0.14);
+  --hero-nav-ink: #04101c;
+  --hero-nav-ink-soft: rgb(4 16 28 / 0.68);
+  --hero-nav-hover: rgb(4 16 28 / 0.07);
+  --hero-nav-active: rgb(4 16 28 / 0.1);
+  --hero-nav-accent: #0e7ce0;
+  --hero-menu-bg: #e6f2fb;
   --success: #4ade80;
   --warning: #f0b429;
   --danger: #f87171;
@@ -300,9 +375,6 @@
       var(--accent-strong) 9%,
       var(--bento-card)
     );
-    box-shadow:
-      inset 0 1px 0 color-mix(in oklab, var(--accent-strong) 35%, transparent),
-      0 28px 60px -34px var(--accent-strong);
     transform: translateY(-2px);
   }
 
@@ -322,5 +394,41 @@
     .bento-card:focus-within {
       transform: none;
     }
+  }
+}
+
+@media (min-width: 640px) {
+  .dark {
+    --hero-scrim: linear-gradient(
+      180deg,
+      transparent 312px,
+      rgb(4 16 28 / 0.55) 355px,
+      rgb(4 16 28 / 0.55) 540px,
+      transparent 640px
+    );
+  }
+}
+
+@media (min-width: 1024px) {
+  .dark {
+    --hero-scrim: linear-gradient(
+      180deg,
+      transparent 338px,
+      rgb(4 16 28 / 0.55) 380px,
+      rgb(4 16 28 / 0.55) 540px,
+      transparent 640px
+    );
+  }
+}
+
+@media (min-width: 1280px) {
+  .dark {
+    --hero-scrim: linear-gradient(
+      180deg,
+      transparent 388px,
+      rgb(4 16 28 / 0.55) 430px,
+      rgb(4 16 28 / 0.55) 540px,
+      transparent 640px
+    );
   }
 }

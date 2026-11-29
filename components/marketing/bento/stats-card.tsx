@@ -197,7 +197,7 @@ export function StatsCard({ className }: { className?: string }) {
               style={{ left: `${xPct}%`, top: `${yPct}%` }}
             />
             <div
-              className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-[150%] whitespace-nowrap rounded-lg border border-white/10 bg-[#08131f] px-2 py-1 text-mono text-bento-ink shadow-lift"
+              className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-[150%] whitespace-nowrap rounded-lg border border-white/10 bg-[#08131f] px-2 py-1 text-mono text-bento-ink"
               style={{
                 left: `${Math.min(86, Math.max(14, xPct))}%`,
                 top: `${yPct}%`,

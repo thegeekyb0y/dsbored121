@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, Check } from "lucide-react";
 
-import { HeroAura } from "@/components/marketing/hero-aura";
 import { LiveRoomPreview } from "@/components/marketing/live-room-preview";
 import { PreviewStage } from "@/components/marketing/preview-stage";
 import { Magnetic } from "@/components/motion/magnetic";
@@ -12,46 +11,42 @@ import { cn } from "@/lib/utils";
 const TRUST = ["Free to use", "Google sign-in", "Works on mobile"];
 
 /**
- * Hero sits on its own dark ramp (near-black → blue-green → page background),
- * independent of the theme, so the copy is always light. The CTA overrides the
- * CTA tokens locally because a deep-green button would sink into the dark top.
+ * Hero sits on the Ocean Azure ramp. In light mode the ramp is dark at the top
+ * (light copy); in dark mode it is reversed, so the copy and nav flip to ink.
+ * Both variants are CSS variables on `.dark`, so nothing flashes.
  */
 export function Hero() {
   return (
     <section id="hero" className="relative isolate overflow-hidden border-b border-line">
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-[linear-gradient(180deg,#070b11_0%,#0a1420_30%,#0d2b33_54%,var(--bg)_82%,var(--bg)_100%)]"
-      />
-      <HeroAura />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-[64%] bg-[radial-gradient(65%_58%_at_50%_28%,rgba(4,9,14,0.72),transparent_72%)]"
+        className="absolute inset-0"
+        style={{ backgroundImage: "var(--hero-ramp)" }}
       />
 
       <div className="relative mx-auto flex w-full max-w-content flex-col items-center px-6 pb-16 pt-32 text-center md:pb-24 md:pt-40">
         <Reveal>
-          <p className="inline-flex items-center gap-2 rounded-pill border border-white/15 bg-white/10 px-3 py-1 text-label text-white/75 backdrop-blur-sm">
+          <p className="inline-flex items-center gap-2 rounded-pill border border-[color:var(--hero-chip-border)] bg-[color:var(--hero-chip-bg)] px-3 py-1 text-label text-[color:var(--hero-chip-ink)]">
             <span className="relative inline-flex size-2">
-              <span className="absolute inline-flex size-full rounded-full bg-[#34d399] opacity-70 motion-safe:animate-ping" />
-              <span className="relative inline-flex size-2 rounded-full bg-[#34d399]" />
+              <span className="absolute inline-flex size-full rounded-full bg-[color:var(--hero-nav-accent)] opacity-70 motion-safe:animate-ping" />
+              <span className="relative inline-flex size-2 rounded-full bg-[color:var(--hero-nav-accent)]" />
             </span>
             Built for focused study sessions
           </p>
         </Reveal>
 
         <Reveal delay={0.05}>
-          <h1 className="mt-6 max-w-4xl text-display-2 font-semibold text-balance text-hero-ink md:text-display-1">
+          <h1 className="mt-6 max-w-4xl text-display-2 font-semibold text-balance text-[color:var(--hero-title-ink)] md:text-display-1">
             Study together.
             <br />
-            <span className="bg-[linear-gradient(100deg,#34d399_0%,#34d399_52%,#fbbf24_100%)] bg-clip-text text-transparent">
+            <span className="text-[color:var(--hero-title-accent)]">
               Stay focused.
             </span>
           </h1>
         </Reveal>
 
         <Reveal delay={0.1}>
-          <p className="mt-6 max-w-2xl text-body text-hero-ink-2">
+          <p className="mt-6 max-w-2xl text-body text-[color:var(--hero-body-ink)]">
             Track your focus time, join live study rooms, and see exactly where
             your hours go. Kraked keeps the timer honest and the room quiet.
           </p>
@@ -82,10 +77,10 @@ export function Hero() {
         </Reveal>
 
         <Reveal delay={0.2}>
-          <ul className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-label text-white/55">
+          <ul className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-label text-[color:var(--hero-muted-ink)]">
             {TRUST.map((item) => (
               <li key={item} className="inline-flex items-center gap-1.5">
-                <Check className="size-3.5 text-[#34d399]" />
+                <Check className="size-3.5 text-[color:var(--hero-nav-accent)]" />
                 {item}
               </li>
             ))}

@@ -35,7 +35,7 @@ function ScatteredPanel() {
 
 function FocusedPanel() {
   return (
-    <div className="flex flex-col gap-3 rounded-hero border border-line bg-surface p-6 shadow-lift">
+    <div className="flex flex-col gap-3 rounded-hero border border-line bg-surface p-6">
       <p className="text-mono uppercase tracking-[0.14em] text-text-3">
         After
       </p>

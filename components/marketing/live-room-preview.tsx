@@ -54,13 +54,13 @@ export function LiveRoomPreview() {
             ? undefined
             : { duration: 6, repeat: Infinity, ease: "easeInOut" }
         }
-        className="absolute -right-2 -top-5 z-10 hidden items-center gap-2 rounded-pill border border-line bg-surface px-3 py-1.5 text-label font-medium text-text shadow-lift sm:flex"
+        className="absolute -right-2 -top-5 z-10 hidden items-center gap-2 rounded-pill border border-line bg-surface px-3 py-1.5 text-label font-medium text-text sm:flex"
       >
         <Flame className="size-4 text-accent-vivid-2" />
         7 day streak
       </motion.div>
 
-      <div className="rounded-hero border border-line bg-surface p-4 text-left shadow-lift sm:p-6">
+      <div className="rounded-hero border border-line bg-surface p-4 text-left sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <span className="relative inline-flex size-2.5">
@@ -94,7 +94,7 @@ export function LiveRoomPreview() {
               <span className="inline-flex items-center gap-1.5 rounded-pill bg-surface-3 px-3 py-1 text-label text-text-2">
                 <Coffee className="size-3.5" /> 5 min break
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-pill bg-[color:var(--accent-vivid)] px-3 py-1 text-label font-medium text-[color:var(--cta-ink)] shadow-[0_8px_20px_-10px_var(--accent-vivid)]">
+              <span className="inline-flex items-center gap-1.5 rounded-pill bg-[color:var(--accent-vivid)] px-3 py-1 text-label font-medium text-[color:var(--cta-ink)]">
                 <Play className="size-3.5 fill-current" /> Pause
               </span>
             </div>

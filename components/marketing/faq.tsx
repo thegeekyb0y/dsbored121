@@ -66,7 +66,7 @@ export function Faq() {
         </Reveal>
 
         <Reveal delay={0.05}>
-          <div className="overflow-hidden rounded-panel border border-line bg-surface shadow-card">
+          <div className="overflow-hidden rounded-panel border border-line bg-surface">
             {FAQS.map((item, index) => {
               const isOpen = open === index;
 

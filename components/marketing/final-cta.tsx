@@ -10,7 +10,7 @@ export function FinalCta() {
     <section className="border-b border-line">
       <div className="mx-auto w-full max-w-content px-6 py-20 md:py-24">
         <Reveal>
-          <div className="relative overflow-hidden rounded-hero border border-line bg-surface px-6 py-16 text-center shadow-lift sm:px-12 md:py-20">
+          <div className="relative overflow-hidden rounded-hero border border-line bg-surface px-6 py-16 text-center sm:px-12 md:py-20">
             <div
               aria-hidden="true"
               className="pointer-events-none absolute -left-24 -top-24 size-[28rem] rounded-full bg-[radial-gradient(circle,var(--accent-vivid),transparent_65%)] opacity-[0.18] blur-[90px] dark:opacity-[0.3]"
