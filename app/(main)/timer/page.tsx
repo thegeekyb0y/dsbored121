@@ -131,7 +131,7 @@ export default function TimerPage() {
           <SubjectSelect value={subject} onChange={setSubject} />
           <FieldError className="mt-2">{error}</FieldError>
           <div className="mt-4 flex gap-3">
-            <Button className="flex-1" onClick={handleSubjectConfirm}>
+            <Button className="flex-1" onClick={handleSubjectConfirm} disabled={!subject}>
               Start
             </Button>
             <Button
@@ -148,7 +148,7 @@ export default function TimerPage() {
         </div>
       ) : null}
 
-      {!timerActive ? (
+      {showSubjectSelect ? null : !timerActive ? (
         <Button size="lg" onClick={handleStartClick} className="px-8">
           <PlayIcon className="size-5 fill-current" />
           Start study session
