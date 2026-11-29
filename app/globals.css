@@ -3,14 +3,6 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Registered so a card's accent colour can be interpolated on hover instead
-   of snapping. Descendants that read var(--card-accent) animate for free. */
-@property --card-accent {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #8b93a1;
-}
-
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -73,9 +65,12 @@
   --color-accent-vivid-3: var(--accent-vivid-3);
   --color-accent-vivid-4: var(--accent-vivid-4);
   /* Cinematic hero + bento surfaces (theme independent). */
-  --color-hero-ink: var(--hero-ink);
-  --color-hero-ink-2: var(--hero-ink-2);
   --color-bento: var(--bento);
+  --color-bento-blue: var(--bento-blue);
+  --color-bento-teal: var(--bento-teal);
+  --color-bento-amber: var(--bento-amber);
+  --color-bento-green: var(--bento-green);
+  --color-bento-tint: var(--bento-tint);
   --color-bento-card: var(--bento-card);
   --color-bento-line: var(--bento-line);
   --color-bento-ink: var(--bento-ink);
@@ -152,15 +147,23 @@
   --cta-from: #0f7a4f;
   --cta-to: #0a5c3c;
   --cta-ink: #ffffff;
-  /* Hero + bento (the navy slab stays navy in both themes). */
-  --hero-ink: #f7f5ef;
-  --hero-ink-2: #cbd3cf;
-  --bento: #0c1a2b;
-  --bento-card: rgb(255 255 255 / 0.045);
-  --bento-line: rgb(255 255 255 / 0.1);
-  --bento-ink: #eef2f4;
-  --bento-ink-2: #9aa7b4;
-  --bento-slate: #8b93a1;
+  /* Bento: blue slab, white cards (reference layout). */
+  --bento: #0b6bd0;
+  --bento-blue: #0b6bd0;
+  --bento-teal: #0aa5a5;
+  --bento-amber: #f5b544;
+  --bento-green: #16a34a;
+  --bento-card: #ffffff;
+  --bento-line: rgb(10 37 64 / 0.08);
+  --bento-ink: #0a2540;
+  --bento-ink-2: #557392;
+  --bento-tint: #f2f7fd;
+  --bento-panel: linear-gradient(
+    180deg,
+    #0a63c8 0%,
+    var(--ocean-500) 55%,
+    var(--ocean-400) 100%
+  );
   /* Ocean Azure hero ramp (light: dark at the top, pale at the bottom). */
   --ocean-950: #04101c;
   --ocean-900: #08233d;
@@ -286,20 +289,30 @@
   --cta-from: #34d399;
   --cta-to: #10b981;
   --cta-ink: #04241a;
-  --hero-ink: #f7f5ef;
-  --hero-ink-2: #c1c9c6;
-  --bento: #0a1626;
-  --bento-card: rgb(255 255 255 / 0.05);
-  --bento-line: rgb(255 255 255 / 0.12);
-  --bento-ink: #f1f4f6;
-  --bento-ink-2: #96a3b1;
-  --bento-slate: #8b93a1;
-  /* Same seven stops, reversed: pale at the top, dark at the bottom. The
-     extra layer is a soft scrim across the copy band so white body text
-     clears 4.5:1 where the ramp is still azure. It is a background layer on
-     the same element, not an extra node. */
+  --bento: #0b6bd0;
+  --bento-blue: #0b6bd0;
+  --bento-teal: #0aa5a5;
+  --bento-amber: #f5b544;
+  --bento-green: #16a34a;
+  --bento-card: #ffffff;
+  --bento-line: rgb(10 37 64 / 0.08);
+  --bento-ink: #0a2540;
+  --bento-ink-2: #557392;
+  --bento-tint: #f2f7fd;
+  --bento-panel: linear-gradient(
+    180deg,
+    #0a63c8 0%,
+    var(--ocean-500) 55%,
+    var(--ocean-400) 100%
+  );
+  /* Reversed ramp, dimmed uniformly: a flat layer, no band. White copy and the
+     dark nav then work in both themes. */
   --hero-ramp:
-    var(--hero-scrim),
+    linear-gradient(
+      180deg,
+      rgb(4 16 28 / 0.66),
+      rgb(4 16 28 / 0.66)
+    ),
     linear-gradient(
       180deg,
       var(--ocean-50) 0%,
@@ -310,31 +323,6 @@
       var(--ocean-900) 80%,
       var(--ocean-950) 100%
     );
-  /* The copy band moves with the viewport, so the scrim is repositioned per
-     breakpoint to start just under the headline. */
-  --hero-scrim: linear-gradient(
-    180deg,
-    transparent 200px,
-    rgb(4 16 28 / 0.55) 275px,
-    rgb(4 16 28 / 0.55) 540px,
-    transparent 640px
-  );
-  /* The top of the hero is pale in dark mode, so the copy and nav flip to ink. */
-  --hero-title-ink: #04101c;
-  --hero-title-accent: #04101c;
-  --hero-body-ink: #eef7ff;
-  --hero-muted-ink: #d7e7f5;
-  --hero-chip-bg: rgb(4 16 28 / 0.08);
-  --hero-chip-border: rgb(4 16 28 / 0.18);
-  --hero-chip-ink: #08233d;
-  --hero-nav-bg: rgb(238 247 255 / 0.72);
-  --hero-nav-border: rgb(4 16 28 / 0.14);
-  --hero-nav-ink: #04101c;
-  --hero-nav-ink-soft: rgb(4 16 28 / 0.68);
-  --hero-nav-hover: rgb(4 16 28 / 0.07);
-  --hero-nav-active: rgb(4 16 28 / 0.1);
-  --hero-nav-accent: #0e7ce0;
-  --hero-menu-bg: #e6f2fb;
   --success: #4ade80;
   --warning: #f0b429;
   --danger: #f87171;
@@ -352,38 +340,20 @@
 }
 
 @layer components {
-  /* One navy slab, four cards. Cards are slate until hover, then they take the
-     per-card accent; the registered --card-accent makes the colour itself
-     interpolate, so charts, rings and dots animate with the card. */
+  /* White cards on the blue slab. Hover shifts the border to the card's own
+     accent and lifts 2px; no glow, no shadow. */
   .bento-card {
-    --card-accent: var(--bento-slate);
     background-color: var(--bento-card);
+    border-color: var(--bento-line);
     transition:
-      --card-accent 320ms var(--ease-out),
       border-color 320ms var(--ease-out),
-      background-color 320ms var(--ease-out),
-      box-shadow 320ms var(--ease-out),
       transform 320ms var(--ease-out);
   }
 
   .bento-card:hover,
   .bento-card:focus-within {
-    --card-accent: var(--accent-strong);
     border-color: color-mix(in oklab, var(--accent-strong) 55%, transparent);
-    background-color: color-mix(
-      in oklab,
-      var(--accent-strong) 9%,
-      var(--bento-card)
-    );
     transform: translateY(-2px);
-  }
-
-  .bento-card-glow {
-    background: radial-gradient(
-      22rem circle at var(--mx, 50%) var(--my, 50%),
-      color-mix(in oklab, var(--accent-strong) 18%, transparent),
-      transparent 62%
-    );
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -394,41 +364,5 @@
     .bento-card:focus-within {
       transform: none;
     }
-  }
-}
-
-@media (min-width: 640px) {
-  .dark {
-    --hero-scrim: linear-gradient(
-      180deg,
-      transparent 312px,
-      rgb(4 16 28 / 0.55) 355px,
-      rgb(4 16 28 / 0.55) 540px,
-      transparent 640px
-    );
-  }
-}
-
-@media (min-width: 1024px) {
-  .dark {
-    --hero-scrim: linear-gradient(
-      180deg,
-      transparent 338px,
-      rgb(4 16 28 / 0.55) 380px,
-      rgb(4 16 28 / 0.55) 540px,
-      transparent 640px
-    );
-  }
-}
-
-@media (min-width: 1280px) {
-  .dark {
-    --hero-scrim: linear-gradient(
-      180deg,
-      transparent 388px,
-      rgb(4 16 28 / 0.55) 430px,
-      rgb(4 16 28 / 0.55) 540px,
-      transparent 640px
-    );
   }
 }

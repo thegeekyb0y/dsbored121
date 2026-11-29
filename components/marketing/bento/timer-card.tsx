@@ -20,7 +20,7 @@ export function TimerCard({ className }: { className?: string }) {
 
   return (
     <BentoCard
-      accent="var(--accent-vivid-3)"
+      accent="var(--bento-blue)"
       label="02 — Timer"
       title="One timer, two modes"
       body="Focus for open sessions, Pomodoro for sprints. Pauses are recorded, not guessed."
@@ -28,10 +28,6 @@ export function TimerCard({ className }: { className?: string }) {
     >
       <div className="flex flex-1 flex-col items-center justify-center">
         <div className="relative size-44">
-          <div
-            aria-hidden="true"
-            className="absolute inset-8 rounded-full bg-[radial-gradient(circle,var(--card-accent),transparent_70%)] opacity-30 blur-2xl"
-          />
           <svg
             viewBox="0 0 120 120"
             className="relative size-full -rotate-90"
@@ -42,22 +38,18 @@ export function TimerCard({ className }: { className?: string }) {
               cy="60"
               r={RADIUS}
               fill="none"
-              stroke="rgb(255 255 255 / 0.09)"
-              strokeWidth="4"
+              stroke="#dbeafe"
+              strokeWidth="7"
             />
             {Array.from({ length: 12 }).map((_, index) => (
               <line
                 key={index}
                 x1="60"
-                y1="5.5"
+                y1="7"
                 x2="60"
-                y2="9.5"
-                stroke={
-                  index % 3 === 0
-                    ? "rgb(255 255 255 / 0.3)"
-                    : "rgb(255 255 255 / 0.14)"
-                }
-                strokeWidth="1.4"
+                y2="10"
+                stroke="rgb(10 37 64 / 0.14)"
+                strokeWidth="1.2"
                 strokeLinecap="round"
                 transform={`rotate(${index * 30} 60 60)`}
               />
@@ -67,14 +59,13 @@ export function TimerCard({ className }: { className?: string }) {
               cy="60"
               r={RADIUS}
               fill="none"
-              stroke="var(--card-accent)"
-              strokeWidth="4"
+              stroke="var(--bento-blue)"
+              strokeWidth="7"
               strokeLinecap="round"
               strokeDasharray={CIRCUMFERENCE}
               style={{ strokeDashoffset: finalOffset }}
               initial={reduce ? false : { strokeDashoffset: CIRCUMFERENCE }}
-              whileInView={reduce ? undefined : { strokeDashoffset: finalOffset }}
-              viewport={{ once: true, margin: "-60px" }}
+              animate={reduce ? undefined : { strokeDashoffset: finalOffset }}
               transition={{ duration: 1.3, ease: [0.16, 1, 0.3, 1] }}
             />
           </svg>
@@ -86,7 +77,7 @@ export function TimerCard({ className }: { className?: string }) {
           </div>
         </div>
 
-        <div className="mt-4 inline-flex rounded-pill border border-white/10 bg-black/25 p-1">
+        <div className="mt-4 inline-flex rounded-full bg-bento-tint p-1">
           {MODES.map((value) => (
             <button
               key={value}
@@ -94,17 +85,21 @@ export function TimerCard({ className }: { className?: string }) {
               aria-pressed={mode === value}
               onClick={() => setMode(value)}
               className={cn(
-                "relative rounded-pill px-3 py-1 text-mono capitalize transition-colors duration-200 focus-visible:outline-none focus-visible:shadow-focus",
+                "relative rounded-full px-3.5 py-1 text-mono capitalize transition-colors duration-200 focus-visible:outline-none focus-visible:shadow-focus",
                 mode === value
-                  ? "text-bento-ink"
+                  ? "text-white"
                   : "text-bento-ink-2 hover:text-bento-ink"
               )}
             >
               {mode === value ? (
                 <motion.span
                   layoutId="timer-mode-pill"
-                  transition={reduce ? { duration: 0 } : { type: "spring", duration: 0.32, bounce: 0.18 }}
-                  className="absolute inset-0 rounded-pill bg-white/10"
+                  transition={
+                    reduce
+                      ? { duration: 0 }
+                      : { type: "spring", duration: 0.32, bounce: 0.18 }
+                  }
+                  className="absolute inset-0 rounded-full bg-bento-blue"
                 />
               ) : null}
               <span className="relative">{value}</span>
@@ -113,7 +108,7 @@ export function TimerCard({ className }: { className?: string }) {
         </div>
 
         <div className="mt-3 flex flex-wrap items-center justify-center gap-2 font-mono text-mono text-bento-ink-2">
-          <span className="inline-flex items-center gap-1.5 rounded-pill bg-[var(--card-accent)] px-2.5 py-1 font-sans text-label font-medium text-[#0b1622]">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-bento-amber px-3 py-1 font-sans text-label font-medium text-bento-ink">
             <Pause className="size-3 fill-current" aria-hidden="true" />
             Pause
           </span>
