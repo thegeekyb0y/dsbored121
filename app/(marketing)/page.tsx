@@ -8,10 +8,34 @@ import { ProductDemo } from "@/components/marketing/product-demo";
 import { SiteFooter } from "@/components/marketing/site-footer";
 import { SiteNav } from "@/components/marketing/site-nav";
 
-export default function LandingPage() {
+async function getGitHubStars(): Promise<number | null> {
+  try {
+    const response = await fetch(
+      "https://api.github.com/repos/thegeekyb0y/dsbored121",
+      {
+        headers: { Accept: "application/vnd.github+json" },
+        next: { revalidate: 3600 },
+        signal: AbortSignal.timeout(2500),
+      }
+    );
+
+    if (!response.ok) return null;
+
+    const data = (await response.json()) as { stargazers_count?: unknown };
+    return typeof data.stargazers_count === "number"
+      ? data.stargazers_count
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+export default async function LandingPage() {
+  const stars = await getGitHubStars();
+
   return (
     <div className="landing-light min-h-screen bg-bg text-text">
-      <SiteNav />
+      <SiteNav stars={stars} />
       <main>
         <Hero />
         <FeatureBento />
@@ -40,7 +64,7 @@ export default function LandingPage() {
         <Faq />
         <FinalCta />
       </main>
-      <SiteFooter />
+      <SiteFooter stars={stars} />
     </div>
   );
 }
