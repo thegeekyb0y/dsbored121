@@ -10,9 +10,9 @@ import {
 } from "motion/react";
 
 /**
- * Soft colour field behind the hero that drifts a few pixels with the pointer.
- * Blurred, low-opacity blobs rather than a canvas: cheap to paint, easy to keep
- * accessible, and completely still when reduced motion is requested.
+ * Colour field behind the hero: a cool blue wash from the upper left that
+ * drifts into teal and emerald on the right. Blurred blobs, not a canvas, and
+ * completely still when reduced motion is requested.
  */
 export function HeroAura() {
   const reduce = useReducedMotion();
@@ -21,12 +21,12 @@ export function HeroAura() {
   const x = useSpring(rawX, { stiffness: 55, damping: 18, mass: 0.7 });
   const y = useSpring(rawY, { stiffness: 55, damping: 18, mass: 0.7 });
 
-  const emeraldX = useTransform(x, [-1, 1], [-70, 70]);
-  const emeraldY = useTransform(y, [-1, 1], [-40, 40]);
-  const amberX = useTransform(x, [-1, 1], [50, -50]);
-  const amberY = useTransform(y, [-1, 1], [30, -30]);
-  const indigoX = useTransform(x, [-1, 1], [-30, 30]);
-  const indigoY = useTransform(y, [-1, 1], [45, -45]);
+  const blueX = useTransform(x, [-1, 1], [-90, 90]);
+  const blueY = useTransform(y, [-1, 1], [-50, 50]);
+  const tealX = useTransform(x, [-1, 1], [60, -60]);
+  const tealY = useTransform(y, [-1, 1], [40, -40]);
+  const emeraldX = useTransform(x, [-1, 1], [-40, 40]);
+  const emeraldY = useTransform(y, [-1, 1], [55, -55]);
 
   useEffect(() => {
     if (reduce) return;
@@ -48,30 +48,30 @@ export function HeroAura() {
     >
       <motion.div
         style={{
+          x: blueX,
+          y: blueY,
+          background:
+            "radial-gradient(circle, #1d4f7f 0%, rgba(29,79,127,0) 64%)",
+        }}
+        className="absolute -top-72 left-1/2 -ml-[30rem] size-[60rem] rounded-full opacity-70 blur-[120px]"
+      />
+      <motion.div
+        style={{
+          x: tealX,
+          y: tealY,
+          background:
+            "radial-gradient(circle, #0f6b70 0%, rgba(15,107,112,0) 62%)",
+        }}
+        className="absolute -top-40 right-[-14rem] size-[44rem] rounded-full opacity-60 blur-[120px]"
+      />
+      <motion.div
+        style={{
           x: emeraldX,
           y: emeraldY,
           background:
-            "radial-gradient(circle, var(--accent-vivid) 0%, transparent 62%)",
+            "radial-gradient(circle, #0f7a4f 0%, rgba(15,122,79,0) 62%)",
         }}
-        className="absolute -top-64 left-1/2 -ml-[26rem] size-[52rem] rounded-full opacity-[0.16] blur-[110px] dark:opacity-[0.28]"
-      />
-      <motion.div
-        style={{
-          x: amberX,
-          y: amberY,
-          background:
-            "radial-gradient(circle, var(--accent-vivid-2) 0%, transparent 60%)",
-        }}
-        className="absolute -top-24 right-[-10rem] size-[34rem] rounded-full opacity-[0.14] blur-[100px] dark:opacity-[0.2]"
-      />
-      <motion.div
-        style={{
-          x: indigoX,
-          y: indigoY,
-          background:
-            "radial-gradient(circle, var(--accent-vivid-3) 0%, transparent 62%)",
-        }}
-        className="absolute bottom-[-14rem] left-[-8rem] size-[30rem] rounded-full opacity-[0.12] blur-[100px] dark:opacity-[0.2]"
+        className="absolute bottom-[-16rem] left-[-10rem] size-[40rem] rounded-full opacity-60 blur-[120px]"
       />
     </div>
   );

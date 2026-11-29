@@ -14,14 +14,16 @@ export const NAV_SECTIONS = [
 
 type NavLinksProps = {
   className?: string;
+  /** Light text for the dark hero state. */
+  onDark?: boolean;
 };
 
 /**
  * Section links whose indicator glides between items. The active section is
- * driven by an IntersectionObserver rather than scroll math, so the underline
- * is correct at any zoom level or content height.
+ * driven by an IntersectionObserver ratio map, so the underline is correct at
+ * any zoom level or content height and clears above the first section.
  */
-export function NavLinks({ className }: NavLinksProps) {
+export function NavLinks({ className, onDark = false }: NavLinksProps) {
   const reduce = useReducedMotion();
   const [active, setActive] = useState<string | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
@@ -78,8 +80,14 @@ export function NavLinks({ className }: NavLinksProps) {
             onFocus={() => setHovered(section.href)}
             onBlur={() => setHovered(null)}
             className={cn(
-              "relative rounded-card px-3 py-2 text-label transition-colors duration-[var(--duration-ui)] hover:bg-surface-2 focus-visible:outline-none focus-visible:shadow-focus",
-              isCurrent ? "text-text" : "text-text-2 hover:text-text"
+              "relative rounded-pill px-3 py-2 text-label transition-colors duration-[var(--duration-ui)] focus-visible:outline-none focus-visible:shadow-focus",
+              onDark
+                ? isCurrent
+                  ? "bg-white/10 text-white"
+                  : "text-white/70 hover:bg-white/10 hover:text-white"
+                : isCurrent
+                  ? "bg-surface-2 text-text"
+                  : "text-text-2 hover:bg-surface-2 hover:text-text"
             )}
           >
             {section.label}
@@ -87,7 +95,12 @@ export function NavLinks({ className }: NavLinksProps) {
               <motion.span
                 layoutId="nav-underline"
                 transition={reduce ? { duration: 0 } : spring.ui}
-                className="absolute inset-x-3 bottom-0.5 h-[2px] rounded-full bg-[linear-gradient(90deg,var(--accent-vivid),var(--accent-vivid-2))]"
+                className={cn(
+                  "absolute inset-x-3 bottom-0.5 h-[2px] rounded-full",
+                  onDark
+                    ? "bg-[linear-gradient(90deg,#34d399,#fbbf24)]"
+                    : "bg-[linear-gradient(90deg,var(--accent-vivid),var(--accent-vivid-2))]"
+                )}
               />
             ) : null}
           </a>
