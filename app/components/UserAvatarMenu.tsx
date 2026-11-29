@@ -4,8 +4,9 @@ import { signOut, useSession } from "next-auth/react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState, useEffect, useRef } from "react";
-import { User, LogOut, ChevronDown } from "lucide-react";
+import { ChevronDown, LogOut, User } from "kubai-icons-react/line";
 import { getAvatarById } from "@/lib/constants";
+import { cn } from "@/lib/utils";
 
 export function UserAvatarMenu() {
   const { data: session } = useSession();
@@ -14,7 +15,6 @@ export function UserAvatarMenu() {
   const [avatarId, setAvatarId] = useState<string | null>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  // Fetch user's avatarId
   useEffect(() => {
     const fetchAvatar = async () => {
       if (session?.user?.email) {
@@ -32,7 +32,6 @@ export function UserAvatarMenu() {
     fetchAvatar();
   }, [session]);
 
-  // Close dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (
@@ -56,10 +55,12 @@ export function UserAvatarMenu() {
 
   return (
     <div className="relative" ref={dropdownRef}>
-      {/* Avatar Button */}
       <button
-        onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2 hover:bg-krakedblue/30 px-2 py-1.5 transition-colors group"
+        type="button"
+        onClick={() => setIsOpen((value) => !value)}
+        aria-haspopup="menu"
+        aria-expanded={isOpen}
+        className="flex w-full items-center gap-2 rounded-card px-2 py-1.5 text-left transition-colors duration-[var(--duration-ui)] hover:bg-surface-2 focus-visible:outline-none focus-visible:shadow-focus"
       >
         {avatarSrc ? (
           <Image
@@ -67,81 +68,85 @@ export function UserAvatarMenu() {
             alt={session.user.name || "User"}
             width={32}
             height={32}
-            className="w-8 h-8 rounded-full object-cover ring-2 ring-transparent group-hover:ring-green-500/50 transition-all"
-            unoptimized={true}
+            className="size-8 shrink-0 rounded-full object-cover ring-1 ring-line"
+            unoptimized
           />
         ) : (
-          <div className="w-8 h-8 bg-gray-600 rounded-full flex items-center justify-center text-sm text-white font-bold ring-2 ring-transparent group-hover:ring-green-500/50 transition-all">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-surface-3 text-label font-semibold text-text">
             {session.user.name?.[0] || "U"}
-          </div>
+          </span>
         )}
+        <span className="min-w-0 flex-1 truncate text-label text-text-2">
+          {session.user.name || "Account"}
+        </span>
         <ChevronDown
-          className={`w-4 h-4 text-gray-400 transition-transform ${
-            isOpen ? "rotate-180" : ""
-          }`}
+          aria-hidden="true"
+          className={cn(
+            "size-4 shrink-0 text-text-3 transition-transform duration-[var(--duration-ui)]",
+            isOpen && "rotate-180"
+          )}
         />
       </button>
 
-      {/* Dropdown Menu */}
-      {isOpen && (
-        <div className="absolute right-0 mt-2 w-64 bg-[#1a1a1a] border border-gray-700  shadow-2xl overflow-hidden z-50 animate-in fade-in slide-in-from-top-2 duration-200">
-          {/* User Info Section */}
-          <div className="px-4 py-3 border-b border-gray-700 bg-krakedblue/20">
-            <div className="flex items-center gap-3">
-              {avatarSrc ? (
-                <Image
-                  src={avatarSrc}
-                  alt={session.user.name || "User"}
-                  width={48}
-                  height={48}
-                  className="w-12 h-12 rounded-full object-cover"
-                  unoptimized={true}
-                />
-              ) : (
-                <div className="w-12 h-12 bg-gray-600 rounded-full flex items-center justify-center text-lg text-white font-bold">
-                  {session.user.name?.[0] || "U"}
-                </div>
-              )}
-              <div className="flex-1 overflow-hidden">
-                <p className="font-semibold text-white truncate">
-                  {session.user.name || "User"}
-                </p>
-                <p className="text-xs text-gray-400 truncate">
-                  {session.user.email}
-                </p>
-              </div>
+      {isOpen ? (
+        <div
+          role="menu"
+          className="absolute bottom-full left-0 z-50 mb-2 w-64 overflow-hidden rounded-panel border border-line bg-surface"
+        >
+          <div className="flex items-center gap-3 border-b border-line bg-surface-2 px-4 py-3">
+            {avatarSrc ? (
+              <Image
+                src={avatarSrc}
+                alt={session.user.name || "User"}
+                width={40}
+                height={40}
+                className="size-10 rounded-full object-cover ring-1 ring-line"
+                unoptimized
+              />
+            ) : (
+              <span className="flex size-10 items-center justify-center rounded-full bg-surface-3 text-label font-semibold text-text">
+                {session.user.name?.[0] || "U"}
+              </span>
+            )}
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-label font-semibold text-text">
+                {session.user.name || "User"}
+              </p>
+              <p className="truncate text-mono text-text-3">
+                {session.user.email}
+              </p>
             </div>
           </div>
 
-          {/* Menu Items */}
-          <div className="py-1">
+          <div className="p-1.5">
             <button
+              type="button"
+              role="menuitem"
               onClick={() => {
                 router.push("/profile");
                 setIsOpen(false);
               }}
-              className="w-full flex items-center gap-3 px-4 py-2.5 text-left text-gray-300 hover:bg-krakedblue/30 hover:text-white transition-colors"
+              className="flex w-full items-center gap-3 rounded-card px-3 py-2 text-left text-label text-text-2 transition-colors hover:bg-surface-2 hover:text-text focus-visible:outline-none focus-visible:shadow-focus"
             >
-              <User className="w-4 h-4" />
-              <span className="font-medium">Edit Profile</span>
+              <User className="size-4" aria-hidden="true" />
+              Edit profile
             </button>
-          </div>
 
-          {/* Sign Out */}
-          <div className="border-t border-gray-700">
             <button
+              type="button"
+              role="menuitem"
               onClick={() => {
                 signOut();
                 setIsOpen(false);
               }}
-              className="w-full flex items-center gap-3 px-4 py-2.5 text-left text-red-400 hover:bg-red-500/10 transition-colors"
+              className="flex w-full items-center gap-3 rounded-card px-3 py-2 text-left text-label text-[color:var(--danger)] transition-colors hover:bg-danger/10 focus-visible:outline-none focus-visible:shadow-focus"
             >
-              <LogOut className="w-4 h-4" />
-              <span className="font-medium">Log Out</span>
+              <LogOut className="size-4" aria-hidden="true" />
+              Log out
             </button>
           </div>
         </div>
-      )}
+      ) : null}
     </div>
   );
 }
