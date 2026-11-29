@@ -1,6 +1,7 @@
 import { BeforeAfter } from "@/components/marketing/before-after";
 import { Faq } from "@/components/marketing/faq";
-import { Features, HowItWorks } from "@/components/marketing/features";
+import { FeatureStory } from "@/components/marketing/feature-story";
+import { HowItWorks } from "@/components/marketing/features";
 import { FinalCta } from "@/components/marketing/final-cta";
 import { Hero } from "@/components/marketing/hero";
 import { ProductDemo } from "@/components/marketing/product-demo";
@@ -14,9 +15,9 @@ export default function LandingPage() {
       <SiteNav />
       <main>
         <Hero />
-        <ProductTour />
-        <Features />
+        <FeatureStory />
         <BeforeAfter />
+        <ProductTour />
         <HowItWorks />
         <ProductDemo />
         <Faq />
