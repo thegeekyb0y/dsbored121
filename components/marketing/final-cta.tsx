@@ -13,11 +13,11 @@ export function FinalCta() {
           <div className="relative overflow-hidden rounded-hero border border-line bg-surface px-6 py-16 text-center sm:px-12 md:py-20">
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -left-24 -top-24 size-[28rem] rounded-full bg-[radial-gradient(circle,var(--accent-vivid),transparent_65%)] opacity-[0.18] blur-[90px] dark:opacity-[0.3]"
+              className="pointer-events-none absolute -left-24 -top-24 size-[28rem] rounded-full bg-[radial-gradient(circle,var(--accent-vivid),transparent_65%)] opacity-[0.18] blur-[90px]"
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -bottom-32 -right-20 size-[26rem] rounded-full bg-[radial-gradient(circle,var(--accent-vivid-2),transparent_65%)] opacity-[0.14] blur-[90px] dark:opacity-[0.22]"
+              className="pointer-events-none absolute -bottom-32 -right-20 size-[26rem] rounded-full bg-[radial-gradient(circle,var(--accent-vivid-2),transparent_65%)] opacity-[0.14] blur-[90px]"
             />
             <div
               aria-hidden="true"

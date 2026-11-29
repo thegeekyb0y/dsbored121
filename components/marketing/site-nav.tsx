@@ -16,7 +16,6 @@ import { Menu, X } from "lucide-react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import { NAV_SECTIONS, NavLinks } from "@/components/marketing/nav-links";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { tween } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
@@ -110,7 +109,6 @@ export function SiteNav() {
         <NavLinks className="hidden md:flex" overHero={overHero} />
 
         <div className="hidden items-center gap-1.5 md:flex">
-          <ThemeToggle className={cn(overHero && HERO_LINK_TONE)} />
           {status === "authenticated" ? (
             <Link
               href="/dashboard"
@@ -204,27 +202,6 @@ export function SiteNav() {
                     {link.label}
                   </a>
                 ))}
-
-                <div
-                  className={cn(
-                    "mt-2 flex items-center justify-between rounded-card border px-3 py-2",
-                    overHero
-                      ? "border-[color:var(--hero-nav-border)] bg-[color:var(--hero-nav-hover)]"
-                      : "border-line bg-surface"
-                  )}
-                >
-                  <span
-                    className={cn(
-                      "text-label",
-                      overHero
-                        ? "text-[color:var(--hero-nav-ink-soft)]"
-                        : "text-text-2"
-                    )}
-                  >
-                    Appearance
-                  </span>
-                  <ThemeToggle className={cn(overHero && HERO_LINK_TONE)} />
-                </div>
 
                 <Button
                   variant="glow"

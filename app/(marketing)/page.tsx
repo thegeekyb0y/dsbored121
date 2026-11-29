@@ -10,13 +10,15 @@ import { SiteNav } from "@/components/marketing/site-nav";
 
 export default function LandingPage() {
   return (
-    <div className="min-h-screen bg-bg text-text">
+    <div className="landing-light min-h-screen bg-bg text-text">
       <SiteNav />
       <main>
         <Hero />
         <FeatureBento />
-        <BeforeAfter />
-        <HowItWorks />
+        <div className="bg-black">
+          <BeforeAfter />
+          <HowItWorks />
+        </div>
         <ProductDemo />
         <Faq />
         <FinalCta />

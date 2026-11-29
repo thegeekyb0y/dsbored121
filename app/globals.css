@@ -339,6 +339,35 @@
   }
 }
 
+/* The marketing page is light-only and neutral white, whatever the cookie
+   says. Scoping the tokens here keeps it deterministic without touching the
+   app's theme. */
+.landing-light {
+  color-scheme: light;
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f6f7f9;
+  --surface-3: #eceef1;
+  --line: #e5e7eb;
+  --line-strong: #d1d5db;
+  --text: #0a0a0a;
+  --text-2: #4b5563;
+  --text-3: #6b7280;
+  --accent-brand: #053a0d;
+  --accent-brand-2: #d89a42;
+  --accent-vivid: #0f7a4f;
+  --accent-vivid-2: #c2740b;
+  --accent-vivid-3: #4f46e5;
+  --accent-vivid-4: #be185d;
+  --cta-from: #0f7a4f;
+  --cta-to: #0a5c3c;
+  --cta-ink: #ffffff;
+  --success: #15803d;
+  --warning: #b45309;
+  --danger: #b91c1c;
+  --focus: #3b82c6;
+}
+
 @layer components {
   /* White cards on the blue slab. Hover shifts the border to the card's own
      accent and lifts 2px; no glow, no shadow. */
