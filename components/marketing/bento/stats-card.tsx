@@ -28,8 +28,8 @@ const HEAT = [
 ];
 
 const SPLIT = [
-  { subject: "Physics", pct: 46 },
-  { subject: "Calculus", pct: 32 },
+  { subject: "Physics", pct: 46, tint: "var(--bento-teal)" },
+  { subject: "Calculus", pct: 32, tint: "var(--bento-blue)" },
 ];
 
 const WIDTH = 600;
@@ -41,14 +41,12 @@ const MAX_MINUTES = 200;
 const POINTS = SERIES.map((entry, index) => ({
   ...entry,
   x: PAD_X + (index * (WIDTH - PAD_X * 2)) / (SERIES.length - 1),
-  y:
-    HEIGHT -
-    PAD_Y -
-    (entry.minutes / MAX_MINUTES) * (HEIGHT - PAD_Y * 2),
+  y: HEIGHT - PAD_Y - (entry.minutes / MAX_MINUTES) * (HEIGHT - PAD_Y * 2),
 }));
 
 const LINE = POINTS.map(
-  (point, index) => `${index === 0 ? "M" : "L"}${point.x.toFixed(1)},${point.y.toFixed(1)}`
+  (point, index) =>
+    `${index === 0 ? "M" : "L"}${point.x.toFixed(1)},${point.y.toFixed(1)}`
 ).join(" ");
 
 const AREA = `${LINE} L${POINTS[POINTS.length - 1].x},${HEIGHT} L${POINTS[0].x},${HEIGHT} Z`;
@@ -93,7 +91,7 @@ export function StatsCard({ className }: { className?: string }) {
 
   return (
     <BentoCard
-      accent="var(--accent-vivid-4)"
+      accent="var(--bento-blue)"
       label="04 — Stats"
       title="The week, without a spreadsheet"
       body="Daily bars, a 35-day heatmap and a subject split, all from sessions you already tracked."
@@ -101,19 +99,14 @@ export function StatsCard({ className }: { className?: string }) {
     >
       <div className="flex items-start justify-between">
         <div>
-          <p className="text-label text-bento-ink">This week</p>
-          <p className="font-mono text-mono text-bento-ink-2">
-            816 minutes focused
+          <p className="text-label text-bento-ink">
+            This week{" "}
+            <span className="font-mono text-mono text-bento-ink-2">
+              816 minutes focused
+            </span>
           </p>
         </div>
-        <span
-          className="rounded-pill px-2 py-0.5 text-mono"
-          style={{
-            backgroundColor:
-              "color-mix(in oklab, var(--card-accent) 16%, transparent)",
-            color: "var(--card-accent)",
-          }}
-        >
+        <span className="rounded-full bg-[#eafaf1] px-2.5 py-1 text-mono text-[#2f7a52]">
           +18%
         </span>
       </div>
@@ -132,7 +125,7 @@ export function StatsCard({ className }: { className?: string }) {
         onFocus={() => setActive((index) => index ?? SERIES.length - 1)}
         onBlur={() => setActive(null)}
         onKeyDown={onKeyDown}
-        className="relative mt-3 h-28 w-full rounded-[0.8rem] outline-none focus-visible:shadow-focus"
+        className="relative mt-3 h-28 w-full rounded-xl outline-none focus-visible:shadow-focus"
       >
         <svg
           viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
@@ -144,12 +137,12 @@ export function StatsCard({ className }: { className?: string }) {
             <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
               <stop
                 offset="0%"
-                stopColor="var(--card-accent)"
-                stopOpacity="0.32"
+                stopColor="var(--bento-blue)"
+                stopOpacity="0.22"
               />
               <stop
                 offset="100%"
-                stopColor="var(--card-accent)"
+                stopColor="var(--bento-blue)"
                 stopOpacity="0"
               />
             </linearGradient>
@@ -162,7 +155,7 @@ export function StatsCard({ className }: { className?: string }) {
               x2={WIDTH}
               y1={HEIGHT * ratio}
               y2={HEIGHT * ratio}
-              stroke="rgb(255 255 255 / 0.06)"
+              stroke="rgb(10 37 64 / 0.06)"
               strokeWidth="1"
               vectorEffect="non-scaling-stroke"
             />
@@ -172,7 +165,7 @@ export function StatsCard({ className }: { className?: string }) {
           <path
             d={LINE}
             fill="none"
-            stroke="var(--card-accent)"
+            stroke="var(--bento-blue)"
             strokeWidth="2"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -184,20 +177,16 @@ export function StatsCard({ className }: { className?: string }) {
           <>
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 w-px"
-              style={{
-                left: `${xPct}%`,
-                backgroundColor:
-                  "color-mix(in oklab, var(--card-accent) 45%, transparent)",
-              }}
+              className="pointer-events-none absolute inset-y-0 w-px bg-[color:rgb(10_37_64_/_0.2)]"
+              style={{ left: `${xPct}%` }}
             />
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--card-accent)] ring-2 ring-[#0c1a2b]"
+              className="pointer-events-none absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-bento-blue"
               style={{ left: `${xPct}%`, top: `${yPct}%` }}
             />
             <div
-              className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-[150%] whitespace-nowrap rounded-lg border border-white/10 bg-[#08131f] px-2 py-1 text-mono text-bento-ink"
+              className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-[150%] whitespace-nowrap rounded-lg border border-bento-line bg-white px-2 py-1 text-mono text-bento-ink"
               style={{
                 left: `${Math.min(86, Math.max(14, xPct))}%`,
                 top: `${yPct}%`,
@@ -212,8 +201,8 @@ export function StatsCard({ className }: { className?: string }) {
         ) : null}
       </div>
 
-      <div className="mt-4 grid flex-1 gap-4 sm:grid-cols-[13rem_1fr] sm:items-end">
-        <div className="max-w-[13rem]">
+      <div className="mt-4 grid flex-1 gap-3 sm:grid-cols-[12rem_1fr] sm:items-end">
+        <div className="max-w-[12rem]">
           <div className="flex items-center justify-between text-mono text-bento-ink-2">
             <span className="inline-flex items-center gap-1.5">
               <Clock3 className="size-3.5" aria-hidden="true" /> Last 5 weeks
@@ -224,49 +213,43 @@ export function StatsCard({ className }: { className?: string }) {
             {HEAT.map((level, index) => (
               <span
                 key={index}
-                className="aspect-square rounded-[3px] border border-white/5"
+                className="aspect-square rounded-[4px]"
                 style={{
                   backgroundColor:
                     level === 0
-                      ? "rgb(255 255 255 / 0.06)"
-                      : `color-mix(in oklab, var(--card-accent) ${
-                          18 + level * 22
-                        }%, transparent)`,
+                      ? "#eef4fb"
+                      : `color-mix(in oklab, var(--bento-blue) ${
+                          16 + level * 22
+                        }%, white)`,
                 }}
               />
             ))}
           </div>
         </div>
 
-        <div className="flex flex-col justify-end gap-2">
-          <div className="grid grid-cols-2 gap-2">
-            <div className="rounded-[0.7rem] bg-white/[0.03] px-2.5 py-1.5">
-              <p className="text-mono text-bento-ink-2">Best day</p>
-              <p className="font-mono text-label text-bento-ink tabular-nums">
-                2h 56m
-              </p>
-            </div>
-            <div className="rounded-[0.7rem] bg-white/[0.03] px-2.5 py-1.5">
-              <p className="text-mono text-bento-ink-2">Sessions</p>
-              <p className="font-mono text-label text-bento-ink tabular-nums">
-                24
-              </p>
-            </div>
+        <div className="grid grid-cols-2 gap-2">
+          <div className="rounded-xl bg-[#eaf3ff] px-3 py-2">
+            <p className="text-mono text-bento-ink-2">Best day</p>
+            <p className="mt-0.5 font-mono text-title font-semibold text-bento-blue tabular-nums">
+              2h 56m
+            </p>
           </div>
-          <div className="grid grid-cols-2 gap-2">
-            {SPLIT.map((item, index) => (
-              <div
-                key={item.subject}
-                className="flex items-center justify-between gap-2 rounded-[0.7rem] bg-white/[0.03] px-2.5 py-1.5"
-              >
+          <div className="rounded-xl bg-[#eafaf1] px-3 py-2">
+            <p className="text-mono text-bento-ink-2">Sessions</p>
+            <p className="mt-0.5 font-mono text-title font-semibold text-[#2f7a52] tabular-nums">
+              24
+            </p>
+          </div>
+          {SPLIT.map((item) => (
+            <div
+              key={item.subject}
+              className="rounded-xl border border-bento-line bg-white px-3 py-2"
+            >
+              <div className="flex items-center justify-between">
                 <span className="inline-flex items-center gap-1.5 text-mono text-bento-ink-2">
                   <span
                     className="size-2 rounded-full"
-                    style={{
-                      backgroundColor: `color-mix(in oklab, var(--card-accent) ${
-                        index === 0 ? 100 : 55
-                      }%, transparent)`,
-                    }}
+                    style={{ backgroundColor: item.tint }}
                   />
                   {item.subject}
                 </span>
@@ -274,8 +257,17 @@ export function StatsCard({ className }: { className?: string }) {
                   {item.pct}%
                 </span>
               </div>
-            ))}
-          </div>
+              <span className="mt-1.5 block h-1 overflow-hidden rounded-full bg-[#e6eef7]">
+                <span
+                  className="block h-full rounded-full"
+                  style={{
+                    width: `${item.pct}%`,
+                    backgroundColor: item.tint,
+                  }}
+                />
+              </span>
+            </div>
+          ))}
         </div>
       </div>
     </BentoCard>

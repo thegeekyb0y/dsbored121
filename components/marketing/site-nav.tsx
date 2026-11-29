@@ -12,11 +12,11 @@ import {
   useScroll,
   useSpring,
 } from "motion/react";
-import { Menu, X } from "lucide-react";
+import { Github } from "lucide-react";
+import { Menu, X } from "kubai-icons-react/line";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import { NAV_SECTIONS, NavLinks } from "@/components/marketing/nav-links";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { tween } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
@@ -24,7 +24,7 @@ const DARK_CTA = "[--cta-from:#34d399] [--cta-to:#10b981] [--cta-ink:#04241a]";
 const HERO_LINK_TONE =
   "text-[color:var(--hero-nav-ink-soft)] hover:bg-[color:var(--hero-nav-hover)] hover:text-[color:var(--hero-nav-ink)]";
 
-export function SiteNav() {
+export function SiteNav({ stars }: { stars?: number | null }) {
   const { data: session, status } = useSession();
   const [open, setOpen] = useState(false);
   const [hidden, setHidden] = useState(false);
@@ -83,7 +83,7 @@ export function SiteNav() {
     >
       <div
         className={cn(
-          "relative mx-auto flex h-14 w-full max-w-content items-center justify-between gap-4 overflow-hidden rounded-pill border px-3 backdrop-blur-xl transition-colors duration-300",
+          "relative mx-auto flex h-14 w-full max-w-4xl items-center justify-between gap-3 overflow-hidden rounded-pill border px-3 backdrop-blur-xl transition-colors duration-300",
           overHero
             ? "border-[color:var(--hero-nav-border)] bg-[color:var(--hero-nav-bg)] text-[color:var(--hero-nav-ink)]"
             : "border-line bg-bg/95 text-text"
@@ -95,7 +95,7 @@ export function SiteNav() {
             alt="Kraked"
             width={28}
             height={28}
-            className="size-7"
+            className={cn("size-7", overHero && "brightness-0 invert")}
           />
           <span
             className={cn(
@@ -110,7 +110,25 @@ export function SiteNav() {
         <NavLinks className="hidden md:flex" overHero={overHero} />
 
         <div className="hidden items-center gap-1.5 md:flex">
-          <ThemeToggle className={cn(overHero && HERO_LINK_TONE)} />
+          <a
+            href="https://github.com/thegeekyb0y/dsbored121"
+            target="_blank"
+            rel="noreferrer"
+            title="Star Kraked on GitHub"
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-pill px-2.5 py-1.5 text-mono transition-colors duration-[var(--duration-ui)] focus-visible:outline-none focus-visible:shadow-focus",
+              overHero
+                ? "text-[color:var(--hero-nav-ink-soft)] hover:bg-[color:var(--hero-nav-hover)] hover:text-[color:var(--hero-nav-ink)]"
+                : "text-text-2 hover:bg-surface-2 hover:text-text"
+            )}
+          >
+            <Github className="size-4" aria-hidden="true" />
+            {typeof stars === "number" ? (
+              <span className="tabular-nums" aria-label={`${stars} GitHub stars`}>
+                {stars}
+              </span>
+            ) : null}
+          </a>
           {status === "authenticated" ? (
             <Link
               href="/dashboard"
@@ -178,7 +196,7 @@ export function SiteNav() {
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={tween.out}
-            className="mx-auto w-full max-w-content overflow-hidden"
+            className="mx-auto w-full max-w-4xl overflow-hidden"
           >
             <div
               className={cn(
@@ -204,27 +222,6 @@ export function SiteNav() {
                     {link.label}
                   </a>
                 ))}
-
-                <div
-                  className={cn(
-                    "mt-2 flex items-center justify-between rounded-card border px-3 py-2",
-                    overHero
-                      ? "border-[color:var(--hero-nav-border)] bg-[color:var(--hero-nav-hover)]"
-                      : "border-line bg-surface"
-                  )}
-                >
-                  <span
-                    className={cn(
-                      "text-label",
-                      overHero
-                        ? "text-[color:var(--hero-nav-ink-soft)]"
-                        : "text-text-2"
-                    )}
-                  >
-                    Appearance
-                  </span>
-                  <ThemeToggle className={cn(overHero && HERO_LINK_TONE)} />
-                </div>
 
                 <Button
                   variant="glow"

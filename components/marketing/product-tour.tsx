@@ -92,7 +92,7 @@ function MiniPanel({ value }: { value: string }) {
           19:28
         </p>
         <div className="flex gap-2">
-          <span className="rounded-pill bg-warning px-3 py-1 text-label text-white dark:text-black">
+          <span className="rounded-pill bg-warning px-3 py-1 text-label text-white">
             Pause
           </span>
           <span className="rounded-pill bg-surface-3 px-3 py-1 text-label text-text-2">
