@@ -29,17 +29,17 @@ const STEPS = [
 
 export function HowItWorks() {
   return (
-    <section id="how-it-works" className="scroll-mt-24 bg-black">
+    <section id="how-it-works" className="scroll-mt-24">
       <div className="mx-auto w-full max-w-content px-6 py-20 md:py-24">
         <Reveal>
           <div className="max-w-2xl">
-            <p className="text-mono uppercase tracking-[0.14em] text-[#9fd3ff]">
+            <p className="text-mono uppercase tracking-[0.14em] text-[#04101c]">
               How it works
             </p>
-            <h2 className="mt-3 text-balance text-display-2 font-semibold text-white">
+            <h2 className="mt-3 text-balance text-display-2 font-semibold text-[#04101c]">
               Three steps, then silence
             </h2>
-            <p className="mt-4 text-body text-white/60">
+            <p className="mt-4 text-body text-[#062033]">
               Kraked is designed to disappear during a session. The interface
               only asks for two things: what you are studying, and when you
               started.
@@ -53,7 +53,7 @@ export function HowItWorks() {
 
             return (
               <StaggerItem key={step.title} className="h-full">
-                <div className="group relative flex h-full flex-col gap-4 overflow-hidden rounded-panel border border-white/10 bg-white/[0.04] p-6 transition-colors duration-[var(--duration-ui)] hover:border-[#2e9bff]/50">
+                <div className="group relative flex h-full flex-col gap-4 overflow-hidden rounded-panel border border-white/10 bg-[#06101f] p-6 transition-colors duration-[var(--duration-ui)] hover:border-[#2e9bff]/50">
                   <div className="flex items-center justify-between">
                     <span
                       className="inline-flex size-10 items-center justify-center rounded-card"

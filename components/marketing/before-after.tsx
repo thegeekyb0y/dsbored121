@@ -63,7 +63,7 @@ export function BeforeAfter() {
   const reset = () => setTidied([]);
 
   return (
-    <section className="border-b border-white/10 bg-black">
+    <section className="border-b border-white/15">
       <div className="mx-auto w-full max-w-content px-6 py-20 md:py-24">
         <div className="mx-auto max-w-2xl text-center">
           <p className="text-mono uppercase tracking-[0.14em] text-[#9fd3ff]">

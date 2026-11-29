@@ -15,9 +15,26 @@ export default function LandingPage() {
       <main>
         <Hero />
         <FeatureBento />
-        <div className="bg-black">
-          <BeforeAfter />
-          <HowItWorks />
+        <div
+          id="difference"
+          className="relative overflow-hidden"
+          style={{
+            backgroundImage:
+              "linear-gradient(180deg, #0b4a7a 0%, #0e7ce0 35%, #2e9bff 75%, #5fb6ff 100%)",
+          }}
+        >
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-24 -top-32 size-[20rem] rounded-full md:-right-40 md:-top-48 md:size-[36rem]"
+            style={{
+              background:
+                "radial-gradient(circle, rgba(34,211,238,0.5), transparent 65%)",
+            }}
+          />
+          <div className="relative">
+            <BeforeAfter />
+            <HowItWorks />
+          </div>
         </div>
         <ProductDemo />
         <Faq />
