@@ -3,7 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ArrowUpRight, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
+import { ArrowUpRight } from "kubai-icons-react/line";
 
 import { Reveal } from "@/components/motion/reveal";
 import { spring, tween } from "@/lib/motion";

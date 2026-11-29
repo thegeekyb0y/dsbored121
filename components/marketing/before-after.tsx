@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
-  ArrowRight,
   Bell,
   Check,
   Clock3,
@@ -11,6 +10,7 @@ import {
   Pause,
   Play,
 } from "lucide-react";
+import { ArrowRight } from "kubai-icons-react/line";
 
 import { cn } from "@/lib/utils";
 

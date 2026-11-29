@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight } from "kubai-icons-react/line";
 
 import { LiveRoomPreview } from "@/components/marketing/live-room-preview";
 import { PreviewStage } from "@/components/marketing/preview-stage";

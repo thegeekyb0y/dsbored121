@@ -12,7 +12,8 @@ import {
   useScroll,
   useSpring,
 } from "motion/react";
-import { Github, Menu, X } from "lucide-react";
+import { Github } from "lucide-react";
+import { Menu, X } from "kubai-icons-react/line";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import { NAV_SECTIONS, NavLinks } from "@/components/marketing/nav-links";
