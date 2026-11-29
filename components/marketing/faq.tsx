@@ -80,7 +80,7 @@ export function Faq() {
                       layoutId="faq-active-bar"
                       transition={reduce ? { duration: 0 } : spring.ui}
                       aria-hidden="true"
-                      className="absolute inset-y-0 left-0 w-[3px] bg-[linear-gradient(180deg,var(--accent-vivid),var(--accent-vivid-2))]"
+                      className="absolute inset-y-0 left-0 w-[3px] bg-[linear-gradient(180deg,var(--ocean-500),var(--ocean-400))]"
                     />
                   ) : null}
 
@@ -104,7 +104,7 @@ export function Faq() {
                       className={cn(
                         "inline-flex size-7 shrink-0 items-center justify-center rounded-full border transition-colors duration-[var(--duration-ui)]",
                         isOpen
-                          ? "border-transparent bg-accent-vivid text-[color:var(--cta-ink)]"
+                          ? "border-transparent bg-[color:var(--ocean-500)] text-white"
                           : "border-line text-text-3"
                       )}
                     >
