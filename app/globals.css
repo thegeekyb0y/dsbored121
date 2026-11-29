@@ -139,7 +139,7 @@
   --text: #17161a;
   --text-2: #4a484f;
   --text-3: #7c7a83;
-  --accent-brand: #053a0d;
+  --accent-brand: #0b6bd0;
   --accent-brand-2: #d89a42;
   /* Landing accents: a real emerald instead of the muddy near-black green,
      plus three supporting hues for scenes and charts. */
@@ -281,7 +281,7 @@
   --text: #f2f1ef;
   --text-2: #b9b6b1;
   --text-3: #8a8783;
-  --accent-brand: #0f641c;
+  --accent-brand: #0b6bd0;
   --accent-brand-2: #d89a42;
   /* Brighter emeralds so the accent reads against charcoal. CTA text flips to
      dark ink, which keeps the contrast above 7:1. */
@@ -368,7 +368,7 @@
   --text: #0a0a0a;
   --text-2: #4b5563;
   --text-3: #6b7280;
-  --accent-brand: #053a0d;
+  --accent-brand: #0b6bd0;
   --accent-brand-2: #d89a42;
   --accent-vivid: #0f7a4f;
   --accent-vivid-2: #c2740b;
