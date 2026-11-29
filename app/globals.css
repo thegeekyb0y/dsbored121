@@ -59,6 +59,11 @@
   --color-text-3: var(--text-3);
   --color-accent-brand: var(--accent-brand);
   --color-accent-brand-2: var(--accent-brand-2);
+  /* Vivid accent spectrum (marketing + data viz). */
+  --color-accent-vivid: var(--accent-vivid);
+  --color-accent-vivid-2: var(--accent-vivid-2);
+  --color-accent-vivid-3: var(--accent-vivid-3);
+  --color-accent-vivid-4: var(--accent-vivid-4);
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
@@ -122,6 +127,15 @@
   --text-3: #7c7a83;
   --accent-brand: #053a0d;
   --accent-brand-2: #d89a42;
+  /* Landing accents: a real emerald instead of the muddy near-black green,
+     plus three supporting hues for scenes and charts. */
+  --accent-vivid: #0f7a4f;
+  --accent-vivid-2: #c2740b;
+  --accent-vivid-3: #4f46e5;
+  --accent-vivid-4: #be185d;
+  --cta-from: #0f7a4f;
+  --cta-to: #0a5c3c;
+  --cta-ink: #ffffff;
   --success: #15803d;
   --warning: #b45309;
   --danger: #b91c1c;
@@ -204,6 +218,15 @@
   --text-3: #8a8783;
   --accent-brand: #0f641c;
   --accent-brand-2: #d89a42;
+  /* Brighter emeralds so the accent reads against charcoal. CTA text flips to
+     dark ink, which keeps the contrast above 7:1. */
+  --accent-vivid: #34d399;
+  --accent-vivid-2: #fbbf24;
+  --accent-vivid-3: #818cf8;
+  --accent-vivid-4: #f472b6;
+  --cta-from: #34d399;
+  --cta-to: #10b981;
+  --cta-ink: #04241a;
   --success: #4ade80;
   --warning: #f0b429;
   --danger: #f87171;

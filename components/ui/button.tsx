@@ -14,6 +14,7 @@ const buttonVariants = cva(
           "border border-line bg-surface-2 text-text hover:bg-surface-3",
         ghost: "text-text-2 hover:bg-surface-2 hover:text-text",
         danger: "bg-danger text-white hover:brightness-110",
+        glow: "bg-[linear-gradient(115deg,var(--cta-from),var(--cta-to))] text-[color:var(--cta-ink)] shadow-[0_14px_34px_-16px_rgb(15_122_79_/_0.85)] hover:brightness-105 dark:shadow-[0_14px_38px_-16px_rgb(52_211_153_/_0.65)]",
       },
       size: {
         sm: "h-8 px-3",
