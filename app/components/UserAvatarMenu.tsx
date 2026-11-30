@@ -8,7 +8,14 @@ import { ChevronDown, LogOut, User } from "kubai-icons-react/line";
 import { getAvatarById } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
-export function UserAvatarMenu() {
+export function UserAvatarMenu({
+  variant = "default",
+  compact = false,
+}: {
+  variant?: "default" | "gradient";
+  compact?: boolean;
+}) {
+  const onGradient = variant === "gradient";
   const { data: session } = useSession();
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
@@ -60,7 +67,11 @@ export function UserAvatarMenu() {
         onClick={() => setIsOpen((value) => !value)}
         aria-haspopup="menu"
         aria-expanded={isOpen}
-        className="flex w-full items-center gap-2 rounded-card px-2 py-1.5 text-left transition-colors duration-[var(--duration-ui)] hover:bg-surface-2 focus-visible:outline-none focus-visible:shadow-focus"
+        className={cn(
+          "flex items-center gap-2 rounded-card px-2 py-1.5 text-left transition-colors duration-[var(--duration-ui)] focus-visible:outline-none focus-visible:shadow-focus",
+          compact ? "w-auto justify-center p-0" : "w-full",
+          onGradient ? "text-white/85 hover:bg-white/10" : "hover:bg-surface-2"
+        )}
       >
         {avatarSrc ? (
           <Image
@@ -68,7 +79,10 @@ export function UserAvatarMenu() {
             alt={session.user.name || "User"}
             width={32}
             height={32}
-            className="size-8 shrink-0 rounded-full object-cover ring-1 ring-line"
+            className={cn(
+              "size-8 shrink-0 rounded-full object-cover ring-1",
+              onGradient ? "ring-white/30" : "ring-line"
+            )}
             unoptimized
           />
         ) : (
@@ -76,22 +90,32 @@ export function UserAvatarMenu() {
             {session.user.name?.[0] || "U"}
           </span>
         )}
-        <span className="min-w-0 flex-1 truncate text-label text-text-2">
-          {session.user.name || "Account"}
-        </span>
-        <ChevronDown
-          aria-hidden="true"
-          className={cn(
-            "size-4 shrink-0 text-text-3 transition-transform duration-[var(--duration-ui)]",
-            isOpen && "rotate-180"
-          )}
-        />
+        {compact ? null : (
+          <span
+            className={cn(
+              "min-w-0 flex-1 truncate text-label",
+              onGradient ? "text-white/85" : "text-text-2"
+            )}
+          >
+            {session.user.name || "Account"}
+          </span>
+        )}
+        {compact ? null : (
+          <ChevronDown
+            aria-hidden="true"
+            className={cn(
+            "size-4 shrink-0 transition-transform duration-[var(--duration-ui)]",
+            onGradient ? "text-white/60" : "text-text-3",
+              isOpen && "rotate-180"
+            )}
+          />
+        )}
       </button>
 
       {isOpen ? (
         <div
           role="menu"
-          className="absolute bottom-full left-0 z-50 mb-2 w-64 overflow-hidden rounded-panel border border-line bg-surface"
+          className="absolute right-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-panel border border-line bg-surface"
         >
           <div className="flex items-center gap-3 border-b border-line bg-surface-2 px-4 py-3">
             {avatarSrc ? (

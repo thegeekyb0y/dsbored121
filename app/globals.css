@@ -317,6 +317,11 @@
   --sidebar-accent-foreground: oklch(0.21 0.034 264.665);
   --sidebar-border: oklch(0.928 0.006 264.531);
   --sidebar-ring: oklch(0.707 0.022 261.325);
+  /* Dashboard aliases win over the shadcn defaults above. */
+  --accent: var(--azure);
+  --accent-2: var(--cyan);
+  --warm: var(--amber);
+  --good: var(--mint);
 }
 
 .dark, [data-theme="dark"] {
@@ -437,6 +442,28 @@
   --subject-web3: #12b886;
   --subject-web3-tint: #12392f;
   --subject-web3-ink: #6fe0b8;
+  /* Dashboard aliases win over the shadcn defaults above. */
+  --accent: var(--azure);
+  --accent-2: var(--cyan);
+  --warm: var(--amber);
+  --good: var(--mint);
+}
+
+/* The dashboard subtree speaks the new palette: map the legacy semantic
+   tokens onto the Ocean surfaces so existing widgets match the shell.
+.dashboard-canvas {
+  --surface: var(--card);
+  --surface-2: var(--tint);
+  --surface-3: var(--track);
+  --line: var(--hairline);
+  --line-strong: color-mix(in oklab, var(--ink) 20%, transparent);
+  --text: var(--ink);
+  --text-2: var(--ink-2);
+  --text-3: var(--ink-3);
+  --accent-brand: var(--accent);
+  --accent-brand-2: var(--warm);
+  --success: var(--good);
+  --warning: var(--warm);
 }
 
 @layer base {
