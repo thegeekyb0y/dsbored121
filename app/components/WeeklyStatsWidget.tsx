@@ -71,7 +71,7 @@ export default function WeeklyStatsWidget({
   return (
     <section
       aria-label="Weekly progress"
-      className="flex flex-col rounded-[28px] bg-card p-8 text-ink shadow-card dark:border dark:border-white/6 dark:shadow-none"
+      className="flex flex-col rounded-[28px] bg-card p-6 text-ink shadow-card sm:p-8 dark:border dark:border-white/6 dark:shadow-none"
     >
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
@@ -123,11 +123,11 @@ export default function WeeklyStatsWidget({
         ) : null}
       </div>
 
-      <div className="mt-8 flex items-end justify-between gap-2" aria-hidden="true">
+      <div className="mt-6 flex items-end justify-between gap-2 sm:mt-8" aria-hidden="true">
         {loading && data.length === 0
           ? Array.from({ length: 7 }, (_, index) => (
               <div key={index} className="flex flex-1 flex-col items-center gap-2">
-                <div className="h-20 w-full rounded-[6px] bg-tint" />
+                <div className="h-16 w-full rounded-[6px] bg-tint sm:h-20" />
                 <div className="h-2 w-3 rounded-pill bg-tint" />
               </div>
             ))
@@ -140,7 +140,7 @@ export default function WeeklyStatsWidget({
                   key={day.date}
                   className="flex min-w-0 flex-1 flex-col items-center gap-2"
                 >
-                  <div className="flex h-24 w-full items-end">
+                  <div className="flex h-20 w-full items-end sm:h-24">
                     <div
                       className={cn(
                         "w-full rounded-[6px] transition-[height] duration-[var(--duration-ui)]",

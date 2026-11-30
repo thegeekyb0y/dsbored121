@@ -519,30 +519,72 @@
 
 @layer components {
   /* Dashboard columns. Written by hand because a custom breakpoint would be
-     emitted before Tailwind's lg rules and lose the cascade. */
+     emitted before Tailwind's lg rules and lose the cascade. Areas let the
+     week card sit under the timer on phones and beside it on wider screens
+     without duplicating markup. */
   .dashboard-grid {
     display: grid;
+    align-items: start;
     grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "timer"
+      "week"
+      "tasks";
     gap: 1.5rem;
   }
 
-  @media (min-width: 1024px) {
+  .dashboard-calendar-col {
+    display: none;
+    grid-area: calendar;
+  }
+
+  .dashboard-timer {
+    grid-area: timer;
+  }
+
+  .dashboard-week {
+    grid-area: week;
+  }
+
+  .dashboard-tasks {
+    grid-area: tasks;
+  }
+
+  /* The timer readout scales with the card, not the viewport, so the same
+     component works in a 288px phone card and a 700px column. */
+  .timer-surface {
+    container-type: inline-size;
+  }
+
+  .timer-digits {
+    font-size: 96px;
+    font-size: clamp(64px, 26cqi, 150px);
+    line-height: 1;
+  }
+
+  .timer-digits-wide {
+    font-size: 56px;
+    font-size: clamp(40px, 17cqi, 96px);
+    line-height: 1;
+  }
+
+  @media (min-width: 900px) {
     .dashboard-grid {
       grid-template-columns: minmax(0, 1fr) 300px;
+      grid-template-areas:
+        "timer week"
+        "tasks week";
     }
   }
 
   @media (min-width: 1200px) {
     .dashboard-grid {
       grid-template-columns: 320px minmax(0, 1fr) 300px;
+      grid-template-areas:
+        "calendar timer week"
+        "calendar tasks week";
     }
-  }
 
-  .dashboard-calendar-col {
-    display: none;
-  }
-
-  @media (min-width: 1200px) {
     .dashboard-calendar-col {
       display: block;
     }

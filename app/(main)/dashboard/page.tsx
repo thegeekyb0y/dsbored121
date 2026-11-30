@@ -46,9 +46,20 @@ export default function Home() {
           {wide ? <DayCalendar /> : null}
         </aside>
 
-        <div className="flex min-w-0 flex-col gap-6">
+        <div className="dashboard-timer min-w-0">
           <TimerPanel variant="card" />
+        </div>
 
+        <div className="dashboard-week min-w-0">
+          <AuthGate
+            title="Unlock insights"
+            description="See your weekly study progress visualized."
+          >
+            <WeeklyStatsWidget refreshTrigger={refreshStatsTrigger} />
+          </AuthGate>
+        </div>
+
+        <div className="dashboard-tasks min-w-0">
           <AuthGate
             title="Unlock tasks"
             description="Track your assignments and deadlines."
@@ -56,15 +67,6 @@ export default function Home() {
             <TodoList />
           </AuthGate>
         </div>
-
-        <aside className="flex flex-col gap-6 self-start">
-          <AuthGate
-            title="Unlock insights"
-            description="See your weekly study progress visualized."
-          >
-            <WeeklyStatsWidget refreshTrigger={refreshStatsTrigger} />
-          </AuthGate>
-        </aside>
       </div>
 
       {tabletUp && !wide ? (

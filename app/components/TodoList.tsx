@@ -385,7 +385,7 @@ export default function TodoList() {
   return (
     <section
       aria-label="Tasks"
-      className="rounded-[28px] bg-card p-8 text-ink shadow-card dark:border dark:border-white/6 dark:shadow-none"
+      className="rounded-[28px] bg-card p-6 text-ink shadow-card sm:p-8 dark:border dark:border-white/6 dark:shadow-none"
     >
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -404,7 +404,7 @@ export default function TodoList() {
               onClick={() => setFilter(item.value)}
               aria-pressed={filter === item.value}
               className={cn(
-                "inline-flex shrink-0 items-center gap-1 rounded-pill px-1.5 py-1 text-12 transition-colors duration-[var(--duration-ui)] focus-visible:outline-none focus-visible:shadow-focus sm:px-2.5",
+                "inline-flex h-8 shrink-0 items-center gap-1 rounded-pill px-1.5 text-[11px] transition-colors duration-[var(--duration-ui)] focus-visible:outline-none focus-visible:shadow-focus sm:px-2.5 sm:text-12",
                 filter === item.value
                   ? "border border-[color:var(--hairline)] bg-card font-medium text-ink"
                   : "text-ink-3 hover:text-ink"
@@ -425,7 +425,7 @@ export default function TodoList() {
           <input
             value={title}
             onChange={(event) => setTitle(event.target.value)}
-            placeholder="Add a task and press Enter"
+            placeholder="Add a task"
             aria-label="Task title"
             maxLength={500}
             className="h-10 min-w-0 flex-1 bg-transparent text-14 text-ink placeholder:text-ink-3 focus:outline-none"

@@ -249,7 +249,14 @@ export function DayCalendar() {
         ? nowMin
         : (placed[0]?.startMin ?? range.start + 60);
     const offset = Math.max(0, anchor - range.start) * PX_PER_MIN - 120;
-    element.scrollTop = Math.max(0, offset);
+
+    // Wait a frame so the timeline has its final height; scroll anchoring on a
+    // growing container otherwise lands somewhere else entirely.
+    const frame = requestAnimationFrame(() => {
+      element.scrollTop = Math.max(0, offset);
+    });
+
+    return () => cancelAnimationFrame(frame);
   }, [activeKey, view, nowMin, placed, range.start, loading, isToday]);
 
   const hours = Array.from(
@@ -465,7 +472,7 @@ export function DayCalendar() {
           />
           <div
             ref={scrollRef}
-            className="max-h-[468px] overflow-y-auto pb-2 pr-1 pt-2"
+            className="max-h-[468px] overflow-y-auto pb-2 pr-1 pt-2 [overflow-anchor:none]"
           >
           <div className="relative" style={{ height: totalHeight }}>
             {hours.map((hour) => {

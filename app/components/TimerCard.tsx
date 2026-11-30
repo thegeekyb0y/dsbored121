@@ -42,7 +42,7 @@ function LivePill() {
 }
 
 const PRIMARY =
-  "inline-flex h-12 items-center justify-center gap-2 rounded-pill bg-[color:var(--accent)] px-6 text-14 font-medium text-white transition-[filter,transform] duration-[var(--duration-ui)] hover:brightness-110 focus-visible:outline-none focus-visible:shadow-focus active:scale-[0.98]";
+  "inline-flex h-12 w-full items-center justify-center gap-2 rounded-pill bg-[color:var(--accent)] px-6 text-14 font-medium text-white transition-[filter,transform] duration-[var(--duration-ui)] hover:brightness-110 focus-visible:outline-none focus-visible:shadow-focus active:scale-[0.98] sm:w-auto";
 
 const GHOST =
   "inline-flex h-12 items-center justify-center gap-2 rounded-pill px-5 text-14 font-medium text-ink-2 transition-colors duration-[var(--duration-ui)] hover:bg-tint focus-visible:outline-none focus-visible:shadow-focus";
@@ -91,11 +91,11 @@ export function TimerCard({
     <section
       aria-label="Study timer"
       className={cn(
-        "relative flex flex-col rounded-[28px] bg-card text-ink shadow-card",
+        "timer-surface relative flex flex-col rounded-[28px] bg-card text-ink shadow-card",
         "dark:border dark:border-white/6 dark:shadow-none",
         variant === "card"
           ? "p-6 sm:p-8 md:p-10"
-          : "w-full max-w-[720px] p-8 md:p-10"
+          : "w-full max-w-[720px] p-6 sm:p-8 md:p-10"
       )}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -119,9 +119,7 @@ export function TimerCard({
         className={cn(
           "mt-8 font-mono font-medium tabular-nums tracking-[-0.04em] text-ink transition-colors duration-[var(--duration-ui)]",
           loading && "text-ink-3",
-          wide
-            ? "text-[40px] leading-none sm:text-[56px] md:text-96"
-            : "text-[72px] leading-none sm:text-96 md:text-150"
+          wide ? "timer-digits-wide" : "timer-digits"
         )}
       >
         {loading ? "--:--" : time}
