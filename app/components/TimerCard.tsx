@@ -140,13 +140,16 @@ export function TimerCard({
         )}
       </p>
 
-      <div className="mt-8">
+      <div
+        className={cn(
+          "mt-8",
+          progress === null && (state === "idle" || isGuest) && "hidden"
+        )}
+      >
         {progress === null ? (
-          state === "idle" || isGuest ? null : (
-            <p className="text-12 text-ink-3">
-              {hint ?? "Open-ended session — pauses are recorded."}
-            </p>
-          )
+          <p className="text-12 text-ink-3">
+            {hint ?? "Open-ended session — pauses are recorded."}
+          </p>
         ) : (
           <>
             <div className="flex items-baseline justify-between gap-3 text-12 text-ink-3">

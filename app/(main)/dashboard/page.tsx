@@ -21,10 +21,10 @@ export default function Home() {
     <div className="dashboard-canvas flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-12 uppercase tracking-[0.14em] text-white/60">
+          <p className="text-12 uppercase tracking-[0.14em] text-[color:var(--ink-3)] dark:text-white/60">
             Dashboard
           </p>
-          <h1 className="mt-1 text-32 font-semibold text-white">
+          <h1 className="mt-1 text-32 font-semibold text-[color:var(--ink)] dark:text-white">
             Your day, at a glance
           </h1>
         </div>
@@ -33,7 +33,7 @@ export default function Home() {
           <button
             type="button"
             onClick={() => setCalendarOpen(true)}
-            className="inline-flex h-11 items-center gap-2 rounded-full border border-white/15 bg-white/15 px-4 text-14 text-white backdrop-blur-md transition-colors duration-[var(--duration-ui)] hover:bg-white/20 focus-visible:outline-none focus-visible:shadow-focus"
+            className="inline-flex h-11 items-center gap-2 rounded-full border border-[color:var(--hairline)] bg-white/80 px-4 text-14 text-[color:var(--ink)] backdrop-blur-md transition-colors duration-[var(--duration-ui)] hover:bg-white focus-visible:outline-none focus-visible:shadow-focus dark:border-white/15 dark:bg-white/12 dark:text-white dark:hover:bg-white/20"
           >
             <CalendarDays className="size-4" aria-hidden="true" />
             Calendar
@@ -41,8 +41,8 @@ export default function Home() {
         ) : null}
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[320px_minmax(0,1fr)_300px]">
-        <aside className="hidden xl:block">
+      <div className="dashboard-grid">
+        <aside className="dashboard-calendar-col">
           {wide ? <DayCalendar /> : null}
         </aside>
 

@@ -24,6 +24,19 @@ const NAV = [
   { href: "/stats", label: "Stats", icon: ChartLine },
 ];
 
+/**
+ * The dashboard sits on the Ocean canvas, so its chrome follows the theme:
+ * ink on the light wash, white on the dark one. Everything else keeps the
+ * neutral app surface.
+ */
+const CANVAS_CHROME = "text-[color:var(--ink)] dark:text-white";
+const CANVAS_MUTED =
+  "text-[color:var(--ink-2)] dark:text-white/75";
+const CANVAS_HOVER =
+  "hover:bg-white/70 hover:text-[color:var(--ink)] dark:hover:bg-white/10 dark:hover:text-white";
+const BAR_WASH =
+  "bg-[linear-gradient(180deg,rgba(255,255,255,0.9),rgba(255,255,255,0))] dark:bg-[linear-gradient(180deg,rgba(4,16,28,0.6),rgba(4,16,28,0))]";
+
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { data: session, status } = useSession();
@@ -34,14 +47,11 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const renderAccount = (compact = false) =>
     status === "loading" ? null : session?.user ? (
-      <UserAvatarMenu
-        variant={canvas ? "gradient" : "default"}
-        compact={compact}
-      />
+      <UserAvatarMenu compact={compact} />
     ) : (
       <Button
         size="sm"
-        variant={canvas ? "glass" : "primary"}
+        variant="primary"
         onClick={() => signIn("google", { callbackUrl: "/dashboard" })}
       >
         Sign in
@@ -52,7 +62,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div
       className={cn(
         "relative min-h-screen",
-        canvas ? "text-white" : "bg-bg text-text"
+        canvas ? CANVAS_CHROME : "bg-bg text-text"
       )}
     >
       {canvas ? (
@@ -81,9 +91,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <header
         className={cn(
           "sticky top-0 z-40 hidden md:block",
-          canvas
-            ? "bg-[linear-gradient(180deg,rgba(4,16,28,0.4),rgba(4,16,28,0))] backdrop-blur-md"
-            : "border-b border-line bg-bg/85 backdrop-blur-md"
+          canvas ? `${BAR_WASH} backdrop-blur-md` : "border-b border-line bg-bg/85 backdrop-blur-md"
         )}
       >
         <div className="mx-auto flex h-[72px] w-full max-w-[1440px] items-center justify-between gap-4 px-8">
@@ -96,13 +104,13 @@ export function AppShell({ children }: { children: ReactNode }) {
               alt="Kraked"
               width={32}
               height={32}
-              className={cn("size-8", canvas && "brightness-0 invert")}
+              className={cn("size-8", canvas && "dark:brightness-0 dark:invert")}
               unoptimized
             />
             <span
               className={cn(
                 "text-16 font-semibold tracking-tight",
-                canvas ? "text-white" : "text-text"
+                canvas ? CANVAS_CHROME : "text-text"
               )}
             >
               Kraked
@@ -114,7 +122,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             className={cn(
               "flex items-center gap-1 rounded-full p-1",
               canvas
-                ? "border border-white/15 bg-white/15 backdrop-blur-md"
+                ? "border border-[color:var(--hairline)] bg-white/75 backdrop-blur-md dark:border-white/12 dark:bg-white/10"
                 : "bg-surface-2"
             )}
           >
@@ -128,11 +136,9 @@ export function AppShell({ children }: { children: ReactNode }) {
                   className={cn(
                     "rounded-full px-4 py-2 text-14 transition-colors duration-[var(--duration-ui)] focus-visible:outline-none focus-visible:shadow-focus",
                     active
-                      ? canvas
-                        ? "bg-white text-[#08233d]"
-                        : "bg-surface text-text"
+                      ? "bg-[color:var(--azure)] text-white"
                       : canvas
-                        ? "text-white/75 hover:bg-white/10 hover:text-white"
+                        ? `${CANVAS_MUTED} ${CANVAS_HOVER}`
                         : "text-text-2 hover:bg-surface hover:text-text"
                   )}
                 >
@@ -145,7 +151,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="flex items-center gap-2">
             <ThemeToggle
               className={cn(
-                canvas && "text-white/80 hover:bg-white/10 hover:text-white"
+                canvas && `${CANVAS_MUTED} ${CANVAS_HOVER}`
               )}
             />
             {renderAccount()}
@@ -158,7 +164,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         className={cn(
           "sticky top-0 z-40 flex h-14 items-center justify-between gap-3 px-4 md:hidden",
           canvas
-            ? "bg-[linear-gradient(180deg,rgba(4,16,28,0.4),rgba(4,16,28,0))] text-white backdrop-blur-md"
+            ? `${BAR_WASH} ${CANVAS_CHROME} backdrop-blur-md`
             : "border-b border-line bg-bg/85 backdrop-blur-md"
         )}
       >
@@ -171,13 +177,13 @@ export function AppShell({ children }: { children: ReactNode }) {
             alt="Kraked"
             width={26}
             height={26}
-            className={cn("size-6", canvas && "brightness-0 invert")}
+            className={cn("size-6", canvas && "dark:brightness-0 dark:invert")}
             unoptimized
           />
           <span
             className={cn(
               "text-14 font-semibold",
-              canvas ? "text-white" : "text-text"
+              canvas ? CANVAS_CHROME : "text-text"
             )}
           >
             Kraked
@@ -185,9 +191,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </Link>
         <div className="flex items-center gap-1">
           <ThemeToggle
-            className={cn(
-              canvas && "text-white/80 hover:bg-white/10 hover:text-white"
-            )}
+            className={cn(canvas && `${CANVAS_MUTED} ${CANVAS_HOVER}`)}
           />
           {renderAccount(true)}
         </div>
@@ -206,7 +210,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         className={cn(
           "fixed inset-x-0 bottom-0 z-40 md:hidden",
           canvas
-            ? "border-t border-white/10 bg-[#04101c]/70 backdrop-blur-lg"
+            ? "border-t border-[color:var(--hairline)] bg-white/90 backdrop-blur-lg dark:border-white/10 dark:bg-[#04101c]/70"
             : "border-t border-line bg-bg/90 backdrop-blur-lg"
         )}
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
@@ -226,9 +230,9 @@ export function AppShell({ children }: { children: ReactNode }) {
                     className={cn(
                       "inline-flex size-8 items-center justify-center rounded-full transition-colors duration-[var(--duration-ui)]",
                       active
-                        ? "bg-[color:var(--accent)] text-white"
+                        ? "bg-[color:var(--azure)] text-white"
                         : canvas
-                          ? "text-white/70"
+                          ? "text-[color:var(--ink-3)] dark:text-white/70"
                           : "text-text-2"
                     )}
                   >
@@ -239,10 +243,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                       "text-[11px] leading-none",
                       active
                         ? canvas
-                          ? "text-white"
+                          ? "font-medium text-[color:var(--ink)] dark:text-white"
                           : "text-text"
                         : canvas
-                          ? "text-white/60"
+                          ? "text-[color:var(--ink-3)] dark:text-white/60"
                           : "text-text-3"
                     )}
                   >

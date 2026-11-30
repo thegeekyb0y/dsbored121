@@ -185,14 +185,13 @@
   --elevation-card: 0 12px 32px -16px rgb(6 40 100 / 0.45);
   --page-gradient: linear-gradient(
     180deg,
-    #0b4a7a 0%,
-    #0e7ce0 35%,
-    #2e9bff 75%,
-    #5fb6ff 100%
+    #f8fbff 0%,
+    #eef6fe 42%,
+    #e2f0fc 100%
   );
   --page-glow: radial-gradient(
-    60% 35% at 85% 0%,
-    rgb(0 194 255 / 0.35),
+    72% 44% at 76% -8%,
+    rgb(14 124 224 / 0.14),
     transparent 70%
   );
 
@@ -517,6 +516,36 @@
 }
 
 @layer components {
+  /* Dashboard columns. Written by hand because a custom breakpoint would be
+     emitted before Tailwind's lg rules and lose the cascade. */
+  .dashboard-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+
+  @media (min-width: 1024px) {
+    .dashboard-grid {
+      grid-template-columns: minmax(0, 1fr) 300px;
+    }
+  }
+
+  @media (min-width: 1200px) {
+    .dashboard-grid {
+      grid-template-columns: 320px minmax(0, 1fr) 300px;
+    }
+  }
+
+  .dashboard-calendar-col {
+    display: none;
+  }
+
+  @media (min-width: 1200px) {
+    .dashboard-calendar-col {
+      display: block;
+    }
+  }
+
   /* White cards on the blue slab. Hover shifts the border to the card's own
      accent and lifts 2px; no glow, no shadow. */
   .bento-card {
