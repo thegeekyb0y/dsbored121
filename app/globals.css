@@ -11,7 +11,6 @@
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
   --color-krakedgreen: #053a0d;
   --color-krakedgreen2: #0f641c;
-  --color-krakedpurple: #413d4d;
   --color-krakedbg: #292727;
   --color-krakedlight: #cbcacd;
   --color-krakedyellow: #d89a42;
@@ -80,6 +79,23 @@
   --color-danger: var(--danger);
   --color-focus: var(--focus);
 
+  /* Dashboard palette: Ocean Azure in both themes. */
+  --color-azure: var(--azure);
+  --color-cyan: var(--cyan);
+  --color-sky: var(--sky);
+  --color-teal: var(--teal);
+  --color-mint: var(--mint);
+  --color-amber: var(--amber);
+  --color-accent-2: var(--accent-2);
+  --color-warm: var(--warm);
+  --color-good: var(--good);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-track: var(--track);
+  --color-tint: var(--tint);
+  --color-hairline: var(--hairline);
+
   /* Radii: 12 / 20 / 28 / pill. */
   --radius-card: 0.75rem;
   --radius-panel: 1.25rem;
@@ -119,6 +135,24 @@
   --text-wordmark: max(3.5rem, 32vw);
   --text-wordmark--line-height: 0.78;
 
+  /* Dashboard type scale: 12 / 14 / 16 / 20 / 32 / 56 / 96 / 150. */
+  --text-12: 0.75rem;
+  --text-12--line-height: 1.4;
+  --text-14: 0.875rem;
+  --text-14--line-height: 1.45;
+  --text-16: 1rem;
+  --text-16--line-height: 1.5;
+  --text-20: 1.25rem;
+  --text-20--line-height: 1.3;
+  --text-32: 2rem;
+  --text-32--line-height: 1.15;
+  --text-56: 3.5rem;
+  --text-56--line-height: 1.05;
+  --text-96: 6rem;
+  --text-96--line-height: 0.95;
+  --text-150: 9.375rem;
+  --text-150--line-height: 0.9;
+
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -127,6 +161,52 @@
 
 :root {
   --radius: 0.625rem;
+
+  /* ---- Dashboard palette (Ocean Azure, both themes) ---- */
+  --azure: #0e7ce0;
+  --cyan: #00a3e0;
+  --sky: #2e9bff;
+  --teal: #0fa0bd;
+  --mint: #12b886;
+  --amber: #ffb020;
+  --accent: var(--azure);
+  --accent-2: var(--cyan);
+  --warm: var(--amber);
+  --good: var(--mint);
+
+  /* Light surfaces */
+  --card: #ffffff;
+  --ink: #08233d;
+  --ink-2: #5a7491;
+  --ink-3: #97abc0;
+  --track: #e3eefb;
+  --tint: #f5f9fe;
+  --hairline: #eef3f9;
+  --elevation-card: 0 12px 32px -16px rgb(6 40 100 / 0.45);
+  --page-gradient: linear-gradient(
+    180deg,
+    #0b4a7a 0%,
+    #0e7ce0 35%,
+    #2e9bff 75%,
+    #5fb6ff 100%
+  );
+  --page-glow: radial-gradient(
+    60% 35% at 85% 0%,
+    rgb(0 194 255 / 0.35),
+    transparent 70%
+  );
+
+  /* Default subjects (no purple) */
+  --subject-dsa: #0e7ce0;
+  --subject-dsa-tint: #e6f1fd;
+  --subject-dsa-ink: #0b5aa8;
+  --subject-fullstack: #ffb020;
+  --subject-fullstack-tint: #fff3d6;
+  --subject-fullstack-ink: #8a5a00;
+  --subject-web3: #12b886;
+  --subject-web3-tint: #dff6ee;
+  --subject-web3-ink: #0b7a5a;
+
   /* Light theme is the design target. Phase 1 keeps <html class="dark"> on the
      root until component surfaces are migrated, so shipping this changes no
      pixels while the token layer lands. */
@@ -145,8 +225,8 @@
      plus three supporting hues for scenes and charts. */
   --accent-vivid: #0f7a4f;
   --accent-vivid-2: #c2740b;
-  --accent-vivid-3: #4f46e5;
-  --accent-vivid-4: #be185d;
+  --accent-vivid-3: #0e7ce0;
+  --accent-vivid-4: #0fa0bd;
   --cta-from: #0f7a4f;
   --cta-to: #0a5c3c;
   --cta-ink: #ffffff;
@@ -239,7 +319,7 @@
   --sidebar-ring: oklch(0.707 0.022 261.325);
 }
 
-.dark {
+.dark, [data-theme="dark"] {
   --background: oklch(0.13 0.028 261.692);
   --foreground: oklch(0.985 0.002 247.839);
   --card: oklch(0.21 0.034 264.665);
@@ -261,8 +341,8 @@
   --chart-1: oklch(0.488 0.243 264.376);
   --chart-2: oklch(0.696 0.17 162.48);
   --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
+  --chart-4: oklch(0.72 0.14 200);
+  --chart-5: oklch(0.78 0.16 85);
   --sidebar: oklch(0.21 0.034 264.665);
   --sidebar-foreground: oklch(0.985 0.002 247.839);
   --sidebar-primary: oklch(0.488 0.243 264.376);
@@ -287,8 +367,8 @@
      dark ink, which keeps the contrast above 7:1. */
   --accent-vivid: #34d399;
   --accent-vivid-2: #fbbf24;
-  --accent-vivid-3: #818cf8;
-  --accent-vivid-4: #f472b6;
+  --accent-vivid-3: #8cc3ff;
+  --accent-vivid-4: #6fe0b8;
   --cta-from: #34d399;
   --cta-to: #10b981;
   --cta-ink: #04241a;
@@ -331,6 +411,32 @@
   --danger: #f87171;
   --focus: #3b82c6;
   color-scheme: dark;
+
+  /* ---- Dashboard palette, dark ---- */
+  --card: #0b2036;
+  --ink: #eaf4ff;
+  --ink-2: #9fb8d1;
+  --ink-3: #6d87a3;
+  --track: #16324f;
+  --tint: #0f2842;
+  --hairline: #14293f;
+  --elevation-card: none;
+  --page-gradient: linear-gradient(180deg, #04101c 0%, #071d33 100%);
+  --page-glow: radial-gradient(
+    60% 35% at 85% 0%,
+    rgb(14 124 224 / 0.15),
+    transparent 70%
+  );
+
+  --subject-dsa: #0e7ce0;
+  --subject-dsa-tint: #123a63;
+  --subject-dsa-ink: #8cc3ff;
+  --subject-fullstack: #ffb020;
+  --subject-fullstack-tint: #3d3318;
+  --subject-fullstack-ink: #ffcf70;
+  --subject-web3: #12b886;
+  --subject-web3-tint: #12392f;
+  --subject-web3-ink: #6fe0b8;
 }
 
 @layer base {
@@ -372,8 +478,8 @@
   --accent-brand-2: #d89a42;
   --accent-vivid: #0f7a4f;
   --accent-vivid-2: #c2740b;
-  --accent-vivid-3: #4f46e5;
-  --accent-vivid-4: #be185d;
+  --accent-vivid-3: #0e7ce0;
+  --accent-vivid-4: #0fa0bd;
   --cta-from: #0f7a4f;
   --cta-to: #0a5c3c;
   --cta-ink: #ffffff;

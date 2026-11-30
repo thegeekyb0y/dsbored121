@@ -27,12 +27,12 @@ interface SubjectPieChartProps {
 
 // Muted, aesthetic color palette
 const COLORS = [
-  "#8b9dc3", // Muted blue
-  "#9d8bb3", // Muted purple
-  "#8bb39d", // Muted teal
-  "#b39d8b", // Muted tan
-  "#b38b9d", // Muted rose
-  "#8bb3b3", // Muted cyan
+  "var(--azure)",
+  "var(--amber)",
+  "var(--mint)",
+  "var(--cyan)",
+  "var(--teal)",
+  "var(--sky)",
 ];
 
 export default function SubjectPieChart({ data }: SubjectPieChartProps) {

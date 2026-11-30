@@ -10,12 +10,12 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { cn } from "@/lib/utils";
 
 const COLORS = [
-  "#0b6bd0",
-  "#0aa5a5",
-  "#c2740b",
-  "#4f46e5",
-  "#be185d",
-  "#0f7a4f",
+  "var(--azure)",
+  "var(--amber)",
+  "var(--mint)",
+  "var(--cyan)",
+  "var(--teal)",
+  "var(--sky)",
 ];
 
 function colorFor(subject: string) {

@@ -24,6 +24,7 @@ export function ThemeToggle({ className }: { className?: string }) {
     const next = !dark;
     setDark(next);
     document.documentElement.classList.toggle("dark", next);
+    document.documentElement.dataset.theme = next ? "dark" : "light";
     document.cookie = `theme=${
       next ? "dark" : "light"
     }; path=/; max-age=31536000; samesite=lax`;
