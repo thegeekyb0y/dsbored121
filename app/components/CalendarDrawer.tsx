@@ -73,14 +73,14 @@ export function CalendarDrawer({
         role="dialog"
         aria-modal="true"
         aria-label="Day calendar"
-        className="absolute inset-y-0 right-0 w-full max-w-sm overflow-y-auto border-l border-[color:var(--hairline)] bg-[color:var(--card)] p-4 dark:border-white/10"
+        className="absolute inset-y-0 right-0 w-full max-w-sm overflow-y-auto border-l border-[color:var(--hairline)] bg-[color:var(--tint)] p-4 dark:border-white/10"
       >
         <div className="mb-4 flex justify-end">
           <button
             type="button"
             onClick={onClose}
             aria-label="Close calendar"
-            className="inline-flex size-10 items-center justify-center rounded-full text-[color:var(--ink-3)] transition-colors duration-[var(--duration-ui)] hover:bg-[color:var(--tint)] hover:text-[color:var(--ink)] focus-visible:outline-none focus-visible:shadow-focus"
+            className="inline-flex size-10 items-center justify-center rounded-full text-[color:var(--ink-3)] transition-colors duration-[var(--duration-ui)] hover:bg-[color:var(--card)] hover:text-[color:var(--ink)] focus-visible:outline-none focus-visible:shadow-focus"
           >
             <X className="size-5" aria-hidden="true" />
           </button>

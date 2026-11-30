@@ -176,6 +176,7 @@
 
   /* Light surfaces */
   --card: #ffffff;
+  --session-tint: 16%;
   --ink: #08233d;
   --ink-2: #5a7491;
   --ink-3: #97abc0;
@@ -418,6 +419,7 @@
 
   /* ---- Dashboard palette, dark ---- */
   --card: #0b2036;
+  --session-tint: 32%;
   --ink: #eaf4ff;
   --ink-2: #9fb8d1;
   --ink-3: #6d87a3;

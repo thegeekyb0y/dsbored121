@@ -3,28 +3,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
 import { Command } from "cmdk";
+import { subjectColor as colorFor } from "@/lib/subject-colors";
 import { Check, ChevronDown, Plus, Search, X } from "kubai-icons-react/line";
 import { toast } from "sonner";
 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
-
-const COLORS = [
-  "var(--azure)",
-  "var(--amber)",
-  "var(--mint)",
-  "var(--cyan)",
-  "var(--teal)",
-  "var(--sky)",
-];
-
-function colorFor(subject: string) {
-  let hash = 0;
-  for (let index = 0; index < subject.length; index += 1) {
-    hash = (hash * 31 + subject.charCodeAt(index)) % 997;
-  }
-  return COLORS[hash % COLORS.length];
-}
 
 function SubjectChip({
   subject,
