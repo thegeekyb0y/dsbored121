@@ -385,7 +385,7 @@ export default function TodoList() {
   return (
     <section
       aria-label="Tasks"
-      className="rounded-[28px] bg-card p-6 text-ink shadow-card sm:p-8 dark:border dark:border-white/6 dark:shadow-none"
+      className="card-surface rounded-[28px] bg-card p-6 text-ink shadow-card sm:p-8 dark:border dark:border-white/6 dark:shadow-none"
     >
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>

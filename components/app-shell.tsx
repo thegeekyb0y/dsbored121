@@ -4,17 +4,26 @@ import Image from "next/image";
 import Link from "next/link";
 import { signIn, useSession } from "next-auth/react";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   ChartLine,
   LayoutDashboard,
+  Palette,
   Timer,
   Users,
 } from "kubai-icons-react/line";
 
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
+import { CustomiseDrawer } from "@/app/components/CustomiseDrawer";
 import { UserAvatarMenu } from "@/app/components/UserAvatarMenu";
+import {
+  DEFAULT_SETTINGS,
+  clearSettings,
+  loadSettings,
+  saveSettings,
+  type Settings,
+} from "@/app/lib/settings";
 import { cn } from "@/lib/utils";
 
 const NAV = [
@@ -30,20 +39,43 @@ const NAV = [
  * neutral app surface.
  */
 const CANVAS_CHROME = "text-[color:var(--ink)] dark:text-white";
-const CANVAS_MUTED =
-  "text-[color:var(--ink-2)] dark:text-white/75";
+const CANVAS_MUTED = "text-[color:var(--ink-2)] dark:text-white/75";
 const CANVAS_HOVER =
   "hover:bg-white/70 hover:text-[color:var(--ink)] dark:hover:bg-white/10 dark:hover:text-white";
 const BAR_WASH =
   "bg-[linear-gradient(180deg,rgba(255,255,255,0.9),rgba(255,255,255,0))] dark:bg-[linear-gradient(180deg,rgba(4,16,28,0.6),rgba(4,16,28,0))]";
+const CANVAS_PILL =
+  "border border-[color:var(--hairline)] bg-white/75 dark:border-white/12 dark:bg-white/10";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { data: session, status } = useSession();
   const canvas = pathname === "/dashboard";
 
+  const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
+  const [customiseOpen, setCustomiseOpen] = useState(false);
+
+  useEffect(() => {
+    // Deferred so the effect body does not set state synchronously.
+    const id = setTimeout(() => setSettings(loadSettings()), 0);
+    return () => clearTimeout(id);
+  }, []);
+
   const isActive = (href: string) =>
     pathname === href || pathname.startsWith(`${href}/`);
+
+  const updateSettings = (patch: Partial<Settings>) => {
+    setSettings((current) => {
+      const next = { ...current, ...patch };
+      saveSettings(next);
+      return next;
+    });
+  };
+
+  const resetSettings = () => {
+    clearSettings();
+    setSettings({ ...DEFAULT_SETTINGS });
+  };
 
   const renderAccount = (compact = false) =>
     status === "loading" ? null : session?.user ? (
@@ -58,8 +90,33 @@ export function AppShell({ children }: { children: ReactNode }) {
       </Button>
     );
 
+  const renderCustomise = (compact = false) => (
+    <button
+      type="button"
+      onClick={() => setCustomiseOpen(true)}
+      aria-haspopup="dialog"
+      aria-expanded={customiseOpen}
+      aria-label="Customise appearance"
+      title="Customise"
+      className={cn(
+        "inline-flex items-center justify-center gap-2 rounded-pill text-12 font-medium transition-colors duration-[var(--duration-ui)] focus-visible:outline-none focus-visible:shadow-focus",
+        compact ? "size-9" : "h-9 px-3",
+        canvas
+          ? `${CANVAS_PILL} ${CANVAS_MUTED} ${CANVAS_HOVER}`
+          : "bg-surface-2 text-text-2 hover:text-text"
+      )}
+    >
+      <Palette className="size-4" aria-hidden="true" />
+      {compact ? null : <span className="hidden lg:inline">Customise</span>}
+    </button>
+  );
+
   return (
     <div
+      data-accent={settings.accent}
+      data-density={settings.density}
+      data-digits={settings.digits}
+      data-motion={settings.motion}
       className={cn(
         "relative min-h-screen",
         canvas ? CANVAS_CHROME : "bg-bg text-text"
@@ -91,7 +148,9 @@ export function AppShell({ children }: { children: ReactNode }) {
       <header
         className={cn(
           "sticky top-0 z-40 hidden md:block",
-          canvas ? `${BAR_WASH} backdrop-blur-md` : "border-b border-line bg-bg/85 backdrop-blur-md"
+          canvas
+            ? `${BAR_WASH} backdrop-blur-md`
+            : "border-b border-line bg-bg/85 backdrop-blur-md"
         )}
       >
         <div className="mx-auto flex h-[72px] w-full max-w-[1440px] items-center justify-between gap-4 px-8">
@@ -122,7 +181,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             className={cn(
               "flex items-center gap-1 rounded-full p-1",
               canvas
-                ? "border border-[color:var(--hairline)] bg-white/75 backdrop-blur-md dark:border-white/12 dark:bg-white/10"
+                ? `${CANVAS_PILL} backdrop-blur-md`
                 : "bg-surface-2"
             )}
           >
@@ -136,7 +195,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   className={cn(
                     "rounded-full px-4 py-2 text-14 transition-colors duration-[var(--duration-ui)] focus-visible:outline-none focus-visible:shadow-focus",
                     active
-                      ? "bg-[color:var(--azure)] text-white"
+                      ? "bg-[color:var(--accent)] text-white"
                       : canvas
                         ? `${CANVAS_MUTED} ${CANVAS_HOVER}`
                         : "text-text-2 hover:bg-surface hover:text-text"
@@ -149,10 +208,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           </nav>
 
           <div className="flex items-center gap-2">
+            {renderCustomise()}
             <ThemeToggle
-              className={cn(
-                canvas && `${CANVAS_MUTED} ${CANVAS_HOVER}`
-              )}
+              className={cn(canvas && `${CANVAS_MUTED} ${CANVAS_HOVER}`)}
             />
             {renderAccount()}
           </div>
@@ -190,6 +248,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </span>
         </Link>
         <div className="flex items-center gap-1">
+          {renderCustomise(true)}
           <ThemeToggle
             className={cn(canvas && `${CANVAS_MUTED} ${CANVAS_HOVER}`)}
           />
@@ -230,7 +289,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     className={cn(
                       "inline-flex size-8 items-center justify-center rounded-full transition-colors duration-[var(--duration-ui)]",
                       active
-                        ? "bg-[color:var(--azure)] text-white"
+                        ? "bg-[color:var(--accent)] text-white"
                         : canvas
                           ? "text-[color:var(--ink-3)] dark:text-white/70"
                           : "text-text-2"
@@ -258,6 +317,14 @@ export function AppShell({ children }: { children: ReactNode }) {
           })}
         </ul>
       </nav>
+
+      <CustomiseDrawer
+        open={customiseOpen}
+        onClose={() => setCustomiseOpen(false)}
+        settings={settings}
+        onChange={updateSettings}
+        onReset={resetSettings}
+      />
     </div>
   );
 }

@@ -91,7 +91,7 @@ export function TimerCard({
     <section
       aria-label="Study timer"
       className={cn(
-        "timer-surface relative flex flex-col rounded-[28px] bg-card text-ink shadow-card",
+        "card-surface timer-surface relative flex flex-col rounded-[28px] bg-card text-ink shadow-card",
         "dark:border dark:border-white/6 dark:shadow-none",
         variant === "card"
           ? "p-6 sm:p-8 md:p-10"

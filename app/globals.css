@@ -616,3 +616,53 @@
     }
   }
 }
+/* ---------------------------------------------------------------------------
+   Customisation (kraked.settings.v1). Unlayered on purpose: these attribute
+   overrides have to beat the Tailwind utilities they replace.
+--------------------------------------------------------------------------- */
+[data-accent="cyan"] {
+  --accent: var(--cyan);
+  --accent-brand: var(--cyan);
+}
+
+[data-accent="teal"] {
+  --accent: var(--teal);
+  --accent-brand: var(--teal);
+}
+
+[data-accent="mint"] {
+  --accent: var(--mint);
+  --accent-brand: var(--mint);
+}
+
+[data-accent="sky"] {
+  --accent: var(--sky);
+  --accent-brand: var(--sky);
+}
+
+[data-accent="amber"] {
+  --accent: var(--amber);
+  --accent-brand: var(--amber);
+}
+
+[data-density="compact"] .dashboard-grid {
+  gap: 1rem;
+}
+
+[data-density="compact"] .card-surface {
+  padding: 1.25rem;
+}
+
+[data-digits="sans"] .timer-digits,
+[data-digits="sans"] .timer-digits-wide {
+  font-family: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -0.03em;
+}
+
+[data-motion="reduced"] *,
+[data-motion="reduced"] *::before,
+[data-motion="reduced"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}

@@ -290,7 +290,7 @@ export function DayCalendar() {
   const showSkeleton = loading || !now;
 
   return (
-    <div className="rounded-[28px] bg-card p-8 text-ink shadow-card dark:border dark:border-white/6 dark:shadow-none">
+    <div className="card-surface rounded-[28px] bg-card p-8 text-ink shadow-card dark:border dark:border-white/6 dark:shadow-none">
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-12 uppercase tracking-[0.14em] text-ink-3">

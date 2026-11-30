@@ -71,7 +71,7 @@ export default function WeeklyStatsWidget({
   return (
     <section
       aria-label="Weekly progress"
-      className="flex flex-col rounded-[28px] bg-card p-6 text-ink shadow-card sm:p-8 dark:border dark:border-white/6 dark:shadow-none"
+      className="card-surface flex flex-col rounded-[28px] bg-card p-6 text-ink shadow-card sm:p-8 dark:border dark:border-white/6 dark:shadow-none"
     >
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
