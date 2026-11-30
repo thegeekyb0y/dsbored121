@@ -666,3 +666,23 @@
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
 }
+/* lightningcss re-emits the shadcn palette inside a lab() @supports block that
+   lands after both :root and .dark. Restate our overrides last, otherwise the
+   stock palette silently replaces them (azure rendered as a grey and dark
+   cards as near-black). */
+:root {
+  --card: #ffffff;
+  --accent: var(--azure);
+  --accent-2: var(--cyan);
+  --warm: var(--amber);
+  --good: var(--mint);
+}
+
+.dark,
+[data-theme="dark"] {
+  --card: #0b2036;
+  --accent: var(--azure);
+  --accent-2: var(--cyan);
+  --warm: var(--amber);
+  --good: var(--mint);
+}
