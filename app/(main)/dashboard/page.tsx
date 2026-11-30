@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { CalendarDays } from "kubai-icons-react/line";
 
-import TimerPage from "@/app/(main)/timer/page";
+import { TimerPanel } from "@/app/components/TimerPanel";
 import TodoList from "@/app/components/TodoList";
 import WeeklyStatsWidget from "@/app/components/WeeklyStatsWidget";
 import AuthGate from "@/app/components/AuthGate";
@@ -47,9 +47,7 @@ export default function Home() {
         </aside>
 
         <div className="flex min-w-0 flex-col gap-6">
-          <div className="min-w-0 [&>div>header]:hidden [&>div]:min-w-0">
-            <TimerPage />
-          </div>
+          <TimerPanel variant="card" />
 
           <AuthGate
             title="Unlock tasks"

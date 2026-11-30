@@ -129,7 +129,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     "rounded-full px-4 py-2 text-14 transition-colors duration-[var(--duration-ui)] focus-visible:outline-none focus-visible:shadow-focus",
                     active
                       ? canvas
-                        ? "bg-white text-[color:var(--ink)]"
+                        ? "bg-white text-[#08233d]"
                         : "bg-surface text-text"
                       : canvas
                         ? "text-white/75 hover:bg-white/10 hover:text-white"

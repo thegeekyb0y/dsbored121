@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import useStopwatch from "@/app/hooks/useStopwatch";
 import { useTimer } from "@/app/hooks/useTimer";
-import { PauseIcon, PlayIcon, RedoIcon, Square } from "lucide-react";
+import { TimerCard } from "@/app/components/TimerCard";
 
 interface UnifiedTimerProps {
   mode: "focus" | "pomodoro";
@@ -11,6 +11,9 @@ interface UnifiedTimerProps {
   subject: string;
   onSessionRestored?: (tag: string) => void;
   isGuest?: boolean;
+  /** Mode pills rendered in the card header. */
+  modeSlot?: ReactNode;
+  variant?: "page" | "card";
 }
 
 export default function UnifiedTimer({
@@ -19,6 +22,8 @@ export default function UnifiedTimer({
   subject,
   onSessionRestored,
   isGuest = false,
+  modeSlot,
+  variant = "page",
 }: UnifiedTimerProps) {
   const [sessionActive, setSessionActive] = useState(false);
   const [isInitializing, setIsInitializing] = useState(true);
@@ -181,114 +186,48 @@ export default function UnifiedTimer({
 
   if (isInitializing) {
     return (
-      <div className="w-full max-w-lg rounded-panel border border-line bg-surface p-8 text-center">
-        <p className="text-body text-text-2">Loading session…</p>
-      </div>
+      <TimerCard
+        variant={variant}
+        state="loading"
+        time="--:--"
+        subject={isGuest ? undefined : subject}
+        isGuest={isGuest}
+        modeSlot={modeSlot}
+      />
     );
   }
 
-  const renderButtons = () => (
-    <>
-      {!isRunning ? (
-        <button
-          onClick={isInitialState ? handleStart : handleResume}
-          className="flex items-center justify-center gap-2 rounded-card bg-accent-brand p-3 text-white transition-[filter,transform] duration-[var(--duration-ui)] hover:brightness-110 focus-visible:outline-none focus-visible:shadow-focus active:scale-95 md:px-4 md:py-4"
-          title="Start"
-        >
-          <PlayIcon className="w-6 h-6 md:w-5 md:h-5 fill-current" />
-          <span className="hidden md:inline">
-            {isInitialState ? "Start" : "Resume"}
-          </span>
-        </button>
-      ) : (
-        <button
-          onClick={handlePause}
-          className="flex items-center justify-center gap-2 rounded-card bg-warning p-3 text-white dark:text-black transition-[filter,transform] duration-[var(--duration-ui)] hover:brightness-95 focus-visible:outline-none focus-visible:shadow-focus active:scale-95 md:px-4 md:py-4"
-          title="Pause"
-        >
-          <PauseIcon className="w-6 h-6 md:w-5 md:h-5 fill-current" />
-          <span className="hidden md:inline">Pause</span>
-        </button>
-      )}
+  const progress =
+    mode === "pomodoro"
+      ? (pomodoro.initialDuration - pomodoro.timeLeft) /
+        pomodoro.initialDuration
+      : null;
 
-      <button
-        onClick={handleStop}
-        disabled={
-          (mode === "focus" && stopwatch.elapsedSeconds === 0) ||
-          (mode === "pomodoro" &&
-            pomodoro.timeLeft === pomodoro.initialDuration)
-        }
-        className="flex items-center justify-center gap-2 rounded-card bg-danger p-3 text-white dark:text-black transition-[filter,transform] duration-[var(--duration-ui)] hover:brightness-110 focus-visible:outline-none focus-visible:shadow-focus active:scale-95 disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-text-3 disabled:hover:brightness-100 md:px-4 md:py-4"
-        title="Stop & Save"
-      >
-        <Square className="w-6 h-6 md:w-5 md:h-5 fill-current" />
-        <span className="hidden md:inline">
-          {isGuest ? "Stop" : "Stop & Save"}
-        </span>
-      </button>
+  const canStop =
+    mode === "focus"
+      ? stopwatch.elapsedSeconds > 0
+      : pomodoro.timeLeft < pomodoro.initialDuration;
 
-      <button
-        onClick={resetTimer}
-        className="flex items-center justify-center gap-2 rounded-card bg-surface-3 p-3 text-text transition-colors duration-[var(--duration-ui)] hover:bg-surface-2 focus-visible:outline-none focus-visible:shadow-focus active:scale-95 md:px-4 md:py-4"
-        title="Reset"
-      >
-        <RedoIcon className="w-6 h-6 md:w-5 md:h-5" />
-        <span className="hidden md:inline">Reset</span>
-      </button>
-    </>
-  );
+  const startLabel =
+    mode === "pomodoro" ? "Start pomodoro" : "Start focus session";
 
   return (
-    <div className="relative flex w-full max-w-lg flex-col justify-between overflow-hidden rounded-hero border border-line bg-surface p-6 shadow-card transition-all duration-500 md:block md:p-8">
-      {/* --- Mobile Header (Corners) --- */}
-      <div className="flex md:hidden justify-between items-start mb-2 z-10">
-        <h2 className="text-title font-semibold text-text tracking-tight">
-          Study Timer
-        </h2>
-        <span className="rounded-card bg-surface-2 px-2 py-1 font-mono text-mono uppercase tracking-widest text-text-2">
-          {mode === "focus" ? "Focus" : "Pomodoro"}
-        </span>
-      </div>
-
-      {/* --- Timer Display (Center) --- */}
-      {/* Removed flex-1 to prevent stretching, added my-6 for mobile spacing */}
-      <div className="flex items-center justify-center z-10 my-6 md:my-0">
-        <div className="font-mono text-6xl font-semibold tracking-tight text-text tabular-nums sm:text-8xl md:pb-8">
-          {formattedTime}
-        </div>
-      </div>
-
-      {/* --- Desktop Subject (Centered Below Timer) --- */}
-      {!isGuest && (
-        <p className="mt-4 mb-4 hidden text-center text-label text-text-2 md:block">
-          Subject: {subject || "—"}
-        </p>
-      )}
-
-      {/* --- Bottom Section --- */}
-      <div className="flex items-end justify-between md:justify-center w-full z-10 md:mt-0">
-        {/* Controls (Left on Mobile, Center on Desktop) */}
-        <div className="flex gap-3 md:gap-4">{renderButtons()}</div>
-
-        {/* Mobile Subject (Right Corner) */}
-        {!isGuest && (
-          <div className="block md:hidden text-right max-w-[120px]">
-            <p className="mb-0.5 text-mono uppercase tracking-wider text-text-3">
-              Studying
-            </p>
-            <p className="truncate text-label font-medium leading-tight text-text">
-              {subject || "No Subject"}
-            </p>
-          </div>
-        )}
-      </div>
-
-      {/* --- Desktop Elapsed Text --- */}
-      {mode === "focus" && (
-        <p className="mt-4 hidden text-center text-mono text-text-3 md:block">
-          {stopwatch.elapsedSeconds} seconds elapsed
-        </p>
-      )}
-    </div>
+    <TimerCard
+      variant={variant}
+      state={isRunning ? "running" : isInitialState ? "idle" : "paused"}
+      time={formattedTime}
+      subject={subject}
+      isGuest={isGuest}
+      progress={progress}
+      progressLabel="Pomodoro · 25 min"
+      modeSlot={modeSlot}
+      onStart={isInitialState ? handleStart : handleResume}
+      onPause={handlePause}
+      onResume={handleResume}
+      onStop={handleStop}
+      onReset={resetTimer}
+      canStop={canStop}
+      startLabel={isInitialState ? startLabel : "Resume"}
+    />
   );
 }
