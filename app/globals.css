@@ -347,6 +347,18 @@
    app's theme. */
 .landing-light {
   color-scheme: light;
+  /* The landing is light-only: pin the Ocean ramp so a dark cookie on <html>
+     cannot swap in the dimmed dark gradient. */
+  --hero-ramp: linear-gradient(
+    180deg,
+    var(--ocean-950) 0%,
+    var(--ocean-900) 20%,
+    var(--ocean-700) 50%,
+    var(--ocean-500) 70%,
+    var(--ocean-400) 78%,
+    var(--ocean-200) 90%,
+    var(--ocean-50) 100%
+  );
   --bg: #ffffff;
   --surface: #ffffff;
   --surface-2: #f6f7f9;
