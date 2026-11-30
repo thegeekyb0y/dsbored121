@@ -19,7 +19,6 @@ import {
 } from "kubai-icons-react/line";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -88,16 +87,20 @@ function formatDue(date: Date) {
   return format(date, "d MMM");
 }
 
+const PRIORITY_COLOR: Record<Priority, string> = {
+  high: "var(--danger)",
+  medium: "var(--amber)",
+  low: "var(--ink-3)",
+};
+
 function PriorityBadge({ priority }: { priority: Priority }) {
   return (
-    <span
-      className={cn(
-        "rounded-pill px-2 py-0.5 text-mono capitalize",
-        priority === "high" && "bg-danger/10 text-danger",
-        priority === "medium" && "bg-warning/10 text-warning",
-        priority === "low" && "bg-surface-2 text-text-3"
-      )}
-    >
+    <span className="inline-flex items-center gap-1.5 capitalize">
+      <span
+        aria-hidden="true"
+        className="size-1.5 rounded-full"
+        style={{ backgroundColor: PRIORITY_COLOR[priority] }}
+      />
       {priority}
     </span>
   );
@@ -380,18 +383,20 @@ export default function TodoList() {
   };
 
   return (
-    <section className="flex flex-col gap-4 rounded-panel border border-line bg-surface p-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <section
+      aria-label="Tasks"
+      className="rounded-[28px] bg-card p-8 text-ink shadow-card dark:border dark:border-white/6 dark:shadow-none"
+    >
+      <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-title font-semibold text-text">Tasks</h2>
-          <p className="mt-1 text-mono text-text-3">
-            {openCount === 0
-              ? "Nothing open"
-              : `${openCount} open · ${counts.done} done`}
+          <p className="text-12 uppercase tracking-[0.14em] text-ink-3">Tasks</p>
+          <p className="mt-2 text-16 text-ink">
+            {openCount === 0 ? "Nothing open" : `${openCount} open`}
+            <span className="text-ink-3"> · {counts.done} done</span>
           </p>
         </div>
 
-        <div className="inline-flex flex-wrap items-center gap-1 rounded-pill bg-surface-2 p-1">
+        <div className="inline-flex max-w-full flex-nowrap items-center gap-0.5 overflow-x-auto sm:gap-1 rounded-pill bg-tint p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {FILTERS.map((item) => (
             <button
               key={item.value}
@@ -399,41 +404,55 @@ export default function TodoList() {
               onClick={() => setFilter(item.value)}
               aria-pressed={filter === item.value}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-pill px-2.5 py-1 text-mono transition-colors duration-[var(--duration-ui)] focus-visible:outline-none focus-visible:shadow-focus",
+                "inline-flex shrink-0 items-center gap-1 rounded-pill px-1.5 py-1 text-12 transition-colors duration-[var(--duration-ui)] focus-visible:outline-none focus-visible:shadow-focus sm:px-2.5",
                 filter === item.value
-                  ? "bg-surface text-text"
-                  : "text-text-2 hover:text-text"
+                  ? "border border-[color:var(--hairline)] bg-card font-medium text-ink"
+                  : "text-ink-3 hover:text-ink"
               )}
             >
               {item.label}
-              <span className="tabular-nums opacity-60">{counts[item.value]}</span>
+              <span className="hidden tabular-nums opacity-60 sm:inline">
+                {counts[item.value]}
+              </span>
             </button>
           ))}
         </div>
-      </div>
+      </header>
 
-      <form
-        onSubmit={handleAdd}
-        className="rounded-panel border border-line bg-surface-2/60 p-3"
-      >
+      <form onSubmit={handleAdd} className="mt-6 rounded-panel bg-tint p-2">
         <div className="flex items-center gap-2">
-          <Plus className="size-4 shrink-0 text-text-3" aria-hidden="true" />
+          <Plus className="ml-2 size-4 shrink-0 text-ink-3" aria-hidden="true" />
           <input
             value={title}
             onChange={(event) => setTitle(event.target.value)}
             placeholder="Add a task and press Enter"
             aria-label="Task title"
             maxLength={500}
-            className="h-9 w-full bg-transparent text-body text-text placeholder:text-text-3 focus:outline-none"
+            className="h-10 min-w-0 flex-1 bg-transparent text-14 text-ink placeholder:text-ink-3 focus:outline-none"
           />
+          <button
+            type="submit"
+            aria-label="Add task"
+            disabled={!title.trim() || adding}
+            className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-[color:var(--accent)] text-white transition-[filter,opacity] duration-[var(--duration-ui)] hover:brightness-110 focus-visible:outline-none focus-visible:shadow-focus disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            {adding ? (
+              <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <Plus className="size-4" aria-hidden="true" />
+            )}
+          </button>
         </div>
 
-        <div className="mt-2 flex flex-wrap items-center gap-2">
+        <div className="mt-1 flex flex-wrap items-center gap-1.5 px-2 pb-1">
           <Select
             value={priority}
             onValueChange={(value) => setPriority(value as Priority)}
           >
-            <SelectTrigger className="h-9 w-32" aria-label="Priority">
+            <SelectTrigger
+              className="h-8 w-auto gap-1.5 rounded-pill border-0 bg-card px-2.5 text-12 text-ink-2 shadow-none"
+              aria-label="Priority"
+            >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -447,9 +466,9 @@ export default function TodoList() {
             <PopoverTrigger asChild>
               <button
                 type="button"
-                className="inline-flex h-9 items-center gap-2 rounded-card border border-line bg-surface px-3 text-label text-text-2 transition-colors hover:text-text focus-visible:outline-none focus-visible:shadow-focus"
+                className="inline-flex h-8 items-center gap-1.5 rounded-pill bg-card px-2.5 text-12 text-ink-2 transition-colors duration-[var(--duration-ui)] hover:text-ink focus-visible:outline-none focus-visible:shadow-focus"
               >
-                <CalendarIcon className="size-4" aria-hidden="true" />
+                <CalendarIcon className="size-3.5" aria-hidden="true" />
                 {dueDate ? format(dueDate, "d MMM") : "Due date"}
               </button>
             </PopoverTrigger>
@@ -463,31 +482,17 @@ export default function TodoList() {
               />
             </PopoverContent>
           </Popover>
-
-          <Button
-            type="submit"
-            size="sm"
-            className="ml-auto"
-            disabled={!title.trim() || adding}
-          >
-            {adding ? (
-              <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
-            ) : (
-              <Plus className="size-4" aria-hidden="true" />
-            )}
-            Add task
-          </Button>
         </div>
       </form>
 
       {loading ? (
-        <div className="flex flex-col gap-2">
+        <div className="mt-6 flex flex-col">
           {[0, 1, 2].map((item) => (
             <div
               key={item}
-              className="flex items-center gap-3 rounded-card border border-line px-3 py-3"
+              className="flex items-center gap-3 border-b border-hairline py-3 last:border-b-0"
             >
-              <Skeleton className="size-5" />
+              <Skeleton className="size-5 rounded-[7px]" />
               <div className="flex flex-1 flex-col gap-2">
                 <Skeleton className="h-4 w-1/2" />
                 <Skeleton className="h-3 w-24" />
@@ -496,34 +501,32 @@ export default function TodoList() {
           ))}
         </div>
       ) : visibleCount === 0 ? (
-        <div className="flex flex-col items-center gap-3 rounded-panel border border-dashed border-line px-6 py-10 text-center">
-          <span className="inline-flex size-10 items-center justify-center rounded-full bg-surface-2 text-text-3">
-            <ListTodo className="size-5" aria-hidden="true" />
-          </span>
-          <p className="text-label font-medium text-text">
+        <div className="mt-6 flex flex-col items-center gap-2 rounded-panel bg-tint px-6 py-10 text-center">
+          <ListTodo className="size-5 text-ink-3" aria-hidden="true" />
+          <p className="text-14 font-medium text-ink">
             {filter === "all"
               ? "No tasks yet"
               : `Nothing in ${filter === "done" ? "done" : filter}`}
           </p>
-          <p className="text-mono text-text-3">
+          <p className="text-12 text-ink-3">
             Add one above, then tick it off during a session.
           </p>
         </div>
       ) : (
-        <div className="flex flex-col gap-4">
+        <div className="mt-2 flex flex-col">
           {visibleGroups.map((group) =>
             group.items.length === 0 ? null : (
               <div key={group.key}>
-                <div className="flex items-center justify-between px-1 pb-2">
-                  <h3 className="text-mono uppercase tracking-[0.14em] text-text-3">
+                <div className="mt-4 flex items-center justify-between">
+                  <h3 className="text-12 uppercase tracking-[0.14em] text-ink-3">
                     {group.label}
                   </h3>
-                  <span className="text-mono tabular-nums text-text-3">
+                  <span className="text-12 tabular-nums text-ink-3">
                     {group.items.length}
                   </span>
                 </div>
 
-                <ul className="flex flex-col gap-2">
+                <ul className="flex flex-col">
                   {group.items.map((todo) => {
                     const due = todo.dueDate ? new Date(todo.dueDate) : null;
                     const overdue =
@@ -532,7 +535,7 @@ export default function TodoList() {
                     return (
                       <li
                         key={todo.id}
-                        className="group flex items-start gap-3 rounded-card border border-line bg-surface px-3 py-2.5 transition-colors hover:bg-surface-2/50"
+                        className="group flex items-start gap-3 border-b border-hairline py-3 transition-colors duration-[var(--duration-ui)] last:border-b-0 hover:bg-tint/60"
                       >
                         <Checkbox
                           checked={todo.completed}
@@ -542,7 +545,7 @@ export default function TodoList() {
                               ? `Mark ${todo.title} as open`
                               : `Complete ${todo.title}`
                           }
-                          className="mt-0.5"
+                          className="mt-0.5 border-[color:var(--ink-3)] data-[state=checked]:border-[color:var(--accent)] data-[state=checked]:bg-[color:var(--accent)]"
                         />
 
                         <div className="min-w-0 flex-1">
@@ -570,23 +573,26 @@ export default function TodoList() {
                               }}
                               aria-label="Task title"
                               maxLength={500}
-                              className="h-8 w-full rounded-card border border-line bg-surface px-2 text-label text-text focus-visible:outline-none focus-visible:shadow-focus"
+                              className="h-8 w-full rounded-[10px] border border-[color:var(--hairline)] bg-card px-2 text-14 text-ink focus-visible:outline-none focus-visible:shadow-focus"
                             />
                           ) : (
                             <p
                               className={cn(
-                                "truncate text-label",
+                                "truncate text-14",
                                 todo.completed
-                                  ? "text-text-3 line-through"
-                                  : "text-text"
+                                  ? "text-ink-3 line-through"
+                                  : "text-ink"
                               )}
                             >
                               {todo.title}
                             </p>
                           )}
 
-                          <div className="mt-1 flex flex-wrap items-center gap-2">
+                          <div className="mt-1 flex flex-wrap items-center gap-2 text-12 text-ink-3">
                             <PriorityBadge priority={todo.priority} />
+                            <span aria-hidden="true" className="opacity-50">
+                              ·
+                            </span>
 
                             <Popover
                               open={duePopoverId === todo.id}
@@ -598,10 +604,10 @@ export default function TodoList() {
                                 <button
                                   type="button"
                                   className={cn(
-                                    "inline-flex items-center gap-1 rounded-pill px-2 py-0.5 text-mono transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:shadow-focus",
+                                    "inline-flex items-center gap-1 rounded-pill transition-colors duration-[var(--duration-ui)] focus-visible:outline-none focus-visible:shadow-focus",
                                     overdue
-                                      ? "bg-danger/10 text-danger"
-                                      : "text-text-3"
+                                      ? "text-[color:var(--danger)]"
+                                      : "hover:text-ink"
                                   )}
                                 >
                                   <CalendarIcon
@@ -630,7 +636,7 @@ export default function TodoList() {
                             <button
                               type="button"
                               aria-label={`Actions for ${todo.title}`}
-                              className="inline-flex size-8 shrink-0 items-center justify-center rounded-card text-text-3 opacity-0 transition-[opacity,background-color,color] duration-[var(--duration-ui)] hover:bg-surface-2 hover:text-text focus-visible:opacity-100 focus-visible:outline-none focus-visible:shadow-focus group-hover:opacity-100"
+                              className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-ink-3 transition-[opacity,background-color,color] duration-[var(--duration-ui)] hover:bg-tint hover:text-ink focus-visible:opacity-100 focus-visible:outline-none focus-visible:shadow-focus md:opacity-0 md:group-hover:opacity-100"
                             >
                               <MoreHorizontal
                                 className="size-4"
