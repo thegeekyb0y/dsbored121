@@ -290,7 +290,7 @@ export function DayCalendar() {
   const showSkeleton = loading || !now;
 
   return (
-    <div className="card-surface rounded-[28px] bg-card p-8 text-ink shadow-card dark:border dark:border-white/6 dark:shadow-none">
+    <div className="card-surface flex h-full flex-col rounded-[28px] bg-card p-8 text-ink shadow-card dark:border dark:border-white/6 dark:shadow-none">
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-12 uppercase tracking-[0.14em] text-ink-3">
@@ -465,14 +465,14 @@ export function DayCalendar() {
           </p>
         </div>
       ) : (
-        <div className="relative mt-4">
+        <div className="relative mt-4 flex min-h-0 flex-1 flex-col">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-0 top-0 z-20 h-4 bg-[linear-gradient(to_bottom,var(--card),transparent)]"
           />
           <div
             ref={scrollRef}
-            className="max-h-[468px] overflow-y-auto pb-2 pr-1 pt-2 [overflow-anchor:none]"
+            className="min-h-0 flex-1 overflow-y-auto pb-2 pr-1 pt-2 [overflow-anchor:none]"
           >
           <div className="relative" style={{ height: totalHeight }}>
             {hours.map((hour) => {

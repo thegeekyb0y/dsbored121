@@ -5,6 +5,7 @@ import { CalendarDays } from "kubai-icons-react/line";
 
 import { TimerPanel } from "@/app/components/TimerPanel";
 import TodoList from "@/app/components/TodoList";
+import { StreakCard } from "@/app/components/StreakCard";
 import WeeklyStatsWidget from "@/app/components/WeeklyStatsWidget";
 import AuthGate from "@/app/components/AuthGate";
 import { CalendarDrawer } from "@/app/components/CalendarDrawer";
@@ -21,10 +22,10 @@ export default function Home() {
     <div className="dashboard-canvas flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-12 uppercase tracking-[0.14em] text-[color:var(--ink-3)] dark:text-white/60">
+          <p className="text-12 uppercase tracking-[0.14em] text-white/70">
             Dashboard
           </p>
-          <h1 className="mt-1 text-32 font-semibold text-[color:var(--ink)] dark:text-white">
+          <h1 className="mt-1 text-32 font-semibold text-white">
             Your day, at a glance
           </h1>
         </div>
@@ -33,7 +34,7 @@ export default function Home() {
           <button
             type="button"
             onClick={() => setCalendarOpen(true)}
-            className="inline-flex h-11 items-center gap-2 rounded-full border border-[color:var(--hairline)] bg-white/80 px-4 text-14 text-[color:var(--ink)] backdrop-blur-md transition-colors duration-[var(--duration-ui)] hover:bg-white focus-visible:outline-none focus-visible:shadow-focus dark:border-white/15 dark:bg-white/12 dark:text-white dark:hover:bg-white/20"
+            className="inline-flex h-11 items-center gap-2 rounded-full border border-white/25 bg-white/15 px-4 text-14 text-white backdrop-blur-md transition-colors duration-[var(--duration-ui)] hover:bg-white/25 focus-visible:outline-none focus-visible:shadow-focus"
           >
             <CalendarDays className="size-4" aria-hidden="true" />
             Calendar
@@ -43,23 +44,28 @@ export default function Home() {
 
       <div className="dashboard-grid">
         <aside className="dashboard-calendar-col">
-          {wide ? <DayCalendar /> : null}
+          <div className="dashboard-calendar-inner">
+            {wide ? <DayCalendar /> : null}
+          </div>
         </aside>
 
-        <div className="dashboard-timer min-w-0">
+        <div className="dashboard-timer">
           <TimerPanel variant="card" />
         </div>
 
-        <div className="dashboard-week min-w-0">
+        <div className="dashboard-rail flex flex-col gap-6">
           <AuthGate
             title="Unlock insights"
-            description="See your weekly study progress visualized."
+            description="See your streaks and weekly progress."
           >
-            <WeeklyStatsWidget refreshTrigger={refreshStatsTrigger} />
+            <div className="flex flex-col gap-6">
+              <StreakCard />
+              <WeeklyStatsWidget refreshTrigger={refreshStatsTrigger} />
+            </div>
           </AuthGate>
         </div>
 
-        <div className="dashboard-tasks min-w-0">
+        <div className="dashboard-tasks">
           <AuthGate
             title="Unlock tasks"
             description="Track your assignments and deadlines."

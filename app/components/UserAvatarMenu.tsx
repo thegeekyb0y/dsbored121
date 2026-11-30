@@ -8,7 +8,13 @@ import { ChevronDown, LogOut, User } from "kubai-icons-react/line";
 import { getAvatarById } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
-export function UserAvatarMenu({ compact = false }: { compact?: boolean }) {
+export function UserAvatarMenu({
+  compact = false,
+  onDark = false,
+}: {
+  compact?: boolean;
+  onDark?: boolean;
+}) {
   const { data: session } = useSession();
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
@@ -61,7 +67,8 @@ export function UserAvatarMenu({ compact = false }: { compact?: boolean }) {
         aria-haspopup="menu"
         aria-expanded={isOpen}
         className={cn(
-          "flex items-center gap-2 rounded-card text-left transition-colors duration-[var(--duration-ui)] hover:bg-surface-2 focus-visible:outline-none focus-visible:shadow-focus",
+          "flex items-center gap-2 rounded-card text-left transition-colors duration-[var(--duration-ui)] focus-visible:outline-none focus-visible:shadow-focus",
+          onDark ? "hover:bg-white/10" : "hover:bg-surface-2",
           compact ? "w-auto justify-center p-1" : "w-full px-2 py-1.5"
         )}
       >
@@ -71,7 +78,10 @@ export function UserAvatarMenu({ compact = false }: { compact?: boolean }) {
             alt={session.user.name || "User"}
             width={32}
             height={32}
-            className="size-8 shrink-0 rounded-full object-cover ring-1 ring-[color:var(--hairline)] dark:ring-white/20"
+            className={cn(
+              "size-8 shrink-0 rounded-full object-cover ring-1",
+              onDark ? "ring-white/30" : "ring-[color:var(--hairline)] dark:ring-white/20"
+            )}
             unoptimized
           />
         ) : (
@@ -80,7 +90,12 @@ export function UserAvatarMenu({ compact = false }: { compact?: boolean }) {
           </span>
         )}
         {compact ? null : (
-          <span className="min-w-0 flex-1 truncate text-label text-text-2">
+          <span
+          className={cn(
+            "min-w-0 flex-1 truncate text-label",
+            onDark ? "text-white/85" : "text-text-2"
+          )}
+        >
             {session.user.name || "Account"}
           </span>
         )}
@@ -88,7 +103,8 @@ export function UserAvatarMenu({ compact = false }: { compact?: boolean }) {
           <ChevronDown
             aria-hidden="true"
             className={cn(
-              "size-4 shrink-0 text-text-3 transition-transform duration-[var(--duration-ui)]",
+              "size-4 shrink-0 transition-transform duration-[var(--duration-ui)]",
+              onDark ? "text-white/60" : "text-text-3",
               isOpen && "rotate-180"
             )}
           />

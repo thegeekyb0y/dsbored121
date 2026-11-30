@@ -103,7 +103,7 @@
   --radius-pill: 9999px;
 
   /* Elevation. */
-  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.06), 0 8px 24px -16px rgb(0 0 0 / 0.35);
+  --shadow-card: 0 12px 32px -16px rgb(6 40 100 / 0.45);
   --shadow-lift: 0 2px 4px rgb(0 0 0 / 0.08), 0 16px 40px -20px rgb(0 0 0 / 0.45);
   --shadow-focus: 0 0 0 2px var(--focus);
 
@@ -186,13 +186,14 @@
   --elevation-card: 0 12px 32px -16px rgb(6 40 100 / 0.45);
   --page-gradient: linear-gradient(
     180deg,
-    #f8fbff 0%,
-    #eef6fe 42%,
-    #e2f0fc 100%
+    #0b4a7a 0%,
+    #0e7ce0 35%,
+    #2e9bff 75%,
+    #5fb6ff 100%
   );
   --page-glow: radial-gradient(
-    72% 44% at 76% -8%,
-    rgb(14 124 224 / 0.14),
+    60% 35% at 85% 0%,
+    rgb(0 194 255 / 0.4),
     transparent 70%
   );
 
@@ -519,16 +520,16 @@
 
 @layer components {
   /* Dashboard columns. Written by hand because a custom breakpoint would be
-     emitted before Tailwind's lg rules and lose the cascade. Areas let the
-     week card sit under the timer on phones and beside it on wider screens
-     without duplicating markup. */
+     emitted before Tailwind's lg rules and lose the cascade. The calendar is
+     absolutely positioned inside its area so the centre column decides the
+     row heights, and the calendar simply fills whatever they add up to. */
   .dashboard-grid {
     display: grid;
-    align-items: start;
+    align-items: stretch;
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
       "timer"
-      "week"
+      "rail"
       "tasks";
     gap: 1.5rem;
   }
@@ -536,18 +537,34 @@
   .dashboard-calendar-col {
     display: none;
     grid-area: calendar;
+    position: relative;
+    min-width: 0;
+  }
+
+  .dashboard-calendar-inner {
+    position: absolute;
+    inset: 0;
+    display: flex;
+  }
+
+  .dashboard-calendar-inner > * {
+    flex: 1;
+    min-width: 0;
   }
 
   .dashboard-timer {
     grid-area: timer;
+    min-width: 0;
   }
 
-  .dashboard-week {
-    grid-area: week;
+  .dashboard-rail {
+    grid-area: rail;
+    min-width: 0;
   }
 
   .dashboard-tasks {
     grid-area: tasks;
+    min-width: 0;
   }
 
   /* The timer readout scales with the card, not the viewport, so the same
@@ -570,19 +587,19 @@
 
   @media (min-width: 900px) {
     .dashboard-grid {
-      grid-template-columns: minmax(0, 1fr) 300px;
+      grid-template-columns: minmax(0, 1fr) 320px;
       grid-template-areas:
-        "timer week"
-        "tasks week";
+        "timer rail"
+        "tasks rail";
     }
   }
 
   @media (min-width: 1200px) {
     .dashboard-grid {
-      grid-template-columns: 320px minmax(0, 1fr) 300px;
+      grid-template-columns: 340px minmax(0, 1fr) 320px;
       grid-template-areas:
-        "calendar timer week"
-        "calendar tasks week";
+        "calendar timer rail"
+        "calendar tasks rail";
     }
 
     .dashboard-calendar-col {

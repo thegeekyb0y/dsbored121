@@ -38,14 +38,14 @@ const NAV = [
  * ink on the light wash, white on the dark one. Everything else keeps the
  * neutral app surface.
  */
-const CANVAS_CHROME = "text-[color:var(--ink)] dark:text-white";
-const CANVAS_MUTED = "text-[color:var(--ink-2)] dark:text-white/75";
+const CANVAS_CHROME = "text-white";
+const CANVAS_MUTED = "text-white/75";
 const CANVAS_HOVER =
-  "hover:bg-white/70 hover:text-[color:var(--ink)] dark:hover:bg-white/10 dark:hover:text-white";
+  "hover:bg-white/10 hover:text-white";
 const BAR_WASH =
-  "bg-[linear-gradient(180deg,rgba(255,255,255,0.9),rgba(255,255,255,0))] dark:bg-[linear-gradient(180deg,rgba(4,16,28,0.6),rgba(4,16,28,0))]";
+  "bg-[linear-gradient(180deg,rgba(4,16,28,0.5),rgba(4,16,28,0))]";
 const CANVAS_PILL =
-  "border border-[color:var(--hairline)] bg-white/75 dark:border-white/12 dark:bg-white/10";
+  "border border-white/25 bg-white/15 backdrop-blur-md";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -79,7 +79,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const renderAccount = (compact = false) =>
     status === "loading" ? null : session?.user ? (
-      <UserAvatarMenu compact={compact} />
+      <UserAvatarMenu compact={compact} onDark={canvas} />
     ) : (
       <Button
         size="sm"
@@ -163,7 +163,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               alt="Kraked"
               width={32}
               height={32}
-              className={cn("size-8", canvas && "dark:brightness-0 dark:invert")}
+              className={cn("size-8", canvas && "brightness-0 invert")}
               unoptimized
             />
             <span
@@ -195,7 +195,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   className={cn(
                     "rounded-full px-4 py-2 text-14 transition-colors duration-[var(--duration-ui)] focus-visible:outline-none focus-visible:shadow-focus",
                     active
-                      ? "bg-[color:var(--accent)] text-white"
+                      ? "bg-white text-[#08233d]"
                       : canvas
                         ? `${CANVAS_MUTED} ${CANVAS_HOVER}`
                         : "text-text-2 hover:bg-surface hover:text-text"
@@ -235,7 +235,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             alt="Kraked"
             width={26}
             height={26}
-            className={cn("size-6", canvas && "dark:brightness-0 dark:invert")}
+            className={cn("size-6", canvas && "brightness-0 invert")}
             unoptimized
           />
           <span
@@ -258,7 +258,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <main
         id="main"
-        className="mx-auto w-full max-w-[1440px] px-4 pb-28 pt-4 md:px-8 md:pb-12 md:pt-8"
+        className="mx-auto w-full max-w-[1760px] px-[clamp(20px,3vw,48px)] pb-28 pt-4 md:pb-12 md:pt-8"
       >
         {children}
       </main>
