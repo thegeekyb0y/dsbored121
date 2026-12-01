@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, type ReactNode } from "react";
-import { Check, RotateCcw, X } from "kubai-icons-react/line";
+import { Check, Minus, Plus, RotateCcw, X } from "kubai-icons-react/line";
 
 import { useFocusTrap } from "@/app/hooks/useFocusTrap";
 import {
@@ -181,6 +181,39 @@ export function CustomiseDrawer({
                 { value: "compact", label: "Compact" },
               ]}
             />
+          </Section>
+
+          <Section
+            title="Daily goal"
+            hint="The streak card measures today against this."
+          >
+            <div className="flex items-center justify-between gap-3 rounded-pill bg-[color:var(--card)] p-1">
+              <button
+                type="button"
+                onClick={() =>
+                  onChange({ goalHours: Math.max(1, settings.goalHours - 1) })
+                }
+                disabled={settings.goalHours <= 1}
+                aria-label="Decrease daily goal"
+                className="inline-flex size-9 items-center justify-center rounded-full text-[color:var(--ink-3)] transition-colors duration-[var(--duration-ui)] hover:bg-[color:var(--tint)] hover:text-[color:var(--ink)] focus-visible:outline-none focus-visible:shadow-focus disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <Minus className="size-4" aria-hidden="true" />
+              </button>
+              <span className="text-14 font-medium text-[color:var(--ink)]">
+                {settings.goalHours}h
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  onChange({ goalHours: Math.min(12, settings.goalHours + 1) })
+                }
+                disabled={settings.goalHours >= 12}
+                aria-label="Increase daily goal"
+                className="inline-flex size-9 items-center justify-center rounded-full text-[color:var(--ink-3)] transition-colors duration-[var(--duration-ui)] hover:bg-[color:var(--tint)] hover:text-[color:var(--ink)] focus-visible:outline-none focus-visible:shadow-focus disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <Plus className="size-4" aria-hidden="true" />
+              </button>
+            </div>
           </Section>
 
           <Section title="Timer digits">

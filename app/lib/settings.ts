@@ -9,6 +9,8 @@ export type MotionChoice = "system" | "reduced";
 
 export interface Settings {
   accent: AccentChoice;
+  /** Daily study goal in hours, 1-12. */
+  goalHours: number;
   density: DensityChoice;
   digits: DigitChoice;
   motion: MotionChoice;
@@ -18,6 +20,7 @@ export const SETTINGS_KEY = "kraked.settings.v1";
 
 export const DEFAULT_SETTINGS: Settings = {
   accent: "azure",
+  goalHours: 6,
   density: "comfortable",
   digits: "mono",
   motion: "system",
@@ -45,6 +48,12 @@ function pick<T extends string>(value: unknown, allowed: T[], fallback: T): T {
   return allowed.includes(value as T) ? (value as T) : fallback;
 }
 
+function pickGoal(value: unknown) {
+  const hours = Number(value);
+  if (!Number.isFinite(hours)) return DEFAULT_SETTINGS.goalHours;
+  return Math.min(12, Math.max(1, Math.round(hours)));
+}
+
 export function parseSettings(raw: string | null): Settings {
   if (!raw) return { ...DEFAULT_SETTINGS };
 
@@ -54,6 +63,7 @@ export function parseSettings(raw: string | null): Settings {
 
     return {
       accent: pick(data.accent, ACCENTS, DEFAULT_SETTINGS.accent),
+      goalHours: pickGoal(data.goalHours),
       density: pick(data.density, DENSITIES, DEFAULT_SETTINGS.density),
       digits: pick(data.digits, DIGITS, DEFAULT_SETTINGS.digits),
       motion: pick(data.motion, MOTIONS, DEFAULT_SETTINGS.motion),

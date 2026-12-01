@@ -116,6 +116,7 @@ export async function GET(request: NextRequest) {
         date: dateKey,
         day: dayName,
         minutes: Math.floor((dailyMap.get(dateKey) || 0) / 60),
+        seconds: dailyMap.get(dateKey) || 0,
       });
     }
 

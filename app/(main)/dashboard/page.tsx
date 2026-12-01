@@ -5,15 +5,13 @@ import { CalendarDays } from "kubai-icons-react/line";
 
 import { TimerPanel } from "@/app/components/TimerPanel";
 import TodoList from "@/app/components/TodoList";
-import { StreakCard } from "@/app/components/StreakCard";
-import WeeklyStatsWidget from "@/app/components/WeeklyStatsWidget";
+import { DashboardRail } from "@/app/components/DashboardRail";
 import AuthGate from "@/app/components/AuthGate";
 import { CalendarDrawer } from "@/app/components/CalendarDrawer";
 import { DayCalendar } from "@/app/components/DayCalendar";
 import { useMediaQuery } from "@/app/hooks/useMediaQuery";
 
 export default function Home() {
-  const [refreshStatsTrigger] = useState(0);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const wide = useMediaQuery("(min-width: 1200px)");
   const tabletUp = useMediaQuery("(min-width: 700px)");
@@ -53,15 +51,12 @@ export default function Home() {
           <TimerPanel variant="card" />
         </div>
 
-        <div className="dashboard-rail flex flex-col gap-6">
+        <div className="dashboard-rail">
           <AuthGate
             title="Unlock insights"
             description="See your streaks and weekly progress."
           >
-            <div className="flex flex-col gap-6">
-              <StreakCard />
-              <WeeklyStatsWidget refreshTrigger={refreshStatsTrigger} />
-            </div>
+            <DashboardRail />
           </AuthGate>
         </div>
 

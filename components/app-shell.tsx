@@ -16,6 +16,7 @@ import {
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { CustomiseDrawer } from "@/app/components/CustomiseDrawer";
+import { NavStreakChip } from "@/app/components/NavStreakChip";
 import { UserAvatarMenu } from "@/app/components/UserAvatarMenu";
 import {
   DEFAULT_SETTINGS,
@@ -24,6 +25,7 @@ import {
   saveSettings,
   type Settings,
 } from "@/app/lib/settings";
+import { SettingsContext } from "@/app/lib/settings-context";
 import { cn } from "@/lib/utils";
 
 const NAV = [
@@ -112,16 +114,17 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 
   return (
-    <div
-      data-accent={settings.accent}
-      data-density={settings.density}
-      data-digits={settings.digits}
-      data-motion={settings.motion}
-      className={cn(
-        "relative min-h-screen",
-        canvas ? CANVAS_CHROME : "bg-bg text-text"
-      )}
-    >
+    <SettingsContext.Provider value={settings}>
+      <div
+        data-accent={settings.accent}
+        data-density={settings.density}
+        data-digits={settings.digits}
+        data-motion={settings.motion}
+        className={cn(
+          "relative min-h-screen",
+          canvas ? CANVAS_CHROME : "bg-bg text-text"
+        )}
+      >
       {canvas ? (
         <>
           <div
@@ -208,6 +211,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </nav>
 
           <div className="flex items-center gap-2">
+            {canvas ? <NavStreakChip /> : null}
             {renderCustomise()}
             <ThemeToggle
               className={cn(canvas && `${CANVAS_MUTED} ${CANVAS_HOVER}`)}
@@ -318,13 +322,14 @@ export function AppShell({ children }: { children: ReactNode }) {
         </ul>
       </nav>
 
-      <CustomiseDrawer
-        open={customiseOpen}
-        onClose={() => setCustomiseOpen(false)}
-        settings={settings}
-        onChange={updateSettings}
-        onReset={resetSettings}
-      />
-    </div>
+        <CustomiseDrawer
+          open={customiseOpen}
+          onClose={() => setCustomiseOpen(false)}
+          settings={settings}
+          onChange={updateSettings}
+          onReset={resetSettings}
+        />
+      </div>
+    </SettingsContext.Provider>
   );
 }
