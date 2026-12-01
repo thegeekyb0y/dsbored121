@@ -1,8 +1,7 @@
-import { authOptions } from "@/app/lib/auth";
+import { getRequestSession } from "@/app/lib/request-session";
 import { cache, cacheKeys } from "@/app/lib/cache";
 import {
   handleApiError,
-  NotFoundError,
   UnauthorizedError,
   validateStrict,
 } from "@/app/lib/errors";
@@ -13,7 +12,6 @@ import {
   rateLimiters,
   withRateLimit,
 } from "@/app/lib/rate-limit";
-import { getServerSession } from "next-auth";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(request: NextRequest) {
@@ -30,12 +28,12 @@ export async function GET(request: NextRequest) {
       return createRateLimitResponse(headers);
     }
 
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.email) {
+    const session = await getRequestSession(request);
+    if (!session?.user?.id) {
       throw new UnauthorizedError();
     }
 
-    const cacheKey = cacheKeys.todos(session.user.email);
+    const cacheKey = cacheKeys.todos(session.user.id);
     const cached = await cache.get(cacheKey);
 
     if (cached) {
@@ -48,7 +46,7 @@ export async function GET(request: NextRequest) {
     }
 
     const todos = await prisma.todo.findMany({
-      where: { user: { email: session.user.email } },
+      where: { userId: session.user.id },
       orderBy: [
         { completed: "asc" },
         { dueDate: "asc" },
@@ -85,8 +83,8 @@ export async function POST(request: NextRequest) {
       return createRateLimitResponse(headers);
     }
 
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.email) {
+    const session = await getRequestSession(request);
+    if (!session?.user?.id) {
       throw new UnauthorizedError();
     }
 
@@ -101,24 +99,16 @@ export async function POST(request: NextRequest) {
       dueDate: { type: "date", nullable: true },
     });
 
-    const user = await prisma.user.findUnique({
-      where: { email: session.user.email },
-    });
-
-    if (!user) {
-      throw new NotFoundError("User");
-    }
-
     const todo = await prisma.todo.create({
       data: {
-        userId: user.id,
+        userId: session.user.id,
         title: validated.title,
         priority: validated.priority || "medium",
         dueDate: validated.dueDate ?? null,
       },
     });
 
-    await cache.del(cacheKeys.todos(session.user.email));
+    await cache.del(cacheKeys.todos(session.user.id));
 
     const elapsed = Date.now() - startTime;
     logger.apiResponse("POST", "/api/todos", 200, elapsed);

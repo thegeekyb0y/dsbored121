@@ -1,4 +1,4 @@
-import { authOptions } from "@/app/lib/auth";
+import { getRequestSession } from "@/app/lib/request-session";
 import { cache, cacheKeys } from "@/app/lib/cache";
 import { handleApiError, UnauthorizedError, validateStrict } from "@/app/lib/errors";
 import { logger } from "@/app/lib/logger";
@@ -9,7 +9,6 @@ import {
   rateLimiters,
   withRateLimit,
 } from "@/app/lib/rate-limit";
-import { getServerSession } from "next-auth";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(request: NextRequest) {
@@ -26,8 +25,8 @@ export async function GET(request: NextRequest) {
       return createRateLimitResponse(headers);
     }
 
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.email) {
+    const session = await getRequestSession(request);
+    if (!session?.user?.id) {
       throw new UnauthorizedError();
     }
 
@@ -44,7 +43,7 @@ export async function GET(request: NextRequest) {
     }
 
     const user = await prisma.user.findUnique({
-      where: { email: session.user.email },
+      where: { id: session.user.id },
       select: {
         name: true,
         bio: true,
@@ -86,8 +85,8 @@ export async function PATCH(request: NextRequest) {
       return createRateLimitResponse(headers);
     }
 
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.email) {
+    const session = await getRequestSession(request);
+    if (!session?.user?.id) {
       throw new UnauthorizedError();
     }
 
@@ -105,7 +104,7 @@ export async function PATCH(request: NextRequest) {
     });
 
     const updatedUser = await prisma.user.update({
-      where: { email: session.user.email },
+      where: { id: session.user.id },
       data: {
         ...(validated.name !== undefined && { name: validated.name }),
         ...(validated.bio !== undefined && { bio: validated.bio }),

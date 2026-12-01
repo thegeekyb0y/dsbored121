@@ -1,4 +1,4 @@
-import { authOptions } from "@/app/lib/auth";
+import { getRequestSession } from "@/app/lib/request-session";
 import {
   handleApiError,
   NotFoundError,
@@ -12,7 +12,6 @@ import {
   rateLimiters,
   withRateLimit,
 } from "@/app/lib/rate-limit";
-import { getServerSession } from "next-auth";
 import { NextRequest, NextResponse } from "next/server";
 export async function GET(request: NextRequest) {
   const startTime = Date.now();
@@ -28,13 +27,13 @@ export async function GET(request: NextRequest) {
       return createRateLimitResponse(headers);
     }
 
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.email) {
+    const session = await getRequestSession(request);
+    if (!session?.user?.id) {
       throw new UnauthorizedError();
     }
 
     const user = await prisma.user.findUnique({
-      where: { email: session.user.email },
+      where: { id: session.user.id },
       select: { customSubjects: true },
     });
 
@@ -64,8 +63,8 @@ export async function POST(request: NextRequest) {
       return createRateLimitResponse(headers);
     }
 
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.email) {
+    const session = await getRequestSession(request);
+    if (!session?.user?.id) {
       throw new UnauthorizedError();
     }
 
@@ -77,7 +76,7 @@ export async function POST(request: NextRequest) {
     const trimmed = validated.subject.trim();
 
     const user = await prisma.user.findUnique({
-      where: { email: session.user.email },
+      where: { id: session.user.id },
       select: { customSubjects: true },
     });
 
@@ -89,7 +88,7 @@ export async function POST(request: NextRequest) {
     }
 
     const updatedUser = await prisma.user.update({
-      where: { email: session.user.email },
+      where: { id: session.user.id },
       data: {
         customSubjects: {
           push: trimmed,
@@ -127,8 +126,8 @@ export async function DELETE(request: NextRequest) {
       return createRateLimitResponse(headers);
     }
 
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.email) {
+    const session = await getRequestSession(request);
+    if (!session?.user?.id) {
       throw new UnauthorizedError();
     }
 
@@ -138,7 +137,7 @@ export async function DELETE(request: NextRequest) {
     });
 
     const user = await prisma.user.findUnique({
-      where: { email: session.user.email },
+      where: { id: session.user.id },
       select: { customSubjects: true },
     });
 
@@ -151,7 +150,7 @@ export async function DELETE(request: NextRequest) {
     );
 
     const updatedUser = await prisma.user.update({
-      where: { email: session.user.email },
+      where: { id: session.user.id },
       data: {
         customSubjects: updatedSubjects,
       },

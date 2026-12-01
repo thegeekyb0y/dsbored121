@@ -8,39 +8,26 @@ export type RoomAccess = {
 };
 
 /**
- * Resolves the signed-in user and verifies room membership before any room
- * data is read. Non-members receive a 404 so room existence is not confirmed.
+ * Verifies room membership before any room data is read. Non-members receive a
+ * 404 so room existence is not confirmed.
+ *
+ * One query: the user is already known from the session, and the membership is
+ * joined to the room by code.
  */
 export async function requireRoomMember(
-  email: string,
+  userId: string,
   code: string
 ): Promise<RoomAccess> {
-  const user = await prisma.user.findUnique({
-    where: { email },
-    select: { id: true },
-  });
-
-  if (!user) {
-    throw new NotFoundError("User");
-  }
-
-  const room = await prisma.room.findUnique({
-    where: { code },
-    select: { id: true, code: true },
-  });
-
-  if (!room) {
-    throw new NotFoundError("Room");
-  }
-
-  const membership = await prisma.roomMember.findUnique({
+  const membership = await prisma.roomMember.findFirst({
     where: {
-      roomId_userId: {
-        roomId: room.id,
-        userId: user.id,
-      },
+      userId,
+      room: { code },
     },
-    select: { id: true },
+    select: {
+      userId: true,
+      roomId: true,
+      room: { select: { code: true } },
+    },
   });
 
   if (!membership) {
@@ -48,8 +35,8 @@ export async function requireRoomMember(
   }
 
   return {
-    userId: user.id,
-    roomId: room.id,
-    roomCode: room.code,
+    userId: membership.userId,
+    roomId: membership.roomId,
+    roomCode: membership.room.code,
   };
 }

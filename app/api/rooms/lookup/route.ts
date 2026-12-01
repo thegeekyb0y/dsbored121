@@ -1,7 +1,7 @@
-import { getServerSession } from "next-auth";
+import { getRequestSession } from "@/app/lib/request-session";
 import { NextRequest, NextResponse } from "next/server";
 
-import { authOptions } from "@/app/lib/auth";
+import { cache, cacheKeys } from "@/app/lib/cache";
 import {
   handleApiError,
   NotFoundError,
@@ -35,8 +35,8 @@ export async function GET(request: NextRequest) {
       return createRateLimitResponse(headers);
     }
 
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.email) {
+    const session = await getRequestSession(request);
+    if (!session?.user?.id) {
       throw new UnauthorizedError();
     }
 
@@ -47,12 +47,15 @@ export async function GET(request: NextRequest) {
       throw new ValidationError("Enter a valid room code");
     }
 
-    const user = await prisma.user.findUnique({
-      where: { email: session.user.email },
-      select: { id: true },
-    });
-    if (!user) {
-      throw new NotFoundError("User");
+    const cacheKey = cacheKeys.roomLookup(code, session.user.id);
+    const cached = await cache.get(cacheKey);
+    if (cached) {
+      const elapsed = Date.now() - startTime;
+      logger.apiResponse("GET", "/api/rooms/lookup", 200, elapsed);
+      return NextResponse.json(
+        { room: cached },
+        { headers: { ...headers, "X-Cache": "HIT" } }
+      );
     }
 
     const room = await prisma.room.findUnique({
@@ -86,27 +89,29 @@ export async function GET(request: NextRequest) {
 
     const host = room.members.find((member) => member.userId === room.hostId);
 
+    const preview = {
+      code: room.code,
+      name: room.name,
+      hostName: host?.user.name ?? null,
+      hostAvatarId: host?.user.avatarId ?? null,
+      memberCount: room.members.length,
+      studyingNow,
+      alreadyMember: memberIds.includes(session.user.id),
+      members: room.members.slice(0, 5).map((member) => ({
+        name: member.user.name,
+        image: member.user.image,
+        avatarId: member.user.avatarId,
+      })),
+    };
+
+    await cache.set(cacheKey, preview, 15);
+
     const elapsed = Date.now() - startTime;
     logger.apiResponse("GET", "/api/rooms/lookup", 200, elapsed);
 
     return NextResponse.json(
-      {
-        room: {
-          code: room.code,
-          name: room.name,
-          hostName: host?.user.name ?? null,
-          hostAvatarId: host?.user.avatarId ?? null,
-          memberCount: room.members.length,
-          studyingNow,
-          alreadyMember: memberIds.includes(user.id),
-          members: room.members.slice(0, 5).map((member) => ({
-            name: member.user.name,
-            image: member.user.image,
-            avatarId: member.user.avatarId,
-          })),
-        },
-      },
-      { headers }
+      { room: preview },
+      { headers: { ...headers, "X-Cache": "MISS" } }
     );
   } catch (error) {
     return handleApiError(error);

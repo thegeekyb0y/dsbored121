@@ -1,15 +1,13 @@
-import { authOptions } from "@/app/lib/auth";
+import { getRequestSession } from "@/app/lib/request-session";
 import { cache, cacheKeys } from "@/app/lib/cache";
-import { handleApiError, UnauthorizedError } from "@/app/lib/errors";
+import { handleApiError, NotFoundError, UnauthorizedError } from "@/app/lib/errors";
 import { logger } from "@/app/lib/logger";
 import prisma from "@/app/lib/prisma";
-import { requireRoomMember } from "@/app/lib/room-access";
 import {
   createRateLimitResponse,
   rateLimiters,
   withRateLimit,
 } from "@/app/lib/rate-limit";
-import { getServerSession } from "next-auth";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(
@@ -24,7 +22,7 @@ export async function GET(
 
     const { success, headers, identifier } = await withRateLimit(
       request,
-      rateLimiters.realtime
+      rateLimiters.roomActive
     );
     logger.apiRequest("GET", `/api/rooms/${code}/active`, identifier);
 
@@ -32,12 +30,10 @@ export async function GET(
       return createRateLimitResponse(headers);
     }
 
-    const session = await getServerSession(authOptions);
-    if (!session?.user.email) {
+    const session = await getRequestSession(request);
+    if (!session?.user?.id) {
       throw new UnauthorizedError();
     }
-
-    const { roomId } = await requireRoomMember(session.user.email, code);
 
     const cacheKey = cacheKeys.roomActive(code);
     const cached = await cache.get(cacheKey);
@@ -50,15 +46,23 @@ export async function GET(
       });
     }
 
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    const members = await prisma.roomMember.findMany({
-      where: { roomId },
-      select: { userId: true },
+    // Membership check and the member list in one query.
+    const room = await prisma.room.findFirst({
+      where: {
+        code,
+        members: { some: { userId: session.user.id } },
+      },
+      select: {
+        id: true,
+        members: { select: { userId: true } },
+      },
     });
 
-    const userIds = members.map((m) => m.userId);
+    if (!room) {
+      throw new NotFoundError("Room");
+    }
+
+    const userIds = room.members.map((member) => member.userId);
 
     if (userIds.length === 0) {
       return NextResponse.json(
@@ -66,6 +70,9 @@ export async function GET(
         { headers }
       );
     }
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
 
     const [completedTodayByUser, activeSessions] = await Promise.all([
       prisma.studySession.groupBy({
@@ -78,10 +85,13 @@ export async function GET(
       }),
       prisma.activeSession.findMany({
         where: { userId: { in: userIds } },
-        include: {
-          user: {
-            select: { id: true, name: true, image: true, avatarId: true },
-          },
+        select: {
+          id: true,
+          userId: true,
+          startedAt: true,
+          tag: true,
+          isPaused: true,
+          pausedAt: true,
         },
       }),
     ]);

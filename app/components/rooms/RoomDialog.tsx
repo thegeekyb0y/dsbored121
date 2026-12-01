@@ -12,6 +12,7 @@ import {
 import { Check, LoaderCircle, X } from "kubai-icons-react/line";
 
 import { ShareRoom } from "@/app/components/rooms/ShareRoom";
+import { invalidateCache } from "@/lib/client-cache";
 import { readClipboard } from "@/lib/clipboard";
 import { cn } from "@/lib/utils";
 
@@ -364,6 +365,7 @@ export function RoomDialog({
         );
         return;
       }
+      invalidateCache("rooms");
       setCreated({ code: data.roomCode as string, name: trimmed });
     } catch {
       setCreateError("Could not create the room.");
@@ -391,6 +393,7 @@ export function RoomDialog({
         setShake((value) => value + 1);
         return;
       }
+      invalidateCache("rooms");
       const target = (data.roomCode as string) ?? code;
       reset();
       onOpenChange(false);

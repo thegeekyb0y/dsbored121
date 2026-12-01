@@ -1,4 +1,4 @@
-import { authOptions } from "@/app/lib/auth";
+import { getRequestSession } from "@/app/lib/request-session";
 import { cache, cacheKeys } from "@/app/lib/cache";
 import {
   handleApiError,
@@ -9,6 +9,8 @@ import {
 } from "@/app/lib/errors";
 import { logger } from "@/app/lib/logger";
 import prisma from "@/app/lib/prisma";
+import { triggerRoomEvents } from "@/app/lib/pusher-fanout";
+import { roomChannel } from "@/app/lib/pusher-channels";
 import {
   createRateLimitResponse,
   createUnavailableResponse,
@@ -17,7 +19,6 @@ import {
   withRateLimit,
 } from "@/app/lib/rate-limit";
 import { ROOM_CODE_PATTERN, normalizeRoomCode } from "@/app/lib/room-code";
-import { getServerSession } from "next-auth";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function POST(request: NextRequest) {
@@ -37,8 +38,8 @@ export async function POST(request: NextRequest) {
       return createRateLimitResponse(ipOutcome.headers);
     }
 
-    const session = await getServerSession(authOptions);
-    if (!session?.user.email) {
+    const session = await getRequestSession(request);
+    if (!session?.user?.id) {
       throw new UnauthorizedError();
     }
 
@@ -72,19 +73,11 @@ export async function POST(request: NextRequest) {
       throw new NotFoundError("Room");
     }
 
-    const user = await prisma.user.findUnique({
-      where: { email: session.user.email },
-    });
-
-    if (!user) {
-      throw new NotFoundError("User");
-    }
-
     const existingMember = await prisma.roomMember.findUnique({
       where: {
         roomId_userId: {
           roomId: room.id,
-          userId: user.id,
+          userId: session.user.id,
         },
       },
     });
@@ -99,16 +92,32 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    await prisma.roomMember.create({
+    const member = await prisma.roomMember.create({
       data: {
         roomId: room.id,
-        userId: user.id,
+        userId: session.user.id,
+      },
+      select: {
+        id: true,
+        joinedAt: true,
+        user: {
+          select: { id: true, name: true, image: true, avatarId: true },
+        },
       },
     });
 
     await Promise.all([
-      cache.del(cacheKeys.userRooms(user.id)),
+      cache.del(cacheKeys.userRooms(session.user.id)),
       cache.del(cacheKeys.roomData(roomCode)),
+      cache.del(cacheKeys.roomActive(roomCode)),
+      cache.del(cacheKeys.roomLookup(roomCode, session.user.id)),
+      triggerRoomEvents([
+        {
+          channel: roomChannel(roomCode),
+          name: "member-joined",
+          data: { member },
+        },
+      ]),
     ]);
 
     const elapsed = Date.now() - startTime;

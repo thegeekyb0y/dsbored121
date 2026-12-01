@@ -1,4 +1,4 @@
-import { authOptions } from "@/app/lib/auth";
+import { getRequestSession } from "@/app/lib/request-session";
 import {
   handleApiError,
   UnauthorizedError,
@@ -14,7 +14,6 @@ import {
 } from "@/app/lib/rate-limit";
 import { requireRoomMember } from "@/app/lib/room-access";
 import { ROOM_CODE_PATTERN } from "@/app/lib/room-code";
-import { getServerSession } from "next-auth";
 import { NextRequest, NextResponse } from "next/server";
 
 /**
@@ -39,7 +38,7 @@ export async function POST(request: NextRequest) {
       return createRateLimitResponse(headers);
     }
 
-    const session = await getServerSession(authOptions);
+    const session = await getRequestSession(request);
     if (!session?.user?.email) {
       throw new UnauthorizedError();
     }
@@ -61,7 +60,7 @@ export async function POST(request: NextRequest) {
       throw new ValidationError("Invalid room code");
     }
 
-    await requireRoomMember(session.user.email, roomCode);
+    await requireRoomMember(session.user.id, roomCode);
 
     const auth = pusherServer.authorizeChannel(socketId, channelName);
 

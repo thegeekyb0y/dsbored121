@@ -1,4 +1,4 @@
-import { authOptions } from "@/app/lib/auth";
+import { getRequestSession } from "@/app/lib/request-session";
 import { cache, cacheKeys } from "@/app/lib/cache";
 import {
   handleApiError,
@@ -7,13 +7,11 @@ import {
 } from "@/app/lib/errors";
 import { logger } from "@/app/lib/logger";
 import prisma from "@/app/lib/prisma";
-import { requireRoomMember } from "@/app/lib/room-access";
 import {
   createRateLimitResponse,
   rateLimiters,
   withRateLimit,
 } from "@/app/lib/rate-limit";
-import { getServerSession } from "next-auth";
 import { NextRequest, NextResponse } from "next/server";
 export async function GET(
   request: NextRequest,
@@ -35,17 +33,23 @@ export async function GET(
       return createRateLimitResponse(headers);
     }
 
-    const session = await getServerSession(authOptions);
-    if (!session?.user.email) {
+    const session = await getRequestSession(request);
+    if (!session?.user?.id) {
       throw new UnauthorizedError();
     }
-
-    const { roomId } = await requireRoomMember(session.user.email, code);
 
     const cacheKey = cacheKeys.roomData(code);
     const cached = await cache.get(cacheKey);
 
     if (cached) {
+      const membership = await prisma.roomMember.findFirst({
+        where: { userId: session.user.id, room: { code } },
+        select: { id: true },
+      });
+      if (!membership) {
+        throw new NotFoundError("Room");
+      }
+
       const elapsed = Date.now() - startTime;
       logger.apiResponse("GET", `/api/rooms/${code}`, 200, elapsed);
       return NextResponse.json(cached, {
@@ -53,8 +57,12 @@ export async function GET(
       });
     }
 
-    const room = await prisma.room.findUnique({
-      where: { id: roomId },
+    // One query: membership proof plus the room and its members.
+    const room = await prisma.room.findFirst({
+      where: {
+        code,
+        members: { some: { userId: session.user.id } },
+      },
       include: {
         members: {
           include: {
