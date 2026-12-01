@@ -830,3 +830,150 @@
   transform: translateY(-2px);
   box-shadow: var(--shadow-lift);
 }
+/* ---------------------------------------------------------------------------
+   Room create/join dialog.
+--------------------------------------------------------------------------- */
+@keyframes room-overlay-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes room-overlay-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+.room-dialog-overlay[data-state="open"] {
+  animation: room-overlay-in 180ms ease-out;
+}
+
+.room-dialog-overlay[data-state="closed"] {
+  animation: room-overlay-out 150ms ease-in forwards;
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .room-dialog-overlay {
+    background-color: rgb(4 18 40 / 0.78);
+  }
+}
+
+@keyframes room-dialog-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes room-dialog-out {
+  from {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.98);
+  }
+}
+
+@keyframes room-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes room-sheet-out {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+}
+
+@media (min-width: 768px) {
+  .room-dialog-content[data-state="open"] {
+    animation: room-dialog-in 220ms var(--ease-out);
+  }
+
+  .room-dialog-content[data-state="closed"] {
+    animation: room-dialog-out 150ms ease-in forwards;
+  }
+}
+
+@media (max-width: 767px) {
+  .room-dialog-content[data-state="open"] {
+    animation: room-sheet-in 240ms var(--ease-out);
+  }
+
+  .room-dialog-content[data-state="closed"] {
+    animation: room-sheet-out 160ms ease-in forwards;
+  }
+}
+
+@keyframes room-step-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes room-ripple {
+  from {
+    opacity: 0.55;
+    transform: scale(0.8);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+
+@keyframes room-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes room-shake {
+  10%,
+  90% {
+    transform: translateX(-1px);
+  }
+  20%,
+  80% {
+    transform: translateX(2px);
+  }
+  30%,
+  50%,
+  70% {
+    transform: translateX(-4px);
+  }
+  40%,
+  60% {
+    transform: translateX(4px);
+  }
+}
+
+.room-shake {
+  animation: room-shake 420ms ease-in-out;
+}
