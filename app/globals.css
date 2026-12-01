@@ -164,6 +164,8 @@
   /* Light surfaces */
   --card: #ffffff;
   --session-tint: 16%;
+  --skeleton: #e7eef7;
+  --skeleton-strong: #dae5f2;
   --priority-high: #ffe3e3;
   --priority-medium: #fff3bf;
   --priority-low: #d3f9d8;
@@ -396,6 +398,8 @@
   /* ---- Dashboard palette, dark ---- */
   --card: #0b2036;
   --session-tint: 32%;
+  --skeleton: #12263c;
+  --skeleton-strong: #18314c;
   --priority-high: #3a1e21;
   --priority-medium: #3a3220;
   --priority-low: #16321f;
@@ -976,4 +980,48 @@
 
 .room-shake {
   animation: room-shake 420ms ease-in-out;
+}
+
+/* ---------------------------------------------------------------------------
+   Mobile hygiene.
+--------------------------------------------------------------------------- */
+
+/* iOS Safari zooms the page when a focused field is under 16px. The class
+   handles the per-field case; this is the safety net for anything missed. */
+@media (max-width: 767px) {
+  input[data-slot="input"],
+  textarea[data-slot="textarea"] {
+    font-size: 16px;
+  }
+}
+
+/* Hover styling should not stick after a tap. */
+@media (hover: none) {
+  .card-lift:hover {
+    transform: none;
+    box-shadow: var(--shadow-card);
+  }
+
+  .flame-hover:hover .flame {
+    animation: none;
+  }
+}
+
+/* Overlays should not let the page behind them rubber-band on iOS. */
+.room-dialog-overlay,
+[data-slot="dialog-overlay"] {
+  touch-action: none;
+  overscroll-behavior: contain;
+}
+
+.room-dialog-content,
+[data-slot="dialog-content"] {
+  overscroll-behavior: contain;
+}
+
+/* Blur is the most expensive thing a mobile GPU does here. */
+@media (prefers-reduced-transparency: reduce) {
+  [class*="backdrop-blur"] {
+    backdrop-filter: none !important;
+  }
 }

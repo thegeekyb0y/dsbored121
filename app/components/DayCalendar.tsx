@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight } from "kubai-icons-react/line";
 
+import { Skeleton } from "@/components/ui/skeleton";
 import { subjectColor } from "@/lib/subject-colors";
 import { cn } from "@/lib/utils";
 
@@ -419,13 +420,15 @@ export function DayCalendar() {
       </header>
 
       {loading ? (
-        <div className="mt-6 flex flex-1 flex-col gap-4" aria-hidden="true">
-          {[0, 1, 2, 3, 4, 5].map((row) => (
+        <div className="relative mt-6 flex flex-1 flex-col gap-5" aria-hidden="true">
+          {[0, 1, 2, 3, 4, 5, 6].map((row) => (
             <div key={row} className="flex items-start gap-3">
-              <span className="h-2 w-8 rounded-pill bg-[color:var(--tint)]" />
+              <Skeleton className="h-2.5 w-8 rounded-pill" />
               <span className="h-px flex-1 bg-[color:var(--hairline)]" />
             </div>
           ))}
+          <Skeleton className="absolute left-14 top-[16%] h-16 w-[55%] rounded-[10px] bg-[color:var(--skeleton-strong)]" />
+          <Skeleton className="absolute left-14 top-[55%] h-10 w-[38%] rounded-[10px] bg-[color:var(--skeleton-strong)]" />
         </div>
       ) : view === "week" ? (
         <div className="mt-4 flex flex-col">

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { connection } from "next/server";
 import { cookies } from "next/headers";
 import { Lexend_Deca, Manrope } from "next/font/google";
@@ -19,10 +19,26 @@ const manrope = Manrope({
   variable: "--font-manrope",
 });
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 5,
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#0b4a7a" },
+    { media: "(prefers-color-scheme: dark)", color: "#04101c" },
+  ],
+};
+
 export const metadata: Metadata = {
   title: "Kraked - Study Together, Stay Focused",
   description:
     "Join thousands of students tracking their progress, competing in study rooms, and mastering their time with Kraked.",
+  appleWebApp: {
+    capable: true,
+    title: "Kraked",
+    statusBarStyle: "default",
+  },
   metadataBase: new URL(
     process.env.NEXT_PUBLIC_APP_URL || "https://kraked.vercel.app"
   ),

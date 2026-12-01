@@ -123,7 +123,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       title="Customise"
       className={cn(
         "inline-flex items-center justify-center gap-2 rounded-pill text-12 font-medium transition-colors duration-[var(--duration-ui)] focus-visible:outline-none focus-visible:shadow-focus",
-        compact ? "size-9" : "h-9 px-3",
+        compact ? "size-11 md:size-9" : "h-9 px-3",
         canvas
           ? `${CANVAS_PILL} ${CANVAS_MUTED} ${CANVAS_HOVER}`
           : "bg-surface-2 text-text-2 hover:text-text"
@@ -188,7 +188,6 @@ export function AppShell({ children }: { children: ReactNode }) {
               width={32}
               height={32}
               className={cn("size-8", canvas && "brightness-0 invert")}
-              unoptimized
             />
             <span
               className={cn(
@@ -259,6 +258,10 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {/* Mobile top bar */}
       <header
+        style={{
+          paddingTop: "env(safe-area-inset-top)",
+          height: "calc(3.5rem + env(safe-area-inset-top))",
+        }}
         className={cn(
           "sticky top-0 z-40 flex h-14 items-center justify-between gap-3 px-4 md:hidden",
           canvas
@@ -276,7 +279,6 @@ export function AppShell({ children }: { children: ReactNode }) {
             width={26}
             height={26}
             className={cn("size-6", canvas && "brightness-0 invert")}
-            unoptimized
           />
           <span
             className={cn(
