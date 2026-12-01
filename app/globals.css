@@ -140,6 +140,12 @@
   --text-150: 9.375rem;
   --text-150--line-height: 0.9;
 
+  /* Layout widths for the marketing sections. The sections use max-w-content
+     and max-w-wide; if these tokens are removed those utilities disappear and
+     the page silently stretches edge-to-edge. */
+  --container-content: 75.5rem;
+  --container-wide: 67.5rem;
+
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
