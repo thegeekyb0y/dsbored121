@@ -1,6 +1,5 @@
-import { authOptions } from "@/app/lib/auth";
+import { getRequestSession } from "@/app/lib/request-session";
 import prisma from "@/app/lib/prisma";
-import { getServerSession } from "next-auth";
 import { NextRequest, NextResponse } from "next/server";
 
 import { cache, cacheKeys } from "@/app/lib/cache";
@@ -13,7 +12,6 @@ import {
 } from "@/app/lib/rate-limit";
 import {
   handleApiError,
-  NotFoundError,
   UnauthorizedError,
   validateStrict,
 } from "@/app/lib/errors";
@@ -42,17 +40,9 @@ export async function POST(request: NextRequest) {
       return createRateLimitResponse(headers);
     }
 
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.email) {
+    const session = await getRequestSession(request);
+    if (!session?.user?.id) {
       throw new UnauthorizedError();
-    }
-
-    const user = await prisma.user.findUnique({
-      where: { email: session.user.email },
-    });
-
-    if (!user) {
-      throw new NotFoundError("User");
     }
 
     const data = await request.json();
@@ -73,21 +63,21 @@ export async function POST(request: NextRequest) {
         data: {
           code: roomCode,
           name: validatedData.roomName,
-          hostId: user.id,
+          hostId: session.user.id,
         },
       });
 
       await tx.roomMember.create({
         data: {
           roomId: newRoom.id,
-          userId: user.id,
+          userId: session.user.id,
         },
       });
 
       return newRoom;
     });
 
-    await cache.del(cacheKeys.userRooms(user.id));
+    await cache.del(cacheKeys.userRooms(session.user.id));
 
     const elapsed = Date.now() - startTime;
     logger.apiResponse("POST", "/api/rooms/create", 200, elapsed);

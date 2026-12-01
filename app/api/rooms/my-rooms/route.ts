@@ -1,8 +1,7 @@
-import { authOptions } from "@/app/lib/auth";
+import { getRequestSession } from "@/app/lib/request-session";
 import { cache, cacheKeys } from "@/app/lib/cache";
 import {
   handleApiError,
-  NotFoundError,
   UnauthorizedError,
 } from "@/app/lib/errors";
 import { logger } from "@/app/lib/logger";
@@ -12,7 +11,6 @@ import {
   rateLimiters,
   withRateLimit,
 } from "@/app/lib/rate-limit";
-import { getServerSession } from "next-auth";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(request: NextRequest) {
@@ -27,21 +25,12 @@ export async function GET(request: NextRequest) {
       return createRateLimitResponse(headers);
     }
 
-    const session = await getServerSession(authOptions);
-    if (!session?.user.email) {
+    const session = await getRequestSession(request);
+    if (!session?.user?.id) {
       throw new UnauthorizedError();
     }
 
-    const user = await prisma.user.findUnique({
-      where: { email: session.user.email },
-      select: { id: true, name: true, image: true },
-    });
-
-    if (!user) {
-      throw new NotFoundError("User");
-    }
-
-    const key = cacheKeys.userRooms(user.id);
+    const key = cacheKeys.userRooms(session.user.id);
     const cached = await cache.get(key);
 
     if (cached) {
@@ -54,7 +43,7 @@ export async function GET(request: NextRequest) {
     }
 
     const roomsJoined = await prisma.roomMember.findMany({
-      where: { userId: user.id },
+      where: { userId: session.user.id },
       include: {
         room: {
           include: {
@@ -70,7 +59,7 @@ export async function GET(request: NextRequest) {
       code: member.room.code,
       name: member.room.name,
       memberCount: member.room._count.members,
-      isHost: member.room.hostId === user.id,
+      isHost: member.room.hostId === session.user.id,
       joinedAt: member.joinedAt,
     }));
 

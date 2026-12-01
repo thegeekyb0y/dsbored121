@@ -1,4 +1,4 @@
-import { authOptions } from "@/app/lib/auth";
+import { getRequestSession } from "@/app/lib/request-session";
 import { cache, cacheKeys } from "@/app/lib/cache";
 import { handleApiError, UnauthorizedError, ValidationError, validateStrict } from "@/app/lib/errors";
 import { logger } from "@/app/lib/logger";
@@ -8,7 +8,6 @@ import {
   rateLimiters,
   withRateLimit,
 } from "@/app/lib/rate-limit";
-import { getServerSession } from "next-auth";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function PATCH(
@@ -29,8 +28,8 @@ export async function PATCH(
       return createRateLimitResponse(headers);
     }
 
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.email) {
+    const session = await getRequestSession(request);
+    if (!session?.user?.id) {
       throw new UnauthorizedError();
     }
 
@@ -54,7 +53,7 @@ export async function PATCH(
     const updated = await prisma.todo.updateMany({
       where: {
         id: params.id,
-        user: { email: session.user.email },
+        userId: session.user.id,
       },
       data: {
         ...(validated.title !== undefined && { title: validated.title }),
@@ -70,7 +69,7 @@ export async function PATCH(
       },
     });
 
-    await cache.del(cacheKeys.todos(session.user.email));
+    await cache.del(cacheKeys.todos(session.user.id));
 
     const elapsed = Date.now() - startTime;
     logger.apiResponse("PATCH", `/api/todos/${params.id}`, 200, elapsed);
@@ -99,19 +98,19 @@ export async function DELETE(
       return createRateLimitResponse(headers);
     }
 
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.email) {
+    const session = await getRequestSession(request);
+    if (!session?.user?.id) {
       throw new UnauthorizedError();
     }
 
     const deleted = await prisma.todo.deleteMany({
       where: {
         id: params.id,
-        user: { email: session.user.email },
+        userId: session.user.id,
       },
     });
 
-    await cache.del(cacheKeys.todos(session.user.email));
+    await cache.del(cacheKeys.todos(session.user.id));
 
     const elapsed = Date.now() - startTime;
     logger.apiResponse("DELETE", `/api/todos/${params.id}`, 200, elapsed);

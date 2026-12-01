@@ -38,7 +38,9 @@ export const cacheKeys = {
   userStats: (userId: string) => `stats:${userId}`,
   roomData: (roomCode: string) => `room:v2:${roomCode}`,
   roomActive: (roomCode: string) => `room-active:v2:${roomCode}`,
+  roomLookup: (roomCode: string, userId: string) =>
+    `room-lookup:v1:${roomCode}:${userId}`,
   userRooms: (userId: string) => `rooms:user:${userId}`,
   todos: (userId: string) => `todos:${userId}`,
-  activeSession: (email: string) => `active-session:${email}`,
+  activeSession: (userId: string) => `active-session:${userId}`,
 };

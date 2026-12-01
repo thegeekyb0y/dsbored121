@@ -1,8 +1,7 @@
-import { authOptions } from "@/app/lib/auth";
+import { getRequestSession } from "@/app/lib/request-session";
 import { cache, cacheKeys } from "@/app/lib/cache";
 import {
   handleApiError,
-  NotFoundError,
   UnauthorizedError,
 } from "@/app/lib/errors";
 import { logger } from "@/app/lib/logger";
@@ -12,7 +11,6 @@ import {
   rateLimiters,
   withRateLimit,
 } from "@/app/lib/rate-limit";
-import { getServerSession } from "next-auth";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(request: NextRequest) {
@@ -21,7 +19,7 @@ export async function GET(request: NextRequest) {
   try {
     const { success, headers, identifier } = await withRateLimit(
       request,
-      rateLimiters.realtime
+      rateLimiters.sessionActive
     );
     logger.apiRequest("GET", "/api/sessions/active", identifier);
 
@@ -29,12 +27,12 @@ export async function GET(request: NextRequest) {
       return createRateLimitResponse(headers);
     }
 
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.email) {
+    const session = await getRequestSession(request);
+    if (!session?.user?.id) {
       throw new UnauthorizedError();
     }
 
-    const cacheKey = cacheKeys.activeSession(session.user.email);
+    const cacheKey = cacheKeys.activeSession(session.user.id);
     const cachedSession = await cache.get(cacheKey);
 
     if (cachedSession) {
@@ -46,28 +44,16 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const user = await prisma.user.findUnique({
-      where: { email: session.user.email },
+    const activeSession = await prisma.activeSession.findUnique({
+      where: { userId: session.user.id },
       select: {
         id: true,
-        activeSessions: {
-          select: {
-            id: true,
-            startedAt: true,
-            tag: true,
-            isPaused: true,
-            pausedAt: true,
-          },
-          take: 1,
-        },
+        startedAt: true,
+        tag: true,
+        isPaused: true,
+        pausedAt: true,
       },
     });
-
-    if (!user) {
-      throw new NotFoundError("User");
-    }
-
-    const activeSession = user.activeSessions[0] || null;
 
     if (activeSession) {
       await cache.set(cacheKey, activeSession, 30);

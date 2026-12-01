@@ -1,7 +1,6 @@
-import { getServerSession } from "next-auth";
+import { getRequestSession } from "@/app/lib/request-session";
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/app/lib/prisma";
-import { authOptions } from "@/app/lib/auth";
 import {
   handleApiError,
   NotFoundError,
@@ -29,13 +28,13 @@ export async function GET(request: NextRequest) {
       return createRateLimitResponse(headers);
     }
 
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.email) {
+    const session = await getRequestSession(request);
+    if (!session?.user?.id) {
       throw new UnauthorizedError();
     }
 
     const user = await prisma.user.findUnique({
-      where: { email: session.user.email },
+      where: { id: session.user.id },
     });
 
     if (!user) {

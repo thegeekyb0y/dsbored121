@@ -1,9 +1,8 @@
 import { Ratelimit } from "@upstash/ratelimit";
-import { getServerSession } from "next-auth";
 import { NextRequest, NextResponse } from "next/server";
 import { redis } from "@/lib/redis";
-import { authOptions } from "./auth";
 import { logger } from "./logger";
+import { getRequestSession } from "./request-session";
 
 export const rateLimiters = {
   auth: new Ratelimit({
@@ -36,11 +35,22 @@ export const rateLimiters = {
     prefix: "@upstash/ratelimit/read",
   }),
 
-  realtime: new Ratelimit({
+  // The timer restore path. Separate from room activity so opening rooms and
+  // refreshing the dashboard cannot exhaust each other's budget.
+  sessionActive: new Ratelimit({
     redis,
-    limiter: Ratelimit.slidingWindow(5, "1 m"),
+    limiter: Ratelimit.slidingWindow(12, "1 m"),
     analytics: true,
-    prefix: "@upstash/ratelimit/realtime",
+    prefix: "@upstash/ratelimit/session-active",
+  }),
+
+  // Room activity, including reconnect/visibility reconciliation. The route
+  // caches for 10s, so this mostly protects the DB, not the user.
+  roomActive: new Ratelimit({
+    redis,
+    limiter: Ratelimit.slidingWindow(30, "1 m"),
+    analytics: true,
+    prefix: "@upstash/ratelimit/room-active",
   }),
 
   rooms: new Ratelimit({
@@ -92,7 +102,7 @@ export async function getClientIdentifier(
   request: NextRequest
 ): Promise<string> {
   try {
-    const session = await getServerSession(authOptions);
+    const session = await getRequestSession(request);
     if (session?.user?.id) {
       return `user:${session.user.id}`;
     }

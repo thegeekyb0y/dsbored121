@@ -1,4 +1,4 @@
-import { authOptions } from "@/app/lib/auth";
+import { getRequestSession } from "@/app/lib/request-session";
 import { cache, cacheKeys } from "@/app/lib/cache";
 import {
   handleApiError,
@@ -7,14 +7,13 @@ import {
 } from "@/app/lib/errors";
 import { logger } from "@/app/lib/logger";
 import prisma from "@/app/lib/prisma";
-import { pusherServer } from "@/app/lib/pusher";
+import { triggerRoomEvents } from "@/app/lib/pusher-fanout";
 import { roomChannel } from "@/app/lib/pusher-channels";
 import {
   createRateLimitResponse,
   rateLimiters,
   withRateLimit,
 } from "@/app/lib/rate-limit";
-import { getServerSession } from "next-auth";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function POST(request: NextRequest) {
@@ -30,13 +29,13 @@ export async function POST(request: NextRequest) {
       return createRateLimitResponse(headers);
     }
 
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.email) {
+    const session = await getRequestSession(request);
+    if (!session?.user?.id) {
       throw new UnauthorizedError();
     }
     const now = new Date();
     const user = await prisma.user.findUnique({
-      where: { email: session.user.email },
+      where: { id: session.user.id },
       select: { id: true, name: true },
     });
 
@@ -68,22 +67,31 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    await cache.del(cacheKeys.activeSession(session.user.email));
+    await cache.del(cacheKeys.activeSession(session.user.id));
 
     const memberships = await prisma.roomMember.findMany({
       where: {
         userId: user.id,
       },
-      include: { room: true },
+      select: { room: { select: { code: true } } },
     });
 
-    for (const member of memberships) {
-      await pusherServer.trigger(roomChannel(member.room.code), "session-paused", {
-        userId: user.id,
-        userName: user.name,
-        pausedAt: updatedSession.pausedAt,
-      });
-    }
+    await Promise.all([
+      triggerRoomEvents(
+        memberships.map((member) => ({
+          channel: roomChannel(member.room.code),
+          name: "session-paused",
+          data: {
+            userId: user.id,
+            userName: user.name,
+            pausedAt: updatedSession.pausedAt,
+          },
+        }))
+      ),
+      ...memberships.map((member) =>
+        cache.del(cacheKeys.roomActive(member.room.code))
+      ),
+    ]);
 
     const elapsed = Date.now() - startTime;
     logger.apiResponse("POST", "/api/sessions/pause", 200, elapsed);
