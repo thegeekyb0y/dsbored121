@@ -177,9 +177,12 @@
   /* Light surfaces */
   --card: #ffffff;
   --session-tint: 16%;
+  --priority-high: #ffe3e3;
+  --priority-medium: #fff3bf;
+  --priority-low: #d3f9d8;
   --ink: #08233d;
   --ink-2: #5a7491;
-  --ink-3: #97abc0;
+  --ink-3: #6f869d;
   --track: #e3eefb;
   --tint: #f5f9fe;
   --hairline: #eef3f9;
@@ -421,9 +424,12 @@
   /* ---- Dashboard palette, dark ---- */
   --card: #0b2036;
   --session-tint: 32%;
+  --priority-high: #3a1e21;
+  --priority-medium: #3a3220;
+  --priority-low: #16321f;
   --ink: #eaf4ff;
   --ink-2: #9fb8d1;
-  --ink-3: #6d87a3;
+  --ink-3: #8ba4bd;
   --track: #16324f;
   --tint: #0f2842;
   --hairline: #14293f;

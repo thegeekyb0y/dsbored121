@@ -1,7 +1,5 @@
 "use client";
 
-import { Flame, Hourglass } from "kubai-icons-react/line";
-
 import { cn } from "@/lib/utils";
 
 interface ModeSelectorProps {
@@ -11,8 +9,8 @@ interface ModeSelectorProps {
 }
 
 const OPTIONS = [
-  { value: "focus", label: "Focus", Icon: Flame },
-  { value: "pomodoro", label: "Pomodoro", Icon: Hourglass },
+  { value: "focus", label: "Focus" },
+  { value: "pomodoro", label: "Pomodoro" },
 ] as const;
 
 export default function ModeSelector({
@@ -26,7 +24,7 @@ export default function ModeSelector({
       aria-label="Timer mode"
       className="inline-flex items-center gap-1 rounded-pill bg-[color:var(--tint)] p-1 dark:bg-white/10"
     >
-      {OPTIONS.map(({ value, label, Icon }) => {
+      {OPTIONS.map(({ value, label }) => {
         const active = mode === value;
         return (
           <button
@@ -36,14 +34,13 @@ export default function ModeSelector({
             disabled={disabled}
             onClick={() => onModeChange(value)}
             className={cn(
-              "inline-flex h-9 items-center gap-2 rounded-pill px-4 text-14 font-medium transition-colors duration-[var(--duration-ui)] focus-visible:outline-none focus-visible:shadow-focus disabled:cursor-not-allowed",
+              "inline-flex h-9 items-center rounded-pill px-5 text-14 font-medium transition-colors duration-[var(--duration-ui)] focus-visible:outline-none focus-visible:shadow-focus disabled:cursor-not-allowed",
               active
-                ? "bg-white text-[color:var(--accent)] shadow-[0_1px_2px_rgba(6,40,100,0.12)] dark:bg-white/20 dark:text-white dark:shadow-none"
-                : "text-ink-3 hover:text-ink dark:text-white/70 dark:hover:text-white",
-              disabled && !active && "opacity-50 hover:text-ink-3 dark:hover:text-white/70"
+                ? "bg-[color:var(--accent)] text-white"
+                : "text-ink-2 hover:text-ink dark:text-white/80 dark:hover:text-white",
+              disabled && !active && "opacity-50 hover:text-ink-2 dark:hover:text-white/80"
             )}
           >
-            <Icon className="size-4" aria-hidden="true" />
             {label}
           </button>
         );
