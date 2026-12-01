@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
   const startTime = Date.now();
 
   try {
-    const { success, headers, identifier } = await withRateLimit(
+    const { success, headers } = await withRateLimit(
       request,
       rateLimiters.read
     );

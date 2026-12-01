@@ -1,105 +1,152 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
-import { Plus, X } from "lucide-react";
+import { Command } from "cmdk";
+import { subjectColor as colorFor } from "@/lib/subject-colors";
+import { Check, ChevronDown, Plus, Search, X } from "kubai-icons-react/line";
+import { toast } from "sonner";
 
-const DEFAULT_SUBJECTS = [
-  "Computer Science",
-  "Mathematics",
-  "Engineering",
-  "Frontend",
-  "Backend",
-  "DSA",
-  "No Subjects",
-];
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
+
+function SubjectChip({
+  subject,
+  selected,
+  onSelect,
+  onRemove,
+}: {
+  subject: string;
+  selected: boolean;
+  onSelect: () => void;
+  onRemove: () => void;
+}) {
+  return (
+    <span
+      className={cn(
+        "group inline-flex items-center gap-1 rounded-pill border pl-2.5 pr-1 py-1 text-mono transition-colors",
+        selected
+          ? "border-accent-brand/40 bg-accent-brand/10 text-text"
+          : "border-line bg-surface-2 text-text-2 hover:text-text"
+      )}
+    >
+      <button
+        type="button"
+        onClick={onSelect}
+        className="inline-flex items-center gap-1.5 focus-visible:outline-none"
+        aria-pressed={selected}
+      >
+        <span
+          className="size-2 rounded-full"
+          style={{ backgroundColor: colorFor(subject) }}
+          aria-hidden="true"
+        />
+        {subject}
+      </button>
+      <button
+        type="button"
+        onClick={onRemove}
+        aria-label={`Remove ${subject}`}
+        className="inline-flex size-5 items-center justify-center rounded-full text-text-3 opacity-0 transition-[opacity,color,background-color] hover:bg-surface-3 hover:text-text focus-visible:opacity-100 focus-visible:outline-none group-hover:opacity-100"
+      >
+        <X className="size-3" aria-hidden="true" />
+      </button>
+    </span>
+  );
+}
 
 interface SubjectSelectProps {
   value: string;
   onChange: (value: string) => void;
+  /** Pill-only variant for the timer header. */
+  compact?: boolean;
+  disabled?: boolean;
 }
 
-export default function SubjectSelect({ value, onChange }: SubjectSelectProps) {
+export default function SubjectSelect({
+  value,
+  onChange,
+  compact = false,
+  disabled = false,
+}: SubjectSelectProps) {
   const { data: session } = useSession();
-  const isGuest = !session?.user;
+  const [subjects, setSubjects] = useState<string[]>([]);
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [saving, setSaving] = useState(false);
 
-  const [customSubjects, setCustomSubjects] = useState<string[]>([]);
-  const [showAddNew, setShowAddNew] = useState(false);
-  const [newSubject, setNewSubject] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-
-  // Fetch user's custom subjects on mount
   useEffect(() => {
-    if (!isGuest) {
-      fetchCustomSubjects();
-    }
-  }, [isGuest]);
+    if (!session?.user) return;
+    let cancelled = false;
 
-  const fetchCustomSubjects = async () => {
-    try {
-      const response = await fetch("/api/user/subjects");
-      if (response.ok) {
+    async function load() {
+      try {
+        const response = await fetch("/api/user/subjects");
+        if (!response.ok) return;
         const data = await response.json();
-        setCustomSubjects(data.customSubjects || []);
+        if (!cancelled) setSubjects(data.customSubjects ?? []);
+      } catch {
+        // A failed fetch just leaves the picker empty; adding still works.
       }
-    } catch (err) {
-      console.error("Failed to fetch custom subjects:", err);
     }
+
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, [session]);
+
+  const trimmed = query.trim();
+  const filtered = useMemo(() => {
+    if (!trimmed) return subjects;
+    return subjects.filter((subject) =>
+      subject.toLowerCase().includes(trimmed.toLowerCase())
+    );
+  }, [subjects, trimmed]);
+
+  const exists = subjects.some(
+    (subject) => subject.toLowerCase() === trimmed.toLowerCase()
+  );
+  const canCreate = trimmed.length > 0 && !exists;
+
+  const choose = (subject: string) => {
+    onChange(subject);
+    setOpen(false);
+    setQuery("");
   };
 
-  const handleAddSubject = async () => {
-    if (!newSubject.trim()) {
-      setError("Subject name cannot be empty");
+  const create = async () => {
+    if (!canCreate || saving) return;
+    if (trimmed.length > 50) {
+      toast.error("Subject names are limited to 50 characters.");
       return;
     }
 
-    if (newSubject.trim().length > 50) {
-      setError("Subject name too long (max 50 characters)");
-      return;
-    }
-
-    // Check if subject already exists in custom or default subjects
-    const trimmedSubject = newSubject.trim();
-    if (
-      DEFAULT_SUBJECTS.includes(trimmedSubject) ||
-      customSubjects.includes(trimmedSubject)
-    ) {
-      setError("This subject already exists");
-      return;
-    }
-
-    setLoading(true);
-    setError("");
-
+    setSaving(true);
     try {
       const response = await fetch("/api/user/subjects", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ subject: trimmedSubject }),
+        body: JSON.stringify({ subject: trimmed }),
       });
-
       const data = await response.json();
-
       if (!response.ok) {
-        setError(data.error || "Failed to add subject");
+        toast.error(data.error || "Could not add the subject.");
         return;
       }
-
-      setCustomSubjects(data.customSubjects);
-      onChange(trimmedSubject);
-      setNewSubject("");
-      setShowAddNew(false);
-    } catch (err) {
-      setError("Failed to add subject");
-      console.error(err);
+      setSubjects(data.customSubjects ?? []);
+      choose(trimmed);
+    } catch {
+      toast.error("Could not add the subject.");
     } finally {
-      setLoading(false);
+      setSaving(false);
     }
   };
 
-  const handleDeleteSubject = async (subject: string) => {
-    if (!confirm(`Delete "${subject}" from your subjects?`)) return;
+  const remove = async (subject: string) => {
+    const previous = subjects;
+    setSubjects((current) => current.filter((item) => item !== subject));
+    if (value === subject) onChange("");
 
     try {
       const response = await fetch("/api/user/subjects", {
@@ -107,156 +154,160 @@ export default function SubjectSelect({ value, onChange }: SubjectSelectProps) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ subject }),
       });
-
-      if (response.ok) {
-        const data = await response.json();
-        setCustomSubjects(data.customSubjects);
-        // Clear selection if deleted subject was selected
-        if (value === subject) {
-          onChange("");
-        }
-      }
-    } catch (err) {
-      console.error("Failed to delete subject:", err);
+      if (!response.ok) throw new Error("Failed to remove subject");
+      const data = await response.json();
+      setSubjects(data.customSubjects ?? []);
+    } catch {
+      setSubjects(previous);
+      if (value === subject) onChange(subject);
+      toast.error("Could not remove the subject.");
     }
   };
 
   return (
-    <div className="w-full">
-      <label className="block text-sm font-medium text-gray-300 mb-2">
-        What are you studying?
-      </label>
-
-      {/* Subject Dropdown */}
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="w-full px-4 py-3 bg-gray-700 text-white border border-gray-600 focus:ring-2 focus:ring-blue-500 focus:border-transparent rounded-md outline-none transition-all"
-      >
-        <option value="">Select subject...</option>
-
-        {/* Default Subjects */}
-        <optgroup label="Default Subjects">
-          {DEFAULT_SUBJECTS.map((subject) => (
-            <option key={subject} value={subject}>
-              {subject}
-            </option>
-          ))}
-        </optgroup>
-
-        {/* Custom Subjects (Only for logged-in users) */}
-        {!isGuest && customSubjects.length > 0 && (
-          <optgroup label="My Custom Subjects">
-            {customSubjects.map((subject) => (
-              <option key={subject} value={subject}>
-                ⭐ {subject}
-              </option>
-            ))}
-          </optgroup>
-        )}
-      </select>
-
-      {/* Add New Subject Section (Only for logged-in users) */}
-      {!isGuest && (
-        <>
-          {!showAddNew ? (
-            <button
-              onClick={() => setShowAddNew(true)}
-              className="mt-3 flex items-center gap-2 text-sm text-blue-400 hover:text-blue-300 transition-colors"
-            >
-              <Plus className="w-4 h-4" />
-              Add Custom Subject
-            </button>
-          ) : (
-            <div className="mt-3 p-4 bg-gray-800 border border-gray-600 rounded-lg animate-in slide-in-from-top-2 duration-200">
-              <div className="flex items-center gap-2 mb-2">
-                <input
-                  type="text"
-                  value={newSubject}
-                  onChange={(e) => {
-                    setNewSubject(e.target.value);
-                    setError(""); // Clear error on input
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      handleAddSubject();
-                    } else if (e.key === "Escape") {
-                      setShowAddNew(false);
-                      setNewSubject("");
-                      setError("");
-                    }
-                  }}
-                  placeholder="e.g., Quantum Physics"
-                  maxLength={50}
-                  className="flex-1 px-3 py-2 bg-gray-700 text-white border border-gray-600 rounded-md focus:ring-2 focus:ring-blue-500 outline-none text-sm"
-                  autoFocus
-                />
-                <button
-                  onClick={handleAddSubject}
-                  disabled={loading || !newSubject.trim()}
-                  className="bg-green-600 hover:bg-green-500 text-white px-4 py-2 rounded-md font-semibold disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm"
-                >
-                  {loading ? "Adding..." : "Add"}
-                </button>
-                <button
-                  onClick={() => {
-                    setShowAddNew(false);
-                    setNewSubject("");
-                    setError("");
-                  }}
-                  className="bg-gray-600 hover:bg-gray-500 text-white p-2 rounded-md transition-colors"
-                  title="Cancel"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-              {error && (
-                <p className="text-xs text-red-400 mt-1 flex items-center gap-1">
-                  <span>⚠️</span>
-                  {error}
-                </p>
-              )}
-              <p className="text-xs text-gray-500 mt-1">
-                💡 Custom subjects are saved to your account permanently
-              </p>
-            </div>
-          )}
-
-          {/* Custom Subjects Management */}
-          {customSubjects.length > 0 && (
-            <div className="mt-4">
-              <p className="text-xs text-gray-400 mb-2 font-semibold">
-                Your Custom Subjects ({customSubjects.length}):
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {customSubjects.map((subject) => (
-                  <div
-                    key={subject}
-                    className="group flex items-center gap-2 bg-blue-500/20 border border-blue-500/30 px-3 py-1.5 rounded-full text-sm text-blue-300 hover:bg-blue-500/30 transition-colors"
-                  >
-                    <span>⭐ {subject}</span>
-                    <button
-                      onClick={() => handleDeleteSubject(subject)}
-                      className="opacity-0 group-hover:opacity-100 hover:text-red-400 transition-all"
-                      title={`Delete "${subject}"`}
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-              <p className="text-xs text-gray-500 mt-2">
-                💡 Hover over a subject to delete it
-              </p>
-            </div>
-          )}
-        </>
+    <div className={cn("flex w-full flex-col gap-3", compact && "w-auto")}>
+      {compact ? null : (
+        <p className="text-label font-medium text-text">What are you studying?</p>
       )}
 
-      {/* Guest Notice */}
-      {isGuest && (
-        <p className="text-xs text-gray-500 mt-2">
-          🔒 Sign in to create custom subjects
+      <Popover
+        open={disabled ? false : open}
+        onOpenChange={(next) => {
+          if (!disabled) setOpen(next);
+        }}
+      >
+        <PopoverTrigger asChild>
+          <button
+            type="button"
+            aria-label={value ? `Subject: ${value}` : "Add a subject"}
+            disabled={disabled}
+            className={cn(
+              "transition-[border-color,box-shadow,color] duration-[var(--duration-ui)] focus-visible:outline-none focus-visible:shadow-focus",
+              compact
+                ? "inline-flex h-9 max-w-[220px] items-center gap-2 rounded-pill border border-[color:var(--hairline)] bg-card px-3 text-12 text-ink-2 dark:border-white/20 dark:bg-white/10 dark:text-white/80"
+                : "flex h-11 w-full items-center justify-between gap-2 rounded-card border border-line bg-surface px-3 text-left hover:border-line-strong",
+              disabled && "cursor-default"
+            )}
+          >
+            {value ? (
+              <span className="inline-flex min-w-0 items-center gap-2">
+                <span
+                  className="size-2.5 shrink-0 rounded-full"
+                  style={{ backgroundColor: colorFor(value) }}
+                  aria-hidden="true"
+                />
+                <span
+                  className={cn(
+                    "truncate",
+                    compact ? "text-12" : "text-label text-text"
+                  )}
+                >
+                  {value}
+                </span>
+              </span>
+            ) : (
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1.5",
+                  compact ? "text-12" : "text-label text-text-3"
+                )}
+              >
+                <Plus className="size-3.5" aria-hidden="true" />
+                Add subject
+              </span>
+            )}
+            {disabled ? null : (
+              <ChevronDown
+                className="size-4 shrink-0 opacity-60"
+                aria-hidden="true"
+              />
+            )}
+          </button>
+        </PopoverTrigger>
+
+        <PopoverContent
+          align="start"
+          className="w-[var(--radix-popover-trigger-width)] p-0"
+        >
+          <Command shouldFilter={false} className="rounded-panel">
+            <div className="flex items-center gap-2 border-b border-line px-3">
+              <Search className="size-4 shrink-0 text-text-3" aria-hidden="true" />
+              <Command.Input
+                value={query}
+                onValueChange={setQuery}
+                placeholder="Search or create a subject…"
+                maxLength={50}
+                className="h-11 w-full bg-transparent text-label text-text placeholder:text-text-3 focus:outline-none"
+              />
+            </div>
+            <Command.List className="max-h-64 overflow-y-auto p-1.5">
+              {filtered.length === 0 && !canCreate ? (
+                <p className="px-2.5 py-6 text-center text-mono text-text-3">
+                  No subjects yet. Type a name to add one.
+                </p>
+              ) : null}
+
+              {filtered.length > 0 ? (
+                <Command.Group heading="Your subjects" className="[&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:py-2 [&_[cmdk-group-heading]]:text-mono [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-[0.14em] [&_[cmdk-group-heading]]:text-text-3">
+                  {filtered.map((subject) => (
+                    <Command.Item
+                      key={subject}
+                      value={subject}
+                      onSelect={() => choose(subject)}
+                      className="flex cursor-pointer items-center gap-2.5 rounded-card px-2.5 py-2 text-label text-text-2 data-[selected=true]:bg-surface-2 data-[selected=true]:text-text"
+                    >
+                      <span
+                        className="size-2 rounded-full"
+                        style={{ backgroundColor: colorFor(subject) }}
+                        aria-hidden="true"
+                      />
+                      <span className="flex-1 truncate">{subject}</span>
+                      {value === subject ? (
+                        <Check
+                          className="size-3.5 text-accent-brand"
+                          aria-hidden="true"
+                        />
+                      ) : null}
+                    </Command.Item>
+                  ))}
+                </Command.Group>
+              ) : null}
+
+              {canCreate ? (
+                <Command.Item
+                  value={`create-${trimmed}`}
+                  onSelect={create}
+                  className="mt-1 flex cursor-pointer items-center gap-2.5 rounded-card px-2.5 py-2 text-label text-text data-[selected=true]:bg-surface-2"
+                >
+                  <Plus className="size-4 text-accent-brand" aria-hidden="true" />
+                  <span className="truncate">
+                    Create “{trimmed}”
+                  </span>
+                  {saving ? (
+                    <span className="ml-auto text-mono text-text-3">Saving…</span>
+                  ) : null}
+                </Command.Item>
+              ) : null}
+            </Command.List>
+          </Command>
+        </PopoverContent>
+      </Popover>
+
+      {compact ? null : subjects.length > 0 ? (
+        <div className="flex flex-wrap gap-1.5">
+          {subjects.map((subject) => (
+            <SubjectChip
+              key={subject}
+              subject={subject}
+              selected={value === subject}
+              onSelect={() => choose(subject)}
+              onRemove={() => remove(subject)}
+            />
+          ))}
+        </div>
+      ) : (
+        <p className="text-mono text-text-3">
+          No subjects yet — your first one will appear here.
         </p>
       )}
     </div>

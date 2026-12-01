@@ -70,6 +70,7 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
+      data-theme={theme === "dark" ? "dark" : "light"}
       className={[
         "scroll-smooth motion-reduce:scroll-auto",
         theme === "dark" ? "dark" : "",
