@@ -4,6 +4,9 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import useStopwatch from "@/app/hooks/useStopwatch";
 import { useTimer } from "@/app/hooks/useTimer";
 import { TimerCard } from "@/app/components/TimerCard";
+import { NO_SUBJECT_LABEL } from "@/lib/subject-colors";
+
+const FOCUS_GOAL_SECONDS = 45 * 60;
 
 interface UnifiedTimerProps {
   mode: "focus" | "pomodoro";
@@ -13,6 +16,8 @@ interface UnifiedTimerProps {
   isGuest?: boolean;
   /** Mode pills rendered in the card header. */
   modeSlot?: ReactNode;
+  /** Optional subject picker rendered in the card header. */
+  subjectSlot?: ReactNode;
   variant?: "page" | "card";
 }
 
@@ -23,6 +28,7 @@ export default function UnifiedTimer({
   onSessionRestored,
   isGuest = false,
   modeSlot,
+  subjectSlot,
   variant = "page",
 }: UnifiedTimerProps) {
   const [sessionActive, setSessionActive] = useState(false);
@@ -73,6 +79,11 @@ export default function UnifiedTimer({
               stopwatch.startTimer();
             }, 100);
           }
+        } else {
+          // Mounted without a live session means the user just pressed Start,
+          // so begin immediately - a subject is optional. The POST is fired
+          // without awaiting so the UI never sits on the loading state.
+          void handleStart();
         }
       } catch (error) {
         console.error("Failed to restore session:", error);
@@ -177,7 +188,7 @@ export default function UnifiedTimer({
       await fetch("/api/sessions/start", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ tag: subject }),
+        body: JSON.stringify({ tag: subject.trim() || NO_SUBJECT_LABEL }),
       });
     } catch (error) {
       console.error("Failed to start session:", error);
@@ -190,44 +201,53 @@ export default function UnifiedTimer({
         variant={variant}
         state="loading"
         time="--:--"
-        subject={isGuest ? undefined : subject}
         isGuest={isGuest}
         modeSlot={modeSlot}
+        subjectSlot={subjectSlot}
       />
     );
   }
 
-  const progress =
-    mode === "pomodoro"
-      ? (pomodoro.initialDuration - pomodoro.timeLeft) /
-        pomodoro.initialDuration
-      : null;
-
-  const canStop =
+  const elapsedSeconds =
     mode === "focus"
-      ? stopwatch.elapsedSeconds > 0
-      : pomodoro.timeLeft < pomodoro.initialDuration;
+      ? stopwatch.elapsedSeconds
+      : pomodoro.initialDuration - pomodoro.timeLeft;
 
-  const startLabel =
-    mode === "pomodoro" ? "Start pomodoro" : "Start focus session";
+  // Focus mode is open-ended but shows progress against a 45 minute goal.
+  const goalSeconds =
+    mode === "pomodoro" ? pomodoro.initialDuration : FOCUS_GOAL_SECONDS;
+
+  const progress =
+    goalSeconds > 0 ? Math.min(1, Math.max(0, elapsedSeconds / goalSeconds)) : 0;
+
+  const goalLabel = `${String(Math.floor(goalSeconds / 60)).padStart(2, "0")}:${String(
+    goalSeconds % 60
+  ).padStart(2, "0")}`;
+
+  const since = new Date(Date.now() - elapsedSeconds * 1000).toLocaleTimeString(
+    "en-US",
+    { hour: "numeric", minute: "2-digit" }
+  );
+
+  const canStop = elapsedSeconds > 0;
 
   return (
     <TimerCard
       variant={variant}
       state={isRunning ? "running" : isInitialState ? "idle" : "paused"}
       time={formattedTime}
-      subject={subject}
       isGuest={isGuest}
       progress={progress}
-      progressLabel="Pomodoro · 25 min"
+      goal={goalLabel}
+      since={since}
       modeSlot={modeSlot}
+      subjectSlot={subjectSlot}
       onStart={isInitialState ? handleStart : handleResume}
       onPause={handlePause}
       onResume={handleResume}
       onStop={handleStop}
       onReset={resetTimer}
       canStop={canStop}
-      startLabel={isInitialState ? startLabel : "Resume"}
     />
   );
 }

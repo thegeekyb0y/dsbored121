@@ -58,9 +58,17 @@ function SubjectChip({
 interface SubjectSelectProps {
   value: string;
   onChange: (value: string) => void;
+  /** Pill-only variant for the timer header. */
+  compact?: boolean;
+  disabled?: boolean;
 }
 
-export default function SubjectSelect({ value, onChange }: SubjectSelectProps) {
+export default function SubjectSelect({
+  value,
+  onChange,
+  compact = false,
+  disabled = false,
+}: SubjectSelectProps) {
   const { data: session } = useSession();
   const [subjects, setSubjects] = useState<string[]>([]);
   const [open, setOpen] = useState(false);
@@ -157,15 +165,29 @@ export default function SubjectSelect({ value, onChange }: SubjectSelectProps) {
   };
 
   return (
-    <div className="flex w-full flex-col gap-3">
-      <p className="text-label font-medium text-text">What are you studying?</p>
+    <div className={cn("flex w-full flex-col gap-3", compact && "w-auto")}>
+      {compact ? null : (
+        <p className="text-label font-medium text-text">What are you studying?</p>
+      )}
 
-      <Popover open={open} onOpenChange={setOpen}>
+      <Popover
+        open={disabled ? false : open}
+        onOpenChange={(next) => {
+          if (!disabled) setOpen(next);
+        }}
+      >
         <PopoverTrigger asChild>
           <button
             type="button"
-            aria-label="Choose a subject"
-            className="flex h-11 w-full items-center justify-between gap-2 rounded-card border border-line bg-surface px-3 text-left transition-[border-color,box-shadow] duration-[var(--duration-ui)] hover:border-line-strong focus-visible:outline-none focus-visible:shadow-focus"
+            aria-label={value ? `Subject: ${value}` : "Add a subject"}
+            disabled={disabled}
+            className={cn(
+              "transition-[border-color,box-shadow,color] duration-[var(--duration-ui)] focus-visible:outline-none focus-visible:shadow-focus",
+              compact
+                ? "inline-flex h-9 max-w-[220px] items-center gap-2 rounded-pill border border-[color:var(--hairline)] bg-card px-3 text-12 text-ink-2 dark:border-white/20 dark:bg-white/10 dark:text-white/80"
+                : "flex h-11 w-full items-center justify-between gap-2 rounded-card border border-line bg-surface px-3 text-left hover:border-line-strong",
+              disabled && "cursor-default"
+            )}
           >
             {value ? (
               <span className="inline-flex min-w-0 items-center gap-2">
@@ -174,16 +196,32 @@ export default function SubjectSelect({ value, onChange }: SubjectSelectProps) {
                   style={{ backgroundColor: colorFor(value) }}
                   aria-hidden="true"
                 />
-                <span className="truncate text-label text-text">{value}</span>
+                <span
+                  className={cn(
+                    "truncate",
+                    compact ? "text-12" : "text-label text-text"
+                  )}
+                >
+                  {value}
+                </span>
               </span>
             ) : (
-              <span className="text-label text-text-3">
-                {subjects.length === 0
-                  ? "Add your first subject"
-                  : "Select a subject"}
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1.5",
+                  compact ? "text-12" : "text-label text-text-3"
+                )}
+              >
+                <Plus className="size-3.5" aria-hidden="true" />
+                Add subject
               </span>
             )}
-            <ChevronDown className="size-4 shrink-0 text-text-3" aria-hidden="true" />
+            {disabled ? null : (
+              <ChevronDown
+                className="size-4 shrink-0 opacity-60"
+                aria-hidden="true"
+              />
+            )}
           </button>
         </PopoverTrigger>
 
@@ -255,7 +293,7 @@ export default function SubjectSelect({ value, onChange }: SubjectSelectProps) {
         </PopoverContent>
       </Popover>
 
-      {subjects.length > 0 ? (
+      {compact ? null : subjects.length > 0 ? (
         <div className="flex flex-wrap gap-1.5">
           {subjects.map((subject) => (
             <SubjectChip

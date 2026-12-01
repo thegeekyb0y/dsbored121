@@ -575,13 +575,13 @@
 
   .timer-digits {
     font-size: 96px;
-    font-size: clamp(64px, 26cqi, 150px);
+    font-size: clamp(64px, 20cqi, 190px);
     line-height: 1;
   }
 
   .timer-digits-wide {
     font-size: 56px;
-    font-size: clamp(40px, 17cqi, 96px);
+    font-size: clamp(40px, 13cqi, 120px);
     line-height: 1;
   }
 
@@ -702,4 +702,11 @@
   --accent-2: var(--cyan);
   --warm: var(--amber);
   --good: var(--mint);
+}
+/* The timer is the one card that becomes a gradient surface in dark mode. */
+.dark .timer-card,
+[data-theme="dark"] .timer-card {
+  background-color: #0a3560;
+  background-image: linear-gradient(155deg, #0a3560 0%, #0e7ce0 100%);
+  border-color: transparent;
 }
