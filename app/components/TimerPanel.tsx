@@ -59,6 +59,13 @@ export function TimerPanel({ variant = "page" }: { variant?: "page" | "card" }) 
     };
   }, [status]);
 
+  // The calendar can ask the timer to start from an empty slot.
+  useEffect(() => {
+    const onStart = () => setTimerActive(true);
+    window.addEventListener("kraked:start-session", onStart);
+    return () => window.removeEventListener("kraked:start-session", onStart);
+  }, []);
+
   const handleStartClick = () => {
     setTimerActive(true);
   };

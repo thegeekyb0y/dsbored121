@@ -74,10 +74,29 @@ export async function GET(request: NextRequest) {
       seconds: item.duration,
     }));
 
+    // A running session is not a StudySession yet; surface it so the calendar
+    // can draw the live block.
+    const activeSession = await prisma.activeSession.findUnique({
+      where: { userId: user.id },
+      select: { tag: true, startedAt: true, isPaused: true },
+    });
+
     const elapsed = Date.now() - startTime;
     logger.apiResponse("GET", "/api/sessions/day", 200, elapsed);
 
-    return NextResponse.json({ sessions: payload }, { headers });
+    return NextResponse.json(
+      {
+        sessions: payload,
+        active: activeSession
+          ? {
+              tag: activeSession.tag,
+              startedAt: activeSession.startedAt.toISOString(),
+              isPaused: activeSession.isPaused,
+            }
+          : null,
+      },
+      { headers }
+    );
   } catch (error) {
     return handleApiError(error);
   }

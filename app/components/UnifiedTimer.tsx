@@ -178,6 +178,7 @@ export default function UnifiedTimer({
     setRestoredElapsed(0);
     onComplete(durationToSave);
     resetTimer();
+    window.dispatchEvent(new Event("kraked:session-changed"));
   };
 
   const handleStart = async () => {
@@ -193,6 +194,7 @@ export default function UnifiedTimer({
     } catch (error) {
       console.error("Failed to start session:", error);
     }
+    window.dispatchEvent(new Event("kraked:session-changed"));
   };
 
   if (isInitializing) {
