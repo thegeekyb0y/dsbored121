@@ -409,7 +409,10 @@ export default function TodoList() {
           <p className="text-12 font-medium uppercase tracking-[0.14em] text-ink-2">Tasks</p>
           <p className="mt-2 text-16 text-ink">
             {loading ? (
-              <Skeleton className="inline-block h-4 w-28 align-middle" />
+              <span
+                aria-hidden="true"
+                className="inline-block h-4 w-28 animate-pulse rounded-card bg-[color:var(--skeleton)] align-middle motion-reduce:animate-none"
+              />
             ) : (
               <>
                 {openCount === 0 ? "Nothing open" : `${openCount} open`}
@@ -435,7 +438,10 @@ export default function TodoList() {
             >
               {item.label}
               {loading ? (
-                <Skeleton className="hidden h-2.5 w-3 rounded-pill sm:inline-block" />
+                <span
+                  aria-hidden="true"
+                  className="hidden h-2.5 w-3 animate-pulse rounded-pill bg-[color:var(--skeleton)] motion-reduce:animate-none sm:inline-block"
+                />
               ) : (
                 <span className="hidden tabular-nums opacity-80 sm:inline">
                   {counts[item.value]}
