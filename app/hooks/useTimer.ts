@@ -24,32 +24,45 @@ export function useTimer(
   const completedRef = useRef(false);
 
   useEffect(() => {
-    if (isRunning) {
-      // Calculate when timer should end
-      endTimeRef.current = Date.now() + pausedTimeRef.current * 1000;
+    if (!isRunning) return;
 
-      const interval = setInterval(() => {
-        const now = Date.now();
-        const remaining = Math.max(
-          0,
-          Math.ceil((endTimeRef.current - now) / 1000),
-        );
+    endTimeRef.current = Date.now() + pausedTimeRef.current * 1000;
+    let timer: number;
 
-        setTimeLeft(remaining);
+    const tick = () => {
+      const now = Date.now();
+      const remaining = Math.max(
+        0,
+        Math.ceil((endTimeRef.current - now) / 1000)
+      );
 
-        if (remaining === 0) {
-          setIsRunning(false);
-          if (onComplete && !completedRef.current) {
-            completedRef.current = true;
-            onComplete(INITIAL_TIME);
-          }
+      setTimeLeft(remaining);
+
+      if (remaining === 0) {
+        setIsRunning(false);
+        if (onComplete && !completedRef.current) {
+          completedRef.current = true;
+          onComplete(INITIAL_TIME);
         }
-      }, 100);
+        return;
+      }
 
-      return () => {
-        clearInterval(interval);
-      };
-    }
+      // Re-align to the next whole second so the digits flip on time.
+      timer = window.setTimeout(tick, 1000 - (now % 1000));
+    };
+
+    const onVisibility = () => {
+      if (!document.hidden) tick();
+    };
+
+    // Deferred first tick so the effect body never sets state synchronously.
+    timer = window.setTimeout(tick, 0);
+    document.addEventListener("visibilitychange", onVisibility);
+
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, [isRunning, onComplete, INITIAL_TIME]);
 
   const startTimer = () => {

@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useState } from "react";
 import { CalendarDays } from "kubai-icons-react/line";
 
@@ -8,8 +9,30 @@ import TodoList from "@/app/components/TodoList";
 import { DashboardRail } from "@/app/components/DashboardRail";
 import AuthGate from "@/app/components/AuthGate";
 import { CalendarDrawer } from "@/app/components/CalendarDrawer";
-import { DayCalendar } from "@/app/components/DayCalendar";
+
 import { useMediaQuery } from "@/app/hooks/useMediaQuery";
+
+const DayCalendar = dynamic(
+  () =>
+    import("@/app/components/DayCalendar").then((mod) => mod.DayCalendar),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="card-surface flex h-full flex-col rounded-[28px] bg-card p-8 shadow-card dark:border dark:border-white/6 dark:shadow-none">
+        <div className="h-2.5 w-12 rounded-pill bg-[color:var(--skeleton)]" />
+        <div className="mt-3 h-5 w-32 rounded-card bg-[color:var(--skeleton)]" />
+        <div className="mt-8 flex flex-1 flex-col gap-5">
+          {[0, 1, 2, 3, 4, 5].map((row) => (
+            <div key={row} className="flex items-start gap-3">
+              <span className="h-2.5 w-8 rounded-pill bg-[color:var(--skeleton)]" />
+              <span className="h-px flex-1 bg-[color:var(--hairline)]" />
+            </div>
+          ))}
+        </div>
+      </div>
+    ),
+  }
+);
 
 export default function Home() {
   const [calendarOpen, setCalendarOpen] = useState(false);

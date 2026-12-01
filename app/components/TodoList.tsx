@@ -408,8 +408,17 @@ export default function TodoList() {
         <div>
           <p className="text-12 font-medium uppercase tracking-[0.14em] text-ink-2">Tasks</p>
           <p className="mt-2 text-16 text-ink">
-            {openCount === 0 ? "Nothing open" : `${openCount} open`}
-            <span className="text-ink-2"> · {counts.done} done</span>
+            {loading ? (
+              <span
+                aria-hidden="true"
+                className="inline-block h-4 w-28 animate-pulse rounded-card bg-[color:var(--skeleton)] align-middle motion-reduce:animate-none"
+              />
+            ) : (
+              <>
+                {openCount === 0 ? "Nothing open" : `${openCount} open`}
+                <span className="text-ink-2">{" \u00b7 "}{counts.done} done</span>
+              </>
+            )}
           </p>
         </div>
 
@@ -428,9 +437,16 @@ export default function TodoList() {
               )}
             >
               {item.label}
-              <span className="hidden tabular-nums opacity-80 sm:inline">
-                {counts[item.value]}
-              </span>
+              {loading ? (
+                <span
+                  aria-hidden="true"
+                  className="hidden h-2.5 w-3 animate-pulse rounded-pill bg-[color:var(--skeleton)] motion-reduce:animate-none sm:inline-block"
+                />
+              ) : (
+                <span className="hidden tabular-nums opacity-80 sm:inline">
+                  {counts[item.value]}
+                </span>
+              )}
             </button>
           ))}
         </div>
@@ -445,7 +461,7 @@ export default function TodoList() {
             placeholder="Add a task"
             aria-label="Task title"
             maxLength={500}
-            className="h-10 min-w-0 flex-1 bg-transparent text-14 text-ink placeholder:text-ink-2 focus:outline-none"
+            className="h-10 min-w-0 flex-1 bg-transparent text-16 text-ink placeholder:text-ink-2 md:text-14 focus:outline-none"
           />
           <button
             type="submit"
@@ -503,17 +519,18 @@ export default function TodoList() {
       </form>
 
       {loading ? (
-        <div className="mt-6 flex flex-col">
+        <div className="mt-6 flex flex-col gap-2">
           {[0, 1, 2].map((item) => (
             <div
               key={item}
-              className="flex items-center gap-3 border-b border-hairline py-3 last:border-b-0"
+              className="flex items-center gap-3 rounded-[12px] bg-[color:var(--tint)] px-3 py-2.5"
             >
               <Skeleton className="size-5 rounded-[7px]" />
               <div className="flex flex-1 flex-col gap-2">
-                <Skeleton className="h-4 w-1/2" />
-                <Skeleton className="h-3 w-24" />
+                <Skeleton className="h-3.5 w-1/2" />
+                <Skeleton className="h-2.5 w-28" />
               </div>
+              <Skeleton className="hidden h-5 w-14 rounded-pill sm:block" />
             </div>
           ))}
         </div>
@@ -602,7 +619,7 @@ export default function TodoList() {
                               }}
                               aria-label="Task title"
                               maxLength={500}
-                              className="h-8 w-full rounded-[10px] border border-[color:var(--hairline)] bg-card px-2 text-14 text-ink focus-visible:outline-none focus-visible:shadow-focus"
+                              className="h-8 w-full rounded-[10px] border border-[color:var(--hairline)] bg-card px-2 text-16 text-ink focus-visible:outline-none md:text-14 focus-visible:shadow-focus"
                             />
                           ) : (
                             <p

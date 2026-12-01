@@ -183,7 +183,7 @@ export default function ProfilePage() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Your name"
-                className="h-11 w-full rounded-card border border-[color:var(--hairline)] bg-[color:var(--tint)] px-3 text-14 text-ink placeholder:text-ink-3 transition-colors duration-[var(--duration-ui)] focus:border-[color:var(--accent)] focus:outline-none focus-visible:shadow-focus"
+                className="h-11 w-full rounded-card border border-[color:var(--hairline)] bg-[color:var(--tint)] px-3 text-16 text-ink placeholder:text-ink-3 md:text-14 transition-colors duration-[var(--duration-ui)] focus:border-[color:var(--accent)] focus:outline-none focus-visible:shadow-focus"
               />
             </div>
 
@@ -200,7 +200,7 @@ export default function ProfilePage() {
                 value={userStatus}
                 onChange={(e) => setUserStatus(e.target.value)}
                 placeholder="e.g. Grinding algorithms"
-                className="h-11 w-full rounded-card border border-[color:var(--hairline)] bg-[color:var(--tint)] px-3 text-14 text-ink placeholder:text-ink-3 transition-colors duration-[var(--duration-ui)] focus:border-[color:var(--accent)] focus:outline-none focus-visible:shadow-focus"
+                className="h-11 w-full rounded-card border border-[color:var(--hairline)] bg-[color:var(--tint)] px-3 text-16 text-ink placeholder:text-ink-3 md:text-14 transition-colors duration-[var(--duration-ui)] focus:border-[color:var(--accent)] focus:outline-none focus-visible:shadow-focus"
               />
               <p className="mt-1.5 text-12 text-ink-3">
                 Visible to others in study rooms.
@@ -219,7 +219,7 @@ export default function ProfilePage() {
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
                 placeholder="Tell us about yourself…"
-                className="min-h-[120px] w-full resize-none rounded-card border border-[color:var(--hairline)] bg-[color:var(--tint)] p-3 text-14 text-ink placeholder:text-ink-3 transition-colors duration-[var(--duration-ui)] focus:border-[color:var(--accent)] focus:outline-none focus-visible:shadow-focus"
+                className="min-h-[120px] w-full resize-none rounded-card border border-[color:var(--hairline)] bg-[color:var(--tint)] p-3 text-16 text-ink placeholder:text-ink-3 md:text-14 transition-colors duration-[var(--duration-ui)] focus:border-[color:var(--accent)] focus:outline-none focus-visible:shadow-focus"
               />
             </div>
           </section>

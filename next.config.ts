@@ -15,6 +15,9 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  experimental: {
+    optimizePackageImports: ["kubai-icons-react", "lucide-react"],
+  },
   async headers() {
     return [
       {

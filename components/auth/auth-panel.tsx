@@ -80,7 +80,6 @@ export function AuthPanel({
                 width={40}
                 height={40}
                 className="size-10"
-                unoptimized
               />
               <div className="flex flex-col gap-2">
                 <h1 className="text-display-2 font-semibold text-text">

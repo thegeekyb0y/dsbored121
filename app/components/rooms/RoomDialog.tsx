@@ -453,7 +453,7 @@ export function RoomDialog({
             if (event.key === "Enter") void handleCreate();
           }}
           placeholder="e.g. Mission IAS"
-          className="mt-2 h-11 w-full rounded-card border border-[color:var(--hairline)] bg-[color:var(--tint)] px-3 text-14 text-ink placeholder:text-ink-3 transition-colors duration-[var(--duration-ui)] focus:border-[color:var(--accent)] focus:outline-none focus-visible:shadow-focus"
+          className="mt-2 h-11 w-full rounded-card border border-[color:var(--hairline)] bg-[color:var(--tint)] px-3 text-16 text-ink placeholder:text-ink-3 md:text-14 transition-colors duration-[var(--duration-ui)] focus:border-[color:var(--accent)] focus:outline-none focus-visible:shadow-focus"
         />
         {createError ? (
           <p role="alert" className="mt-1.5 text-12 font-medium text-[color:var(--danger)]">

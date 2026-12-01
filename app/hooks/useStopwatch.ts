@@ -20,34 +20,31 @@ export default function useStopwatch(
   const startTimeRef = useRef<number>(0);
   const pausedTimeRef = useRef<number>(initialSeconds);
 
-  // --- FIX START: Sync internal state when initialSeconds changes (e.g. after restore) ---
   useEffect(() => {
-    setElapsedSeconds(initialSeconds);
-    pausedTimeRef.current = initialSeconds;
-  }, [initialSeconds]);
-  // --- FIX END ---
+    if (!isRunning) return;
 
-  useEffect(() => {
-    // Set initial start time ref on mount
-    startTimeRef.current = Date.now() - initialSeconds * 1000;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    startTimeRef.current = Date.now() - pausedTimeRef.current * 1000;
+    let timer: number;
 
-  useEffect(() => {
-    if (isRunning) {
-      // When starting, calculate the "start time" by subtracting the accumulated elapsed time from "now"
-      startTimeRef.current = Date.now() - pausedTimeRef.current * 1000;
+    const tick = () => {
+      const now = Date.now();
+      setElapsedSeconds(Math.floor((now - startTimeRef.current) / 1000));
+      // Re-align to the next whole second so the digits flip on time.
+      timer = window.setTimeout(tick, 1000 - (now % 1000));
+    };
 
-      const interval = setInterval(() => {
-        const now = Date.now();
-        const elapsed = Math.floor((now - startTimeRef.current) / 1000);
-        setElapsedSeconds(elapsed);
-      }, 100);
+    const onVisibility = () => {
+      if (!document.hidden) tick();
+    };
 
-      return () => {
-        clearInterval(interval);
-      };
-    }
+    // Deferred first tick so the effect body never sets state synchronously.
+    timer = window.setTimeout(tick, 0);
+    document.addEventListener("visibilitychange", onVisibility);
+
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, [isRunning]);
 
   const startTimer = () => {
