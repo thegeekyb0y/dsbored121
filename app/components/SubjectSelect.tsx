@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import { Command } from "cmdk";
+import { cachedJson, invalidateCache } from "@/lib/client-cache";
 import { subjectColor as colorFor } from "@/lib/subject-colors";
 import { Check, ChevronDown, Plus, Search, X } from "kubai-icons-react/line";
 import { toast } from "sonner";
@@ -75,26 +76,27 @@ export default function SubjectSelect({
   const [query, setQuery] = useState("");
   const [saving, setSaving] = useState(false);
 
+  const loadedRef = useRef(false);
+
+  // The list is only needed once the picker opens; fetching on mount cost a
+  // request on every dashboard visit.
   useEffect(() => {
-    if (!session?.user) return;
+    if (!session?.user || !open || loadedRef.current) return;
+    loadedRef.current = true;
+
     let cancelled = false;
+    cachedJson<{ customSubjects?: string[] }>(
+      "subjects",
+      "/api/user/subjects",
+      60_000
+    ).then((data) => {
+      if (!cancelled && data) setSubjects(data.customSubjects ?? []);
+    });
 
-    async function load() {
-      try {
-        const response = await fetch("/api/user/subjects");
-        if (!response.ok) return;
-        const data = await response.json();
-        if (!cancelled) setSubjects(data.customSubjects ?? []);
-      } catch {
-        // A failed fetch just leaves the picker empty; adding still works.
-      }
-    }
-
-    load();
     return () => {
       cancelled = true;
     };
-  }, [session]);
+  }, [session, open]);
 
   const trimmed = query.trim();
   const filtered = useMemo(() => {
@@ -134,6 +136,7 @@ export default function SubjectSelect({
         toast.error(data.error || "Could not add the subject.");
         return;
       }
+      invalidateCache("subjects");
       setSubjects(data.customSubjects ?? []);
       choose(trimmed);
     } catch {
@@ -156,6 +159,7 @@ export default function SubjectSelect({
       });
       if (!response.ok) throw new Error("Failed to remove subject");
       const data = await response.json();
+      invalidateCache("subjects");
       setSubjects(data.customSubjects ?? []);
     } catch {
       setSubjects(previous);
@@ -237,7 +241,7 @@ export default function SubjectSelect({
                 onValueChange={setQuery}
                 placeholder="Search or create a subject…"
                 maxLength={50}
-                className="h-11 w-full bg-transparent text-label text-text placeholder:text-text-3 focus:outline-none"
+                className="h-11 w-full bg-transparent text-16 text-text placeholder:text-text-3 md:text-label focus:outline-none"
               />
             </div>
             <Command.List className="max-h-64 overflow-y-auto p-1.5">

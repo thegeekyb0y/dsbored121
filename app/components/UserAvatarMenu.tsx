@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState, useEffect, useRef } from "react";
 import { ChevronDown, LogOut, User } from "kubai-icons-react/line";
 import { getAvatarById } from "@/lib/constants";
+import { cachedJson } from "@/lib/client-cache";
 import { cn } from "@/lib/utils";
 
 export function UserAvatarMenu({
@@ -22,20 +23,20 @@ export function UserAvatarMenu({
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const fetchAvatar = async () => {
-      if (session?.user?.email) {
-        try {
-          const res = await fetch("/api/user/profile");
-          const data = await res.json();
-          if (data.user?.avatarId) {
-            setAvatarId(data.user.avatarId);
-          }
-        } catch (error) {
-          console.error("Failed to fetch avatar:", error);
-        }
-      }
+    if (!session?.user?.email) return;
+
+    let cancelled = false;
+    cachedJson<{ user?: { avatarId?: string } }>(
+      "profile",
+      "/api/user/profile",
+      60_000
+    ).then((data) => {
+      if (!cancelled && data?.user?.avatarId) setAvatarId(data.user.avatarId);
+    });
+
+    return () => {
+      cancelled = true;
     };
-    fetchAvatar();
   }, [session]);
 
   useEffect(() => {
@@ -69,7 +70,7 @@ export function UserAvatarMenu({
         className={cn(
           "flex items-center gap-2 rounded-card text-left transition-colors duration-[var(--duration-ui)] focus-visible:outline-none focus-visible:shadow-focus",
           onDark ? "hover:bg-white/10" : "hover:bg-surface-2",
-          compact ? "w-auto justify-center p-1" : "w-full px-2 py-1.5"
+          compact ? "size-11 justify-center p-0" : "w-full px-2 py-1.5"
         )}
       >
         {avatarSrc ? (
