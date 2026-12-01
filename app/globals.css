@@ -420,7 +420,7 @@
 }
 
 /* The dashboard subtree speaks the new palette: map the legacy semantic
-   tokens onto the Ocean surfaces so existing widgets match the shell.
+   tokens onto the Ocean surfaces so existing widgets match the shell. */
 .dashboard-canvas {
   --surface: var(--card);
   --surface-2: var(--tint);
