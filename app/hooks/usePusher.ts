@@ -1,51 +1,45 @@
 "use client";
 
+import type { Channel } from "pusher-js";
 import { useEffect, useState } from "react";
-import PusherClient, { Channel } from "pusher-js";
+
+import { getPusherClient } from "@/app/lib/pusher-client";
 
 export function usePusher(channelName: string) {
   const [channel, setChannel] = useState<Channel | null>(null);
+  const [connected, setConnected] = useState(false);
+  const [subscribed, setSubscribed] = useState(false);
 
   useEffect(() => {
-    const pusher = new PusherClient(process.env.NEXT_PUBLIC_PUSHER_KEY!, {
-      cluster: process.env.NEXT_PUBLIC_PUSHER_CLUSTER!,
-      // Room channels are private: every subscription is authorised by
-      // /api/pusher/auth, which checks room membership for the signed-in user.
-      channelAuthorization: {
-        transport: "ajax",
-        endpoint: "/api/pusher/auth",
-        customHandler: (params, callback) => {
-          fetch("/api/pusher/auth", {
-            method: "POST",
-            credentials: "same-origin",
-            headers: { "Content-Type": "application/x-www-form-urlencoded" },
-            body: new URLSearchParams({
-              socket_id: params.socketId,
-              channel_name: params.channelName,
-            }).toString(),
-          })
-            .then((response) =>
-              response.ok
-                ? response.json()
-                : Promise.reject(new Error(`auth failed (${response.status})`))
-            )
-            .then((data) => callback(null, data))
-            .catch((error) => callback(error as Error, null));
-        },
-      },
-    });
-
+    const pusher = getPusherClient();
     const ch = pusher.subscribe(channelName);
 
-    // Defer setState to next tick
-    const timer = setTimeout(() => setChannel(ch), 0);
+    const onStateChange = (states: { current: string }) => {
+      setConnected(states.current === "connected");
+    };
+    const onSubscribed = () => setSubscribed(true);
+    const onSubscriptionError = () => setSubscribed(false);
+
+    pusher.connection.bind("state_change", onStateChange);
+    ch.bind("pusher:subscription_succeeded", onSubscribed);
+    ch.bind("pusher:subscription_error", onSubscriptionError);
+
+    // Defer state updates so the effect body never sets state synchronously.
+    const timer = setTimeout(() => {
+      setChannel(ch);
+      setConnected(pusher.connection.state === "connected");
+      setSubscribed(ch.subscribed);
+    }, 0);
 
     return () => {
       clearTimeout(timer);
+      pusher.connection.unbind("state_change", onStateChange);
+      ch.unbind("pusher:subscription_succeeded", onSubscribed);
+      ch.unbind("pusher:subscription_error", onSubscriptionError);
       ch.unsubscribe();
-      pusher.disconnect();
+      // The socket stays open for the next room.
     };
   }, [channelName]);
 
-  return { channel };
+  return { channel, connected, subscribed };
 }

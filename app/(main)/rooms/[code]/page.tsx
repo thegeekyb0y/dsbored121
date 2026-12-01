@@ -6,12 +6,14 @@ import { roomChannel } from "@/app/lib/pusher-channels";
 import { useSession } from "next-auth/react";
 import Image from "next/image";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState, useCallback } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, Copy } from "lucide-react";
 import { RoomDetailSkeleton } from "@/app/components/RoomsSkeleton";
 import LiveTimer from "@/app/components/LiveTimer";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { peekCache, writeCache } from "@/lib/client-cache";
+import { formatClock } from "@/lib/format-duration";
 import { cn } from "@/lib/utils";
 
 interface Member {
@@ -54,19 +56,8 @@ interface RoomData {
     createdAt: string;
   };
   members: Member[];
-  studyDurationToday: Record<string, number>;
 }
 
-const formatDuration = (seconds: number): string => {
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.floor((seconds % 3600) / 60);
-  const secs = seconds % 60;
-  return `${hours.toString().padStart(2, "0")}:${minutes
-    .toString()
-    .padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
-};
-
-// 櫨 Helper to determine which image to show
 const getUserImage = (user: {
   image?: string | null;
   avatarId?: string | null;
@@ -83,7 +74,7 @@ export default function RoomPage() {
   const router = useRouter();
   const { data: session } = useSession();
   const code = params.code as string;
-  const { channel } = usePusher(roomChannel(code));
+  const { channel, connected } = usePusher(roomChannel(code));
 
   const [roomData, setRoomData] = useState<RoomData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -92,10 +83,17 @@ export default function RoomPage() {
   const [activeSessions, setActiveSessions] = useState<
     Map<string, ActiveSessionState>
   >(new Map());
-
   const [studyDurations, setStudyDurations] = useState<Record<string, number>>(
     {}
   );
+
+  const activeInFlightRef = useRef(false);
+  const activeDirtyRef = useRef(false);
+  const lastActiveFetchRef = useRef(0);
+  const reconnectTimerRef = useRef<number | null>(null);
+  const lastReconcileRef = useRef(0);
+  const wasConnectedRef = useRef(false);
+  const scheduleReconcileRef = useRef<(delay?: number) => void>(() => {});
 
   const fetchRoomData = useCallback(async () => {
     try {
@@ -107,6 +105,7 @@ export default function RoomPage() {
       }
 
       setRoomData(data);
+      writeCache(`room:${code}`, data);
     } catch (error) {
       setError(error instanceof Error ? error.message : "Failed to load room");
     } finally {
@@ -114,58 +113,135 @@ export default function RoomPage() {
     }
   }, [code]);
 
+  const applyActiveSnapshot = useCallback(
+    (data: {
+      activeSessions: ActiveSession[];
+      studyDurationToday?: Record<string, number>;
+    }) => {
+      const sessionsMap = new Map<string, ActiveSessionState>();
+      data.activeSessions.forEach((s) => {
+        sessionsMap.set(s.userId, {
+          startedAt: s.startedAt,
+          tag: s.tag,
+          completedToday: s.completedToday,
+          isPaused: s.isPaused,
+          pausedAt: s.pausedAt,
+        });
+      });
+      setActiveSessions(sessionsMap);
+      setStudyDurations(data.studyDurationToday ?? {});
+    },
+    []
+  );
+
   const fetchActiveSessions = useCallback(async () => {
+    if (activeInFlightRef.current) {
+      activeDirtyRef.current = true;
+      return;
+    }
+    activeInFlightRef.current = true;
+
     try {
       const response = await fetch(`/api/rooms/${code}/active`);
+      if (!response.ok) return;
+
       const data = await response.json();
+      if (!data.activeSessions) return;
 
-      if (response.ok && data.activeSessions) {
-        const sessionsMap = new Map<string, ActiveSessionState>();
-
-        data.activeSessions.forEach((s: ActiveSession) => {
-          sessionsMap.set(s.userId, {
-            startedAt: s.startedAt,
-            tag: s.tag,
-            completedToday: s.completedToday,
-            isPaused: s.isPaused,
-            pausedAt: s.pausedAt,
-          });
-          // Update local study durations map from initial fetch data
-          setStudyDurations((prev) => ({
-            ...prev,
-            [s.userId]: data.studyDurationToday[s.userId] || 0,
-          }));
-        });
-        setActiveSessions(sessionsMap);
-
-        // Also ensure study durations for offline members are initialized
-        setStudyDurations((prev) => ({
-          ...prev,
-          ...data.studyDurationToday,
-        }));
-      }
+      applyActiveSnapshot(data);
+      writeCache(`roomActive:${code}`, data);
+      lastActiveFetchRef.current = Date.now();
     } catch (error) {
       console.error("Failed to fetch active sessions:", error);
+    } finally {
+      activeInFlightRef.current = false;
+      if (activeDirtyRef.current) {
+        activeDirtyRef.current = false;
+        scheduleReconcileRef.current(800);
+      }
     }
-  }, [code]);
+  }, [applyActiveSnapshot, code]);
+
+  const scheduleReconcile = useCallback(
+    (delay = 600) => {
+      if (reconnectTimerRef.current !== null) return;
+
+      const wait = Math.max(delay, lastReconcileRef.current + 2000 - Date.now());
+      reconnectTimerRef.current = window.setTimeout(() => {
+        reconnectTimerRef.current = null;
+        lastReconcileRef.current = Date.now();
+        void fetchActiveSessions();
+      }, Math.max(0, wait));
+    },
+    [fetchActiveSessions]
+  );
 
   useEffect(() => {
-    // Initialize/Update member study durations from the initial fetch
-    if (roomData?.studyDurationToday) {
-      setStudyDurations(roomData.studyDurationToday);
-    }
-  }, [roomData]);
+    scheduleReconcileRef.current = scheduleReconcile;
+  }, [scheduleReconcile]);
 
   useEffect(() => {
+    const cachedRoom = peekCache<RoomData>(`room:${code}`, 30_000);
+    if (cachedRoom) {
+      setRoomData(cachedRoom);
+      setLoading(false);
+    } else {
+      setRoomData(null);
+      setLoading(true);
+    }
+
+    const cachedActive = peekCache<{
+      activeSessions: ActiveSession[];
+      studyDurationToday?: Record<string, number>;
+    }>(`roomActive:${code}`, 10_000);
+    if (cachedActive?.activeSessions) {
+      applyActiveSnapshot(cachedActive);
+    }
+
     fetchRoomData();
     fetchActiveSessions();
-  }, [code, fetchRoomData, fetchActiveSessions]);
+  }, [code, fetchRoomData, fetchActiveSessions, applyActiveSnapshot]);
+
+  useEffect(() => {
+    return () => {
+      if (reconnectTimerRef.current !== null) {
+        window.clearTimeout(reconnectTimerRef.current);
+      }
+    };
+  }, []);
+
+  // Reconnect or returning to the tab: push the snapshot back to truth.
+  useEffect(() => {
+    if (!connected) {
+      wasConnectedRef.current = false;
+      return;
+    }
+    if (!wasConnectedRef.current) {
+      wasConnectedRef.current = true;
+      return;
+    }
+    scheduleReconcile(0);
+  }, [connected, scheduleReconcile]);
+
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState !== "visible") return;
+      if (Date.now() - lastActiveFetchRef.current < 15_000) return;
+      scheduleReconcile(0);
+    };
+
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onVisible);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onVisible);
+    };
+  }, [scheduleReconcile]);
 
   useEffect(() => {
     if (!channel) return;
 
-    // --- Start Listener ---
-    channel.bind("session-started", (data: SessionStartedData) => {
+    const onStarted = (data: SessionStartedData) => {
       setActiveSessions((prev) => {
         const updated = new Map(prev);
         updated.set(data.userId, {
@@ -177,71 +253,84 @@ export default function RoomPage() {
         });
         return updated;
       });
-    });
+      scheduleReconcile();
+    };
 
-    // --- Stop Listener ---
-    channel.bind(
-      "session-stopped",
-      (data: { userId: string; duration: number; tag: string }) => {
-        setActiveSessions((prev) => {
-          const updated = new Map(prev);
-          updated.delete(data.userId);
-          return updated;
-        });
-        // Update the total study duration upon session completion
-        setStudyDurations((prev) => ({
-          ...prev,
-          [data.userId]: (prev[data.userId] || 0) + data.duration,
-        }));
-      }
-    );
+    const onStopped = (data: {
+      userId: string;
+      duration: number;
+      tag: string;
+    }) => {
+      setActiveSessions((prev) => {
+        const updated = new Map(prev);
+        updated.delete(data.userId);
+        return updated;
+      });
+      setStudyDurations((prev) => ({
+        ...prev,
+        [data.userId]: (prev[data.userId] || 0) + data.duration,
+      }));
+      scheduleReconcile();
+    };
 
-    // --- PAUSE Listener ---
-    channel.bind(
-      "session-paused",
-      (data: { userId: string; pausedAt: string }) => {
-        setActiveSessions((prev) => {
-          const updated = new Map(prev);
-          const session = updated.get(data.userId);
-          if (session) {
-            updated.set(data.userId, {
-              ...session,
-              isPaused: true,
-              pausedAt: data.pausedAt,
-            });
-          }
-          return updated;
-        });
-      }
-    );
+    const onPaused = (data: { userId: string; pausedAt: string }) => {
+      setActiveSessions((prev) => {
+        const updated = new Map(prev);
+        const session = updated.get(data.userId);
+        if (session) {
+          updated.set(data.userId, {
+            ...session,
+            isPaused: true,
+            pausedAt: data.pausedAt,
+          });
+        }
+        return updated;
+      });
+      scheduleReconcile();
+    };
 
-    // --- RESUME Listener ---
-    channel.bind(
-      "session-resumed",
-      (data: { userId: string; newStartedAt: string }) => {
-        setActiveSessions((prev) => {
-          const updated = new Map(prev);
-          const session = updated.get(data.userId);
-          if (session) {
-            updated.set(data.userId, {
-              ...session,
-              startedAt: data.newStartedAt,
-              isPaused: false,
-              pausedAt: null,
-            });
-          }
-          return updated;
-        });
-      }
-    );
+    const onResumed = (data: { userId: string; newStartedAt: string }) => {
+      setActiveSessions((prev) => {
+        const updated = new Map(prev);
+        const session = updated.get(data.userId);
+        if (session) {
+          updated.set(data.userId, {
+            ...session,
+            startedAt: data.newStartedAt,
+            isPaused: false,
+            pausedAt: null,
+          });
+        }
+        return updated;
+      });
+      scheduleReconcile();
+    };
+
+    const onMemberJoined = (data: { member: Member }) => {
+      setRoomData((prev) => {
+        if (!prev) return prev;
+        if (prev.members.some((m) => m.user.id === data.member.user.id)) {
+          return prev;
+        }
+        return { ...prev, members: [...prev.members, data.member] };
+      });
+      scheduleReconcile(0);
+    };
+
+    channel.bind("session-started", onStarted);
+    channel.bind("session-stopped", onStopped);
+    channel.bind("session-paused", onPaused);
+    channel.bind("session-resumed", onResumed);
+    channel.bind("member-joined", onMemberJoined);
 
     return () => {
-      channel.unbind("session-started");
-      channel.unbind("session-stopped");
-      channel.unbind("session-paused");
-      channel.unbind("session-resumed");
+      channel.unbind("session-started", onStarted);
+      channel.unbind("session-stopped", onStopped);
+      channel.unbind("session-paused", onPaused);
+      channel.unbind("session-resumed", onResumed);
+      channel.unbind("member-joined", onMemberJoined);
     };
-  }, [channel]);
+  }, [channel, scheduleReconcile]);
 
   if (loading) return <RoomDetailSkeleton />;
   if (error || !roomData) {
@@ -261,6 +350,9 @@ export default function RoomPage() {
   }
 
   const isHost = session?.user?.id === roomData.room.hostId;
+  const studyingCount = Array.from(activeSessions.values()).filter(
+    (active) => !active.isPaused
+  ).length;
 
   const handleCopy = async () => {
     try {
@@ -323,7 +415,8 @@ export default function RoomPage() {
             Members ({roomData.members.length})
           </h2>
           <span className="text-mono text-text-3">
-            {activeSessions.size} studying
+            {studyingCount} studying
+            {connected ? "" : " · reconnecting"}
           </span>
         </div>
 
@@ -333,6 +426,18 @@ export default function RoomPage() {
             const isActive = !!activeSession && !activeSession.isPaused;
             const isPaused = !!activeSession && activeSession.isPaused;
             const studyDuration = studyDurations[member.user.id] || 0;
+            const pausedSeconds =
+              isPaused && activeSession.pausedAt
+                ? Math.max(
+                    0,
+                    Math.floor(
+                      (new Date(activeSession.pausedAt).getTime() -
+                        new Date(activeSession.startedAt).getTime()) /
+                        1000
+                    )
+                  )
+                : 0;
+            const studiedToday = studyDuration + pausedSeconds;
             const isSelf = session?.user?.id === member.user.id;
             const userImageSrc = getUserImage(member.user);
             const isHostMember = member.user.id === roomData.room.hostId;
@@ -347,7 +452,7 @@ export default function RoomPage() {
               >
                 <span
                   aria-hidden="true"
-                  title={isActive ? "Active" : isPaused ? "Paused" : "Offline"}
+                  title={isActive ? "Active" : isPaused ? "Paused" : "Not studying"}
                   className={cn(
                     "size-2.5 shrink-0 rounded-full",
                     isActive
@@ -364,8 +469,8 @@ export default function RoomPage() {
                       src={userImageSrc}
                       alt={member.user.name || "User"}
                       fill
+                      sizes="36px"
                       className="object-cover"
-                      unoptimized
                     />
                   ) : (
                     <span className="flex size-full items-center justify-center text-mono font-medium text-text-2">
@@ -398,14 +503,14 @@ export default function RoomPage() {
                     <p className="mt-0.5 text-mono text-warning">
                       Paused
                       <span className="ml-2 text-text-3">
-                        Studied today: {formatDuration(studyDuration)}
+                        Studied today: {formatClock(studiedToday)}
                       </span>
                     </p>
                   ) : (
                     <p className="mt-0.5 text-mono text-text-3">
-                      Offline
+                      Not studying
                       <span className="ml-2">
-                        Studied today: {formatDuration(studyDuration)}
+                        Studied today: {formatClock(studyDuration)}
                       </span>
                     </p>
                   )}

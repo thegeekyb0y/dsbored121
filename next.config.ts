@@ -18,6 +18,14 @@ const nextConfig: NextConfig = {
   experimental: {
     optimizePackageImports: ["kubai-icons-react", "lucide-react"],
   },
+  images: {
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "lh3.googleusercontent.com",
+      },
+    ],
+  },
   async headers() {
     return [
       {

@@ -1,6 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { memo } from "react";
+
+import { useNow } from "@/app/lib/client-clock";
+import { formatClock } from "@/lib/format-duration";
 
 interface LiveTimerProps {
   startedAt: string;
@@ -8,39 +11,22 @@ interface LiveTimerProps {
   className?: string;
 }
 
-export default function LiveTimer({
+function LiveTimerBase({
   startedAt,
   completedToday,
   className = "",
 }: LiveTimerProps) {
-  const [elapsed, setElapsed] = useState(0);
-
-  useEffect(() => {
-    const startTime = new Date(startedAt).getTime();
-
-    const updateElapsed = () => {
-      const now = Date.now();
-      const currentSessionSeconds = Math.floor((now - startTime) / 1000);
-      const totalSeconds = completedToday + currentSessionSeconds;
-      setElapsed(totalSeconds);
-    };
-
-    updateElapsed();
-    const interval = setInterval(updateElapsed, 1000);
-    return () => clearInterval(interval);
-  }, [startedAt, completedToday]);
-
-  const formatTime = (seconds: number): string => {
-    const hours = Math.floor(seconds / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
-    const secs = seconds % 60;
-
-    return `${hours.toString().padStart(2, "0")} : ${minutes
-      .toString()
-      .padStart(2, "0")} : ${secs.toString().padStart(2, "0")}`;
-  };
+  const now = useNow();
+  const start = new Date(startedAt).getTime();
+  const currentSessionSeconds = Math.max(
+    0,
+    Math.floor((now - start) / 1000)
+  );
+  const totalSeconds = completedToday + currentSessionSeconds;
 
   return (
-    <span className={`font-mono ${className}`}>{formatTime(elapsed)}</span>
+    <span className={`font-mono ${className}`}>{formatClock(totalSeconds)}</span>
   );
 }
+
+export default memo(LiveTimerBase);

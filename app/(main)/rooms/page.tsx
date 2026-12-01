@@ -11,6 +11,7 @@ import { RoomsSkeleton } from "@/app/components/RoomsSkeleton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { cachedJson, peekCache } from "@/lib/client-cache";
 
 interface Room {
   code: string;
@@ -32,11 +33,20 @@ export default function RoomsListPage() {
   useEffect(() => {
     let cancelled = false;
 
+    const cached = peekCache<{ rooms: Room[] }>("rooms", 30_000);
+    if (cached?.rooms) {
+      setRooms(cached.rooms);
+      setLoading(false);
+    }
+
     async function load() {
       try {
-        const response = await fetch("/api/rooms/my-rooms");
-        const data = await response.json();
-        if (!cancelled) setRooms(data.rooms || []);
+        const data = await cachedJson<{ rooms: Room[] }>(
+          "rooms",
+          "/api/rooms/my-rooms",
+          0
+        );
+        if (!cancelled && data?.rooms) setRooms(data.rooms);
       } catch (error) {
         console.error("Failed to fetch rooms:", error);
       } finally {

@@ -67,3 +67,16 @@ export function invalidateCache(key: string) {
   inflight.delete(key);
   epochs.set(key, (epochs.get(key) ?? 0) + 1);
 }
+
+/** Reads a cached entry without treating a miss as a request. */
+export function peekCache<T>(key: string, ttlMs = 15_000): T | null {
+  const hit = store.get(key);
+  if (!hit) return null;
+  if (Date.now() - hit.at > ttlMs) return null;
+  return hit.data as T;
+}
+
+/** Seeds the cache from a response the caller fetched itself. */
+export function writeCache(key: string, data: unknown) {
+  store.set(key, { at: Date.now(), data });
+}

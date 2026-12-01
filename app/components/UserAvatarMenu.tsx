@@ -83,7 +83,6 @@ export function UserAvatarMenu({
               "size-8 shrink-0 rounded-full object-cover ring-1",
               onDark ? "ring-white/30" : "ring-[color:var(--hairline)] dark:ring-white/20"
             )}
-            unoptimized
           />
         ) : (
           <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-surface-3 text-label font-semibold text-text">
@@ -125,8 +124,7 @@ export function UserAvatarMenu({
                 width={40}
                 height={40}
                 className="size-10 rounded-full object-cover ring-1 ring-line"
-                unoptimized
-              />
+                  />
             ) : (
               <span className="flex size-10 items-center justify-center rounded-full bg-surface-3 text-label font-semibold text-text">
                 {session.user.name?.[0] || "U"}
