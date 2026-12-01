@@ -1,7 +1,7 @@
 "use client";
 
 import { useSession } from "next-auth/react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Calendar, LogIn, Plus, Users } from "lucide-react";
@@ -29,6 +29,34 @@ export default function RoomsListPage() {
   const [rooms, setRooms] = useState<Room[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialog, setDialog] = useState<DialogState>(null);
+  const prefetchTimer = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (prefetchTimer.current !== null) {
+        window.clearTimeout(prefetchTimer.current);
+      }
+    };
+  }, []);
+
+  // Warm the room snapshot while the pointer is on a card, so entering the
+  // room paints from cache instead of waiting for the API.
+  const schedulePrefetch = (code: string) => {
+    if (prefetchTimer.current !== null) {
+      window.clearTimeout(prefetchTimer.current);
+    }
+    prefetchTimer.current = window.setTimeout(() => {
+      prefetchTimer.current = null;
+      void cachedJson(`room:${code}`, `/api/rooms/${code}`, 30_000);
+    }, 180);
+  };
+
+  const cancelPrefetch = () => {
+    if (prefetchTimer.current !== null) {
+      window.clearTimeout(prefetchTimer.current);
+      prefetchTimer.current = null;
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -177,6 +205,10 @@ export default function RoomsListPage() {
             <Link
               key={room.code}
               href={`/rooms/${room.code}`}
+              onMouseEnter={() => schedulePrefetch(room.code)}
+              onMouseLeave={cancelPrefetch}
+              onFocus={() => schedulePrefetch(room.code)}
+              onBlur={cancelPrefetch}
               className="group rounded-panel border border-line bg-surface p-6 shadow-card transition-[border-color,box-shadow] duration-[var(--duration-ui)] hover:border-line-strong hover:shadow-lift focus-visible:outline-none focus-visible:shadow-focus"
             >
               <div className="flex items-start justify-between gap-3">
