@@ -32,7 +32,7 @@ interface TimerCardProps {
 }
 
 const CONTROL =
-  "inline-flex h-14 items-center justify-center gap-2 rounded-[18px] px-7 text-16 font-medium transition-[filter,transform,background-color,color] duration-[var(--duration-ui)] hover:brightness-105 focus-visible:outline-none focus-visible:shadow-focus active:scale-[0.97]";
+  "inline-flex h-14 items-center justify-center gap-2 rounded-[18px] px-7 text-16 font-medium transition-[filter,transform,background-color,color] duration-[var(--duration-ui)] hover:scale-[1.02] hover:brightness-105 focus-visible:outline-none focus-visible:shadow-focus active:scale-[0.97]";
 
 /**
  * The single timer surface used by both the dashboard column and /timer.
@@ -70,7 +70,7 @@ export function TimerCard({
     <section
       aria-label="Study timer"
       className={cn(
-        "timer-surface timer-card card-surface relative flex flex-col overflow-hidden rounded-[28px] bg-card text-ink shadow-card",
+        "timer-surface timer-card card-surface card-lift relative flex flex-col overflow-hidden rounded-[28px] bg-card text-ink shadow-card",
         "dark:border dark:border-white/6 dark:shadow-none",
         variant === "card"
           ? "p-6 sm:p-8 md:p-10"
@@ -151,7 +151,7 @@ export function TimerCard({
                   onClick={onStart}
                   className={cn(
                     CONTROL,
-                    "min-w-[240px] bg-[color:var(--accent)] text-white"
+                    "morph-in min-w-[240px] bg-[color:var(--accent)] text-white"
                   )}
                 >
                   <Play className="size-4 fill-current" aria-hidden="true" />
@@ -161,11 +161,12 @@ export function TimerCard({
             ) : (
               <>
                 <button
+                  key={running ? "pause" : "resume"}
                   type="button"
                   onClick={running ? onPause : onResume}
                   className={cn(
                     CONTROL,
-                    "bg-[color:var(--amber)] text-[#08233d]"
+                    "morph-in bg-[color:var(--amber)] text-[#08233d]"
                   )}
                 >
                   {running ? (

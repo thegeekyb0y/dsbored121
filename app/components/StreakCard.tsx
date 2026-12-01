@@ -2,6 +2,7 @@
 
 import { Check, Flame } from "kubai-icons-react/line";
 
+import { useCountUp } from "@/app/hooks/useCountUp";
 import type { DayPoint } from "@/app/lib/stats";
 import { formatMinutes } from "@/lib/duration";
 import { cn } from "@/lib/utils";
@@ -17,6 +18,7 @@ export function StreakCard({
   best: number;
   goalHours: number;
 }) {
+  const streakDisplay = useCountUp(streak);
   const todayMinutes = days[days.length - 1]?.minutes ?? 0;
   const goalMinutes = Math.max(1, goalHours * 60);
   const pct = Math.min(100, Math.round((todayMinutes / goalMinutes) * 100));
@@ -28,7 +30,7 @@ export function StreakCard({
   return (
     <section
       aria-label="Streak"
-      className="card-surface rounded-[28px] bg-card p-8 text-ink shadow-card dark:border dark:border-white/6 dark:shadow-none"
+      className="card-lift card-surface flame-hover rounded-[28px] bg-card p-8 text-ink shadow-card dark:border dark:border-white/6 dark:shadow-none"
     >
       <header className="flex items-start justify-between gap-3">
         <h2 className="text-16 font-semibold text-ink">Streak</h2>
@@ -39,11 +41,11 @@ export function StreakCard({
 
       <div className="mt-4 flex items-end gap-3">
         <Flame
-          className="size-9 shrink-0 text-[color:var(--amber)]"
+          className="flame size-9 shrink-0 text-[color:var(--amber)]"
           aria-hidden="true"
         />
-        <p className="text-[56px] font-semibold leading-[0.9] tracking-tight text-ink">
-          {streak}
+        <p className="text-[56px] font-semibold leading-[0.9] tracking-tight text-ink tabular-nums">
+          {streakDisplay}
         </p>
         <p className="pb-1.5 text-14 text-ink-2">day streak</p>
       </div>
@@ -62,11 +64,12 @@ export function StreakCard({
           return (
             <li key={day.date} className="flex flex-col items-center gap-1.5">
               <span
+                style={{ animationDelay: `${index * 50}ms` }}
                 aria-label={`${day.day}: ${
                   done ? "studied" : isToday ? "today, not yet" : "missed"
                 }`}
                 className={cn(
-                  "inline-flex size-7 items-center justify-center rounded-full border-2",
+                  "dot-pop inline-flex size-7 items-center justify-center rounded-full border-2",
                   done
                     ? "border-[color:var(--accent)] bg-[color:var(--accent)] text-white"
                     : isToday

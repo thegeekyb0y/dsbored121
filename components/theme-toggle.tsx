@@ -38,11 +38,26 @@ export function ThemeToggle({ className }: { className?: string }) {
       aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
       title={dark ? "Light theme" : "Dark theme"}
       className={cn(
-        "inline-flex size-9 items-center justify-center rounded-card text-text-2 transition-colors duration-[var(--duration-ui)] hover:bg-surface-2 hover:text-text focus-visible:outline-none focus-visible:shadow-focus",
+        "inline-flex size-9 items-center justify-center rounded-card text-text-2 transition-colors duration-200 hover:bg-surface-2 hover:text-text focus-visible:outline-none focus-visible:shadow-focus",
         className
       )}
     >
-      {dark ? <Sun className="size-4" /> : <Moon className="size-4" />}
+      <span className="relative inline-flex size-4 items-center justify-center">
+        <Sun
+          aria-hidden="true"
+          className={cn(
+            "absolute size-4 transition-[transform,opacity] duration-200 ease-out",
+            dark ? "rotate-0 scale-100 opacity-100" : "-rotate-90 scale-50 opacity-0"
+          )}
+        />
+        <Moon
+          aria-hidden="true"
+          className={cn(
+            "absolute size-4 transition-[transform,opacity] duration-200 ease-out",
+            dark ? "rotate-90 scale-50 opacity-0" : "rotate-0 scale-100 opacity-100"
+          )}
+        />
+      </span>
     </button>
   );
 }

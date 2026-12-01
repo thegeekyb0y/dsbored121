@@ -41,17 +41,17 @@ export default function Home() {
       </div>
 
       <div className="dashboard-grid">
-        <aside className="dashboard-calendar-col">
+        <aside className="dashboard-calendar-col reveal">
           <div className="dashboard-calendar-inner">
             {wide ? <DayCalendar /> : null}
           </div>
         </aside>
 
-        <div className="dashboard-timer">
+        <div className="dashboard-timer reveal" style={{ animationDelay: "60ms" }}>
           <TimerPanel variant="card" />
         </div>
 
-        <div className="dashboard-rail">
+        <div className="dashboard-rail reveal" style={{ animationDelay: "120ms" }}>
           <AuthGate
             title="Unlock insights"
             description="See your streaks and weekly progress."
@@ -60,7 +60,7 @@ export default function Home() {
           </AuthGate>
         </div>
 
-        <div className="dashboard-tasks">
+        <div className="dashboard-tasks reveal" style={{ animationDelay: "180ms" }}>
           <AuthGate
             title="Unlock tasks"
             description="Track your assignments and deadlines."

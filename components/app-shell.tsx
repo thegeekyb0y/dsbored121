@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { signIn, useSession } from "next-auth/react";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ChartLine,
   LayoutDashboard,
@@ -55,6 +55,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const canvas = pathname === "/dashboard";
 
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
+  const navRef = useRef<HTMLElement>(null);
+  const [pill, setPill] = useState<{ left: number; width: number } | null>(null);
   const [customiseOpen, setCustomiseOpen] = useState(false);
 
   useEffect(() => {
@@ -65,6 +67,25 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const isActive = (href: string) =>
     pathname === href || pathname.startsWith(`${href}/`);
+
+  // Sliding pill: measure the active link after paint and on resize.
+  useEffect(() => {
+    const update = () => {
+      const nav = navRef.current;
+      if (!nav) return;
+      const el = nav.querySelector<HTMLElement>(
+        `[data-active="true"]`
+      );
+      if (!el) return;
+      setPill({ left: el.offsetLeft, width: el.offsetWidth });
+    };
+    const frame = requestAnimationFrame(update);
+    window.addEventListener("resize", update);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("resize", update);
+    };
+  }, [pathname]);
 
   const updateSettings = (patch: Partial<Settings>) => {
     setSettings((current) => {
@@ -180,25 +201,40 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Link>
 
           <nav
+            ref={navRef}
             aria-label="Main"
             className={cn(
-              "flex items-center gap-1 rounded-full p-1",
-              canvas
-                ? `${CANVAS_PILL} backdrop-blur-md`
-                : "bg-surface-2"
+              "relative flex items-center gap-1 rounded-full p-1",
+              canvas ? `${CANVAS_PILL} backdrop-blur-md` : "bg-surface-2"
             )}
           >
+            {pill ? (
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "absolute inset-y-1 left-0 rounded-full transition-[transform,width] duration-200 ease-out",
+                  canvas ? "bg-white" : "bg-surface shadow-card dark:shadow-none"
+                )}
+                style={{
+                  width: `${pill.width}px`,
+                  transform: `translateX(${pill.left}px)`,
+                }}
+              />
+            ) : null}
             {NAV.map((item) => {
               const active = isActive(item.href);
               return (
                 <Link
                   key={item.href}
                   href={item.href}
+                  data-active={active ? "true" : "false"}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "rounded-full px-4 py-2 text-14 transition-colors duration-[var(--duration-ui)] focus-visible:outline-none focus-visible:shadow-focus",
+                    "relative z-10 rounded-full px-4 py-2 text-14 transition-colors duration-[var(--duration-ui)] focus-visible:outline-none focus-visible:shadow-focus",
                     active
-                      ? "bg-white text-[#08233d]"
+                      ? canvas
+                        ? "text-[#08233d]"
+                        : "text-text"
                       : canvas
                         ? `${CANVAS_MUTED} ${CANVAS_HOVER}`
                         : "text-text-2 hover:bg-surface hover:text-text"

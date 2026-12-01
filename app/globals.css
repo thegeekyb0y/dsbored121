@@ -735,3 +735,132 @@
     transition-duration: 0.01ms !important;
   }
 }
+/* ---------------------------------------------------------------------------
+   Micro-interactions. Unlayered so they win over the utilities they replace.
+--------------------------------------------------------------------------- */
+:root {
+  --focus: #0e7ce0;
+}
+
+@keyframes kraked-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.reveal {
+  animation: kraked-rise 420ms var(--ease-out) both;
+}
+
+@keyframes kraked-bar-grow {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+.bar-grow {
+  transform-origin: bottom;
+  animation: kraked-bar-grow 520ms var(--ease-out) both;
+}
+
+@keyframes kraked-dot-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.dot-pop {
+  animation: kraked-dot-pop 320ms var(--ease-out) both;
+}
+
+@keyframes kraked-flicker {
+  0%,
+  100% {
+    transform: rotate(-2deg) scale(1);
+  }
+  50% {
+    transform: rotate(2deg) scale(1.06);
+  }
+}
+
+.flame-hover:hover .flame {
+  animation: kraked-flicker 900ms ease-in-out infinite;
+}
+
+@keyframes kraked-task-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.task-row {
+  animation: kraked-task-in 200ms var(--ease-out) both;
+}
+
+@keyframes kraked-check-in {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+[data-slot="checkbox"][data-state="checked"] svg {
+  animation: kraked-check-in 180ms var(--ease-out);
+}
+
+@keyframes kraked-morph {
+  from {
+    opacity: 0.4;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.morph-in {
+  animation: kraked-morph 160ms var(--ease-out);
+}
+
+.card-lift {
+  transition:
+    transform 200ms var(--ease-out),
+    box-shadow 200ms var(--ease-out);
+}
+
+.card-lift:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lift);
+}
+
+.card-lift:focus-within {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lift);
+}

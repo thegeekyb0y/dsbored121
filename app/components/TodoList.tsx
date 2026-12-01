@@ -535,7 +535,7 @@ export default function TodoList() {
                     return (
                       <li
                         key={todo.id}
-                        className="group flex items-start gap-3 border-b border-hairline py-3 transition-colors duration-[var(--duration-ui)] last:border-b-0 hover:bg-tint/60"
+                        className="task-row group flex items-start gap-3 border-b border-hairline py-3 transition-colors duration-[var(--duration-ui)] last:border-b-0 hover:bg-tint/60"
                       >
                         <Checkbox
                           checked={todo.completed}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useCountUp } from "@/app/hooks/useCountUp";
 import type { ActivityPoint, DayPoint } from "@/app/lib/stats";
 import { formatMinutes } from "@/lib/duration";
 import { cn } from "@/lib/utils";
@@ -18,6 +19,7 @@ export function LastSevenDays({
   monthActivity: ActivityPoint[];
 }) {
   const total = days.reduce((sum, day) => sum + day.minutes, 0);
+  const totalDisplay = useCountUp(total);
   const max = Math.max(...days.map((day) => day.minutes), 1);
   const todayIndex = days.length - 1;
   const peakIndex = days.reduce(
@@ -43,12 +45,12 @@ export function LastSevenDays({
   return (
     <section
       aria-label="Last 7 days"
-      className="card-surface rounded-[28px] bg-card p-8 text-ink shadow-card dark:border dark:border-white/6 dark:shadow-none"
+      className="card-lift card-surface rounded-[28px] bg-card p-8 text-ink shadow-card dark:border dark:border-white/6 dark:shadow-none"
     >
       <h2 className="text-16 font-semibold text-ink">Last 7 days</h2>
 
       <p className="mt-4 text-32 font-semibold tracking-tight text-ink">
-        {formatMinutes(total)}
+        {formatMinutes(totalDisplay)}
       </p>
       {delta !== null ? (
         <p
@@ -78,9 +80,10 @@ export function LastSevenDays({
                 </span>
               ) : null}
               <div
-                className="w-full rounded-[10px] transition-[height] duration-[var(--duration-ui)]"
+                className="bar-grow w-full rounded-[10px] transition-[height] duration-[var(--duration-ui)]"
                 style={{
                   height: `${height}%`,
+                  animationDelay: `${index * 40}ms`,
                   backgroundColor:
                     index === peakIndex
                       ? "var(--accent)"
