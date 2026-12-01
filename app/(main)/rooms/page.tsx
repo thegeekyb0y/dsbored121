@@ -6,10 +6,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Calendar, LogIn, Plus, Users } from "lucide-react";
 
+import { RoomDialog } from "@/app/components/rooms/RoomDialog";
+import { RoomsSkeleton } from "@/app/components/RoomsSkeleton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { RoomsSkeleton } from "@/app/components/RoomsSkeleton";
 
 interface Room {
   code: string;
@@ -19,11 +20,14 @@ interface Room {
   joinedAt: string;
 }
 
+type DialogState = { tab: "create" | "join"; code?: string } | null;
+
 export default function RoomsListPage() {
   const { status } = useSession();
   const router = useRouter();
   const [rooms, setRooms] = useState<Room[]>([]);
   const [loading, setLoading] = useState(true);
+  const [dialog, setDialog] = useState<DialogState>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -50,6 +54,40 @@ export default function RoomsListPage() {
       cancelled = true;
     };
   }, [status]);
+
+  // Deep links: /rooms?dialog=create|join&code=XXXX
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const value = params.get("dialog");
+    if (value !== "create" && value !== "join") return;
+
+    const code = params.get("code") ?? undefined;
+    const frame = requestAnimationFrame(() => setDialog({ tab: value, code }));
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
+  const openDialog = (tab: "create" | "join", code?: string) => {
+    setDialog({ tab, code });
+    const params = new URLSearchParams({ dialog: tab });
+    if (code) params.set("code", code);
+    router.replace(`/rooms?${params.toString()}`, { scroll: false });
+  };
+
+  const closeDialog = () => {
+    setDialog(null);
+    router.replace("/rooms", { scroll: false });
+  };
+
+  const dialogProps = {
+    open: dialog !== null,
+    tab: dialog?.tab ?? ("create" as const),
+    initialCode: dialog?.code,
+    onOpenChange: (open: boolean) => {
+      if (!open) closeDialog();
+    },
+    onTabChange: (tab: "create" | "join") =>
+      openDialog(tab, tab === "join" ? dialog?.code : undefined),
+  };
 
   if (status === "unauthenticated") {
     return (
@@ -84,9 +122,17 @@ export default function RoomsListPage() {
                 : `You are in ${rooms.length} ${rooms.length === 1 ? "room" : "rooms"}.`}
           </p>
         </div>
-        <Button onClick={() => router.push("/rooms/new")}>
-          <Plus /> New room
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="secondary"
+            onClick={() => openDialog("join")}
+          >
+            Join with code
+          </Button>
+          <Button onClick={() => openDialog("create")}>
+            <Plus /> New room
+          </Button>
+        </div>
       </header>
 
       {loading ? (
@@ -104,12 +150,12 @@ export default function RoomsListPage() {
             </p>
           </CardHeader>
           <CardContent className="flex flex-wrap justify-center gap-3">
-            <Button onClick={() => router.push("/rooms/new")}>
+            <Button onClick={() => openDialog("create")}>
               <Plus /> Create room
             </Button>
             <Button
               variant="secondary"
-              onClick={() => router.push("/rooms/new?tab=join")}
+              onClick={() => openDialog("join")}
             >
               Join room
             </Button>
@@ -165,7 +211,7 @@ export default function RoomsListPage() {
 
           <button
             type="button"
-            onClick={() => router.push("/rooms/new")}
+            onClick={() => openDialog("create")}
             className="flex min-h-[12rem] flex-col items-center justify-center gap-2 rounded-panel border border-dashed border-line-strong bg-surface-2/40 p-6 text-center transition-colors duration-[var(--duration-ui)] hover:bg-surface-2 focus-visible:outline-none focus-visible:shadow-focus"
           >
             <span className="inline-flex size-10 items-center justify-center rounded-card bg-surface text-text-2">
@@ -180,6 +226,8 @@ export default function RoomsListPage() {
           </button>
         </div>
       )}
+
+      <RoomDialog {...dialogProps} />
     </div>
   );
 }
