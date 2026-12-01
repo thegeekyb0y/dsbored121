@@ -1,13 +1,21 @@
 "use client";
 
 import { useSession } from "next-auth/react";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 
 import ModeSelector from "@/app/components/ModeSelector";
 import SubjectSelect from "@/app/components/SubjectSelect";
 import { TimerCard } from "@/app/components/TimerCard";
 import UnifiedTimer from "@/app/components/UnifiedTimer";
 import { cachedJson } from "@/lib/client-cache";
+import { formatDuration } from "@/lib/format-duration";
+import {
+  clearSessionHandoff,
+  takeSessionHandoff,
+  type SessionHandoff,
+} from "@/lib/session-handoff";
 import { NO_SUBJECT_LABEL } from "@/lib/subject-colors";
 
 type RestoredSession = {
@@ -28,16 +36,88 @@ type RestoredSession = {
  */
 export function TimerPanel({ variant = "page" }: { variant?: "page" | "card" }) {
   const { status } = useSession();
+  const router = useRouter();
   const [mode, setMode] = useState<"focus" | "pomodoro">("focus");
   const [subject, setSubject] = useState("");
   const [restored, setRestored] = useState<RestoredSession | null>(null);
   const [startedByUser, setStartedByUser] = useState(false);
   const userStartedRef = useRef(false);
+  const handoffHandledRef = useRef(false);
 
   useEffect(() => {
     if (status !== "authenticated") return;
 
     let cancelled = false;
+
+    /**
+     * A reload wrote a handoff marker before it unloaded. The session is over:
+     * do not restore it, and make sure the save landed.
+     */
+    const reconcileHandoff = async (handoff: SessionHandoff) => {
+      // The unload beacon may still be in flight; give it a moment.
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+      if (userStartedRef.current) {
+        clearSessionHandoff();
+        return;
+      }
+
+      let label = formatDuration(handoff.elapsed);
+
+      try {
+        const response = await fetch("/api/sessions/active");
+        if (response.ok) {
+          const data = await response.json();
+          const session = data.activeSession;
+
+          if (session) {
+            const serverStartedAt = new Date(session.startedAt).getTime();
+            const sameSession =
+              handoff.startedAt === null ||
+              Math.abs(serverStartedAt - handoff.startedAt) < 15_000;
+
+            // Someone already started a new session: never touch it.
+            if (!sameSession || userStartedRef.current) {
+              clearSessionHandoff();
+              return;
+            }
+
+            const stop = await fetch("/api/sessions/stop", { method: "POST" });
+            if (stop.ok) {
+              const saved = await stop.json().catch(() => null);
+              if (typeof saved?.duration === "number") {
+                label = formatDuration(saved.duration);
+              }
+            }
+          }
+        }
+      } catch {
+        // Offline or rate limited: the beacon was still the best effort.
+      }
+
+      if (userStartedRef.current) {
+        clearSessionHandoff();
+        return;
+      }
+
+      clearSessionHandoff();
+      window.dispatchEvent(new Event("kraked:session-changed"));
+      toast.success(`Previous session saved · ${label}`, {
+        description: "It has been added to your stats.",
+        action: { label: "View stats", onClick: () => router.push("/stats") },
+      });
+    };
+
+    // A StrictMode remount must not run the handoff twice.
+    if (handoffHandledRef.current) return;
+
+    const handoff = takeSessionHandoff();
+    if (handoff) {
+      handoffHandledRef.current = true;
+      void reconcileHandoff(handoff);
+      return () => {
+        cancelled = true;
+      };
+    }
 
     const checkActiveSession = async () => {
       try {
@@ -71,7 +151,7 @@ export function TimerPanel({ variant = "page" }: { variant?: "page" | "card" }) 
     return () => {
       cancelled = true;
     };
-  }, [status]);
+  }, [status, router]);
 
   const handleStartClick = () => {
     userStartedRef.current = true;

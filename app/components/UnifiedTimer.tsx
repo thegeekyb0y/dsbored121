@@ -3,8 +3,11 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import useStopwatch from "@/app/hooks/useStopwatch";
 import { useTimer } from "@/app/hooks/useTimer";
+import { RefreshSessionDialog } from "@/app/components/RefreshSessionDialog";
 import { TimerCard } from "@/app/components/TimerCard";
 import { invalidateCache } from "@/lib/client-cache";
+import { formatDuration } from "@/lib/format-duration";
+import { markSessionHandoff } from "@/lib/session-handoff";
 import { NO_SUBJECT_LABEL } from "@/lib/subject-colors";
 
 const FOCUS_GOAL_SECONDS = 45 * 60;
@@ -50,6 +53,7 @@ export default function UnifiedTimer({
   const [sessionStartedAt, setSessionStartedAt] = useState<number | null>(
     initialStartedAt ? new Date(initialStartedAt).getTime() : null
   );
+  const [refreshPromptOpen, setRefreshPromptOpen] = useState(false);
 
   // Restored sessions paint as paused/running straight away; a fresh idle card
   // paints as idle. Both are known before any network round-trip.
@@ -60,6 +64,9 @@ export default function UnifiedTimer({
   const completionCalledRef = useRef(false);
   const seededRef = useRef(false);
   const autoStartedRef = useRef(false);
+  const handedOffRef = useRef(false);
+  const elapsedRef = useRef(0);
+  const startedAtRef = useRef<number | null>(sessionStartedAt);
   const handleStartRef = useRef<() => Promise<void>>(async () => {});
   const handleStopRef = useRef<() => Promise<void>>(async () => {});
 
@@ -72,24 +79,6 @@ export default function UnifiedTimer({
     seededRef.current = true;
     startTimer();
   }, [initialRunning, mode, startTimer]);
-
-  // Warn before leaving with an unsaved session so it is not left dangling.
-  useEffect(() => {
-    if (isGuest) return;
-
-    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (!sessionActive) return;
-      e.preventDefault();
-      e.returnValue = "";
-      const blob = new Blob([JSON.stringify({})], {
-        type: "application/json",
-      });
-      navigator.sendBeacon("/api/sessions/stop", blob);
-    };
-
-    window.addEventListener("beforeunload", handleBeforeUnload);
-    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
-  }, [sessionActive, isGuest]);
 
   const isInitialState =
     mode === "focus"
@@ -122,6 +111,7 @@ export default function UnifiedTimer({
 
   const handleStop = async () => {
     pauseTimer();
+    setRefreshPromptOpen(false);
     const durationToSave =
       mode === "focus"
         ? stopwatch.elapsedSeconds
@@ -217,25 +207,118 @@ export default function UnifiedTimer({
           minute: "2-digit",
         });
 
+  // The unload handlers read the latest values from here.
+  useEffect(() => {
+    elapsedRef.current = elapsedSeconds;
+    startedAtRef.current = sessionStartedAt;
+  }, [elapsedSeconds, sessionStartedAt]);
+
+  // Refreshing or closing the tab saves what was studied, silently. There is
+  // no native prompt: the browser would only offer its own generic text.
+  useEffect(() => {
+    if (isGuest || !sessionActive) return;
+
+    const handlePageHide = () => {
+      if (handedOffRef.current) return;
+      handedOffRef.current = true;
+
+      const queued = navigator.sendBeacon(
+        "/api/sessions/stop",
+        new Blob([JSON.stringify({})], { type: "application/json" })
+      );
+      // Only claim a handoff if the browser accepted the save. If it did not,
+      // the next load restores the still-active session instead.
+      if (queued) markSessionHandoff(elapsedRef.current, startedAtRef.current);
+    };
+
+    window.addEventListener("pagehide", handlePageHide);
+    return () => window.removeEventListener("pagehide", handlePageHide);
+  }, [isGuest, sessionActive]);
+
+  // The browser reload shortcut is interceptable, so that path gets a real
+  // confirmation. The reload button itself is not — it saves and reloads.
+  useEffect(() => {
+    if (isGuest || !sessionActive) return;
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      const key = event.key.toLowerCase();
+      const isReload =
+        key === "f5" || ((event.ctrlKey || event.metaKey) && key === "r");
+      if (!isReload) return;
+
+      event.preventDefault();
+      event.stopPropagation();
+      setRefreshPromptOpen(true);
+    };
+
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, [isGuest, sessionActive]);
+
+  // Android Chrome otherwise turns a downward swipe into a refresh.
+  useEffect(() => {
+    if (isGuest || !sessionActive) return;
+
+    const root = document.documentElement;
+    root.classList.add("kraked-timer-active");
+    return () => root.classList.remove("kraked-timer-active");
+  }, [isGuest, sessionActive]);
+
   const canStop = elapsedSeconds > 0;
 
+  const handleRefreshConfirm = async () => {
+    setRefreshPromptOpen(false);
+    pauseTimer();
+
+    const elapsed = elapsedSeconds;
+    const startedAt = sessionStartedAt;
+    // Stop the pagehide listener: this path waits for the save itself.
+    setSessionActive(false);
+    handedOffRef.current = true;
+    invalidateCache("active-session");
+
+    if (!isGuest) {
+      try {
+        const response = await fetch("/api/sessions/stop", { method: "POST" });
+        // Only suppress the restore when the save actually happened. If it
+        // failed, the next load should restore the still-running session.
+        if (response.ok) markSessionHandoff(elapsed, startedAt);
+      } catch (error) {
+        console.error("Failed to save before refresh:", error);
+      }
+    }
+
+    window.location.reload();
+  };
+
   return (
-    <TimerCard
-      variant={variant}
-      state={isRunning ? "running" : isInitialState ? "idle" : "paused"}
-      time={formattedTime}
-      isGuest={isGuest}
-      progress={progress}
-      goal={goalLabel}
-      since={since}
-      modeSlot={modeSlot}
-      subjectSlot={subjectSlot}
-      onStart={isInitialState ? handleStart : handleResume}
-      onPause={handlePause}
-      onResume={handleResume}
-      onStop={handleStop}
-      onReset={resetTimer}
-      canStop={canStop}
-    />
+    <>
+      <TimerCard
+        variant={variant}
+        state={isRunning ? "running" : isInitialState ? "idle" : "paused"}
+        time={formattedTime}
+        isGuest={isGuest}
+        progress={progress}
+        goal={goalLabel}
+        since={since}
+        modeSlot={modeSlot}
+        subjectSlot={subjectSlot}
+        onStart={isInitialState ? handleStart : handleResume}
+        onPause={handlePause}
+        onResume={handleResume}
+        onStop={handleStop}
+        onReset={resetTimer}
+        canStop={canStop}
+      />
+
+      {!isGuest ? (
+        <RefreshSessionDialog
+          open={refreshPromptOpen}
+          onOpenChange={setRefreshPromptOpen}
+          elapsedLabel={formatDuration(elapsedSeconds)}
+          onConfirm={handleRefreshConfirm}
+        />
+      ) : null}
+    </>
   );
 }

@@ -1025,3 +1025,9 @@
     backdrop-filter: none !important;
   }
 }
+
+/* A downward swipe must not refresh the page while a session is running. */
+html.kraked-timer-active,
+html.kraked-timer-active body {
+  overscroll-behavior-y: none;
+}
