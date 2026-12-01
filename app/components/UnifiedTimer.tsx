@@ -39,6 +39,12 @@ export default function UnifiedTimer({
   const pomodoro = useTimer(25);
   const completionCalledRef = useRef(false);
   const hasRestoredRef = useRef(false);
+  const handleStopRef = useRef<() => void>(() => {});
+  const restoreActionsRef = useRef<{
+    onSessionRestored?: (tag: string) => void;
+    startTimer: () => void;
+    handleStart: () => void;
+  }>({ startTimer: () => {}, handleStart: () => {} });
 
   useEffect(() => {
     if (isGuest) {
@@ -70,20 +76,18 @@ export default function UnifiedTimer({
           setSessionActive(true);
           hasRestoredRef.current = true;
 
-          if (onSessionRestored) {
-            onSessionRestored(tag);
-          }
+          restoreActionsRef.current.onSessionRestored?.(tag);
 
           if (!isPaused) {
             setTimeout(() => {
-              stopwatch.startTimer();
+              restoreActionsRef.current.startTimer();
             }, 100);
           }
         } else {
           // Mounted without a live session means the user just pressed Start,
           // so begin immediately - a subject is optional. The POST is fired
           // without awaiting so the UI never sits on the loading state.
-          void handleStart();
+          void restoreActionsRef.current.handleStart();
         }
       } catch (error) {
         console.error("Failed to restore session:", error);
@@ -93,8 +97,7 @@ export default function UnifiedTimer({
     };
 
     fetchAndRestoreSession();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [isGuest]);
 
   useEffect(() => {
     if (isGuest) return;
@@ -114,17 +117,6 @@ export default function UnifiedTimer({
     return () => window.removeEventListener("beforeunload", handleBeforeUnload);
   }, [sessionActive, isGuest]);
 
-  // bugfix
-  useEffect(() => {
-    if (mode !== "pomodoro") return;
-    if (pomodoro.timeLeft === pomodoro.initialDuration) {
-      completionCalledRef.current = false;
-    }
-    if (pomodoro.timeLeft === 0 && !completionCalledRef.current) {
-      completionCalledRef.current = true;
-      handleStop();
-    }
-  }, [mode, pomodoro.timeLeft, pomodoro.initialDuration, onComplete]);
 
   const { formattedTime, isRunning, startTimer, pauseTimer, resetTimer } =
     mode === "focus" ? stopwatch : pomodoro;
@@ -181,6 +173,24 @@ export default function UnifiedTimer({
     window.dispatchEvent(new Event("kraked:session-changed"));
   };
 
+  // Keep the latest stop handler reachable from the completion effect without
+  // making that effect depend on a function recreated every render.
+  useEffect(() => {
+    handleStopRef.current = handleStop;
+  });
+
+  // Finishing a pomodoro stops and saves the session once.
+  useEffect(() => {
+    if (mode !== "pomodoro") return;
+    if (pomodoro.timeLeft === pomodoro.initialDuration) {
+      completionCalledRef.current = false;
+    }
+    if (pomodoro.timeLeft === 0 && !completionCalledRef.current) {
+      completionCalledRef.current = true;
+      void handleStopRef.current();
+    }
+  }, [mode, pomodoro.timeLeft, pomodoro.initialDuration]);
+
   const handleStart = async () => {
     startTimer();
     setSessionActive(true);
@@ -195,6 +205,12 @@ export default function UnifiedTimer({
       console.error("Failed to start session:", error);
     }
     window.dispatchEvent(new Event("kraked:session-changed"));
+  };
+
+  restoreActionsRef.current = {
+    onSessionRestored,
+    startTimer: stopwatch.startTimer,
+    handleStart,
   };
 
   if (isInitializing) {

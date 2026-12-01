@@ -9,14 +9,6 @@
   --font-sans: var(--font-manrope);
   --font-display: var(--font-lexend);
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
-  --color-krakedgreen: #053a0d;
-  --color-krakedgreen2: #0f641c;
-  --color-krakedbg: #292727;
-  --color-krakedlight: #cbcacd;
-  --color-krakedyellow: #d89a42;
-  --color-krakedblue: #154162;
-  --color-krakedbrown: #053a0d;
-  --color-krakedblue2: #3b82c6;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -57,7 +49,6 @@
   --color-text-2: var(--text-2);
   --color-text-3: var(--text-3);
   --color-accent-brand: var(--accent-brand);
-  --color-accent-brand-2: var(--accent-brand-2);
   /* Vivid accent spectrum (marketing + data viz). */
   --color-accent-vivid: var(--accent-vivid);
   --color-accent-vivid-2: var(--accent-vivid-2);
@@ -108,15 +99,11 @@
   --shadow-focus: 0 0 0 2px var(--focus);
 
   /* Motion. */
-  --duration-press: 140ms;
   --duration-ui: 180ms;
   --duration-reveal: 520ms;
   --ease-out: cubic-bezier(0.215, 0.61, 0.355, 1);
   --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
 
-  /* Layout. */
-  --container-content: 75.5rem;
-  --container-wide: 67.5rem;
 
   /* Type scale. */
   --text-display-1: clamp(3rem, 6vw, 6.625rem);
@@ -186,7 +173,6 @@
   --track: #e3eefb;
   --tint: #f5f9fe;
   --hairline: #eef3f9;
-  --elevation-card: 0 12px 32px -16px rgb(6 40 100 / 0.45);
   --page-gradient: linear-gradient(
     180deg,
     #0b4a7a 0%,
@@ -200,16 +186,6 @@
     transparent 70%
   );
 
-  /* Default subjects (no purple) */
-  --subject-dsa: #0e7ce0;
-  --subject-dsa-tint: #e6f1fd;
-  --subject-dsa-ink: #0b5aa8;
-  --subject-fullstack: #ffb020;
-  --subject-fullstack-tint: #fff3d6;
-  --subject-fullstack-ink: #8a5a00;
-  --subject-web3: #12b886;
-  --subject-web3-tint: #dff6ee;
-  --subject-web3-ink: #0b7a5a;
 
   /* Light theme is the design target. Phase 1 keeps <html class="dark"> on the
      root until component surfaces are migrated, so shipping this changes no
@@ -224,7 +200,6 @@
   --text-2: #4a484f;
   --text-3: #7c7a83;
   --accent-brand: #0b6bd0;
-  --accent-brand-2: #d89a42;
   /* Landing accents: a real emerald instead of the muddy near-black green,
      plus three supporting hues for scenes and charts. */
   --accent-vivid: #0f7a4f;
@@ -271,9 +246,7 @@
   );
   /* Hero ink + nav tone. Light theme has a dark top, so the copy is light. */
   --hero-title-ink: #f6fafd;
-  --hero-title-accent: #9fd3ff;
   --hero-body-ink: #d3e4f2;
-  --hero-muted-ink: #b9cede;
   --hero-chip-bg: rgb(238 247 255 / 0.1);
   --hero-chip-border: rgb(238 247 255 / 0.16);
   --hero-chip-ink: #dbe9f5;
@@ -371,7 +344,6 @@
   --text-2: #b9b6b1;
   --text-3: #8a8783;
   --accent-brand: #0b6bd0;
-  --accent-brand-2: #d89a42;
   /* Brighter emeralds so the accent reads against charcoal. CTA text flips to
      dark ink, which keeps the contrast above 7:1. */
   --accent-vivid: #34d399;
@@ -433,7 +405,6 @@
   --track: #16324f;
   --tint: #0f2842;
   --hairline: #14293f;
-  --elevation-card: none;
   --page-gradient: linear-gradient(180deg, #04101c 0%, #071d33 100%);
   --page-glow: radial-gradient(
     60% 35% at 85% 0%,
@@ -441,15 +412,6 @@
     transparent 70%
   );
 
-  --subject-dsa: #0e7ce0;
-  --subject-dsa-tint: #123a63;
-  --subject-dsa-ink: #8cc3ff;
-  --subject-fullstack: #ffb020;
-  --subject-fullstack-tint: #3d3318;
-  --subject-fullstack-ink: #ffcf70;
-  --subject-web3: #12b886;
-  --subject-web3-tint: #12392f;
-  --subject-web3-ink: #6fe0b8;
   /* Dashboard aliases win over the shadcn defaults above. */
   --accent: var(--azure);
   --accent-2: var(--cyan);
@@ -469,7 +431,6 @@
   --text-2: var(--ink-2);
   --text-3: var(--ink-3);
   --accent-brand: var(--accent);
-  --accent-brand-2: var(--warm);
   --success: var(--good);
   --warning: var(--warm);
 }
@@ -510,7 +471,6 @@
   --text-2: #4b5563;
   --text-3: #6b7280;
   --accent-brand: #0b6bd0;
-  --accent-brand-2: #d89a42;
   --accent-vivid: #0f7a4f;
   --accent-vivid-2: #c2740b;
   --accent-vivid-3: #0e7ce0;

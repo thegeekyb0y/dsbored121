@@ -96,7 +96,9 @@ export async function getClientIdentifier(
     if (session?.user?.id) {
       return `user:${session.user.id}`;
     }
-  } catch (error) {}
+  } catch {
+    // Fall back to the IP when the session cannot be read.
+  }
 
   return `ip:${getClientIp(request)}`;
 }

@@ -5,7 +5,9 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { ArrowLeft, Save, User } from "lucide-react";
+
 import { AVATARS } from "@/lib/constants";
+import { cn } from "@/lib/utils";
 
 export default function ProfilePage() {
   const { data: session, status, update } = useSession();
@@ -63,7 +65,7 @@ export default function ProfilePage() {
       await update();
       router.refresh();
       alert("Profile updated!");
-    } catch (error) {
+    } catch {
       alert("Error saving profile");
     } finally {
       setIsSaving(false);
@@ -72,137 +74,155 @@ export default function ProfilePage() {
 
   if (status === "loading" || isLoading) {
     return (
-      <div className="flex h-screen items-center justify-center text-text-3">
-        Loading...
+      <div className="flex h-60 items-center justify-center text-14 text-ink-3">
+        Loading…
       </div>
     );
   }
 
   if (!session) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
-        <p className="text-xl text-text-2">
-          Please log in to edit your profile.
-        </p>
+      <div className="mx-auto mt-16 w-full max-w-sm rounded-[28px] bg-card p-8 text-center text-ink shadow-card dark:border dark:border-white/6 dark:shadow-none">
+        <p className="text-14 text-ink-2">Please log in to edit your profile.</p>
         <button
+          type="button"
           onClick={() => router.push("/api/auth/signin")}
-          className="rounded-card bg-accent-brand px-6 py-3 text-white font-semibold focus-visible:outline-none focus-visible:shadow-focus"
+          className="mt-4 inline-flex h-11 items-center justify-center rounded-pill bg-[color:var(--accent)] px-5 text-14 font-medium text-white transition-[filter] duration-[var(--duration-ui)] hover:brightness-110 focus-visible:outline-none focus-visible:shadow-focus"
         >
-          Log In
+          Log in
         </button>
       </div>
     );
   }
 
   return (
-    <div className="max-w-5xl mx-auto py-12 px-4 sm:px-6">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-8">
-        <div className="flex items-center gap-4">
+    <div className="mx-auto w-full max-w-5xl py-6 md:py-10">
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
           <button
+            type="button"
             onClick={() => router.back()}
-            className="p-2 hover:bg-white/10 rounded-full transition"
+            aria-label="Go back"
+            className="inline-flex size-9 items-center justify-center rounded-full text-ink-2 transition-colors duration-[var(--duration-ui)] hover:bg-[color:var(--tint)] hover:text-ink focus-visible:outline-none focus-visible:shadow-focus"
           >
-            <ArrowLeft className="w-6 h-6 text-text-2" />
+            <ArrowLeft className="size-5" />
           </button>
-          <h1 className="text-3xl font-bold text-text">Edit Profile</h1>
+          <h1 className="text-32 font-semibold text-ink">Edit profile</h1>
         </div>
+
         <button
+          type="button"
           onClick={handleSave}
           disabled={isSaving}
-          className="flex items-center gap-2 bg-krakedgreen2 hover:bg-green-700 text-text px-6 py-2.5 font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-lg hover:shadow-green-500/20"
+          className="inline-flex h-11 items-center gap-2 rounded-pill bg-[color:var(--accent)] px-5 text-14 font-medium text-white transition-[filter,transform] duration-[var(--duration-ui)] hover:scale-[1.02] hover:brightness-110 focus-visible:outline-none focus-visible:shadow-focus active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50"
         >
           {isSaving ? (
-            "Saving..."
+            "Saving…"
           ) : (
             <>
-              <Save className="w-4 h-4" />
-              Save Changes
+              <Save className="size-4" />
+              Save changes
             </>
           )}
         </button>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Left Column: Avatar Selection */}
-        <div className="lg:col-span-2 space-y-8">
-          <div className="bg-surface border-t-3 border-gray-500 hover:border-green-600 p-6">
-            <h2 className="text-xl font-semibold text-text mb-4 flex items-center gap-2">
-              <User className="w-5 h-5 text-text-2" />
-              Choose Avatar
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div className="lg:col-span-2">
+          <section className="card-surface rounded-[28px] bg-card p-8 text-ink shadow-card dark:border dark:border-white/6 dark:shadow-none">
+            <h2 className="flex items-center gap-2 text-16 font-semibold text-ink">
+              <User className="size-5 text-ink-2" />
+              Choose an avatar
             </h2>
 
-            <div className="grid grid-cols-4 sm:grid-cols-5 gap-4">
-              {AVATARS.map((avatar) => (
-                <button
-                  key={avatar.id}
-                  onClick={() => setSelectedAvatar(avatar.id)}
-                  className={`group relative aspect-square  overflow-hidden border-3 transition-all duration-200 ${
-                    selectedAvatar === avatar.id
-                      ? "border-green-500 scale-105 shadow-[0_0_15px_rgba(34,197,94,0.3)] rounded-full"
-                      : "border-transparent bg-surface-2 hover:border-line-strong rounded-full"
-                  }`}
-                >
-                  <Image
-                    src={avatar.src}
-                    alt={avatar.label}
-                    fill
-                    className="object-cover transition-transform group-hover:scale-110"
-                    sizes="(max-width: 768px) 25vw, 15vw"
-                  />
-                  {selectedAvatar === avatar.id && (
-                    <div className="absolute inset-0 bg-accent-brand/20" />
-                  )}
-                </button>
-              ))}
+            <div className="mt-6 grid grid-cols-4 gap-4 sm:grid-cols-5">
+              {AVATARS.map((avatar) => {
+                const selected = selectedAvatar === avatar.id;
+                return (
+                  <button
+                    key={avatar.id}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => setSelectedAvatar(avatar.id)}
+                    className={cn(
+                      "group relative aspect-square overflow-hidden rounded-full border-[3px] transition-[border-color,transform] duration-[var(--duration-ui)] focus-visible:outline-none focus-visible:shadow-focus",
+                      selected
+                        ? "border-[color:var(--accent)]"
+                        : "border-transparent hover:border-[color:var(--hairline)]"
+                    )}
+                  >
+                    <Image
+                      src={avatar.src}
+                      alt={avatar.label}
+                      fill
+                      className="object-cover transition-transform duration-200 group-hover:scale-105"
+                      sizes="(max-width: 768px) 25vw, 15vw"
+                    />
+                    {selected ? (
+                      <span className="absolute inset-0 bg-[color:var(--accent)]/15" />
+                    ) : null}
+                  </button>
+                );
+              })}
             </div>
-          </div>
+          </section>
         </div>
 
-        {/* Right Column: Text Fields */}
-        <div className="space-y-6">
-          <div className="bg-surface border-gray-500 border-t-3 hover:border-green-600 p-6 space-y-5">
+        <div>
+          <section className="card-surface space-y-5 rounded-[28px] bg-card p-8 text-ink shadow-card dark:border dark:border-white/6 dark:shadow-none">
             <div>
-              <label className="block text-sm font-medium text-text-3 mb-2">
-                Display Name
+              <label
+                htmlFor="display-name"
+                className="mb-2 block text-12 font-medium text-ink-2"
+              >
+                Display name
               </label>
               <input
+                id="display-name"
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full p-3 bg-surface-2 border rounded-card border-line focus-visible:shadow-focus   outline-none text-text transition-all placeholder:text-text-3"
-                placeholder="Your Name"
+                placeholder="Your name"
+                className="h-11 w-full rounded-card border border-[color:var(--hairline)] bg-[color:var(--tint)] px-3 text-14 text-ink placeholder:text-ink-3 transition-colors duration-[var(--duration-ui)] focus:border-[color:var(--accent)] focus:outline-none focus-visible:shadow-focus"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-text-3 mb-2">
+              <label
+                htmlFor="status"
+                className="mb-2 block text-12 font-medium text-ink-2"
+              >
                 Status
               </label>
               <input
+                id="status"
                 type="text"
                 value={userStatus}
                 onChange={(e) => setUserStatus(e.target.value)}
-                placeholder="e.g. Grinding Algorithms ⚡️"
-                className="w-full p-3 rounded-card bg-surface-2 border border-line focus-visible:shadow-focus   outline-none text-text transition-all placeholder:text-text-3"
+                placeholder="e.g. Grinding algorithms"
+                className="h-11 w-full rounded-card border border-[color:var(--hairline)] bg-[color:var(--tint)] px-3 text-14 text-ink placeholder:text-ink-3 transition-colors duration-[var(--duration-ui)] focus:border-[color:var(--accent)] focus:outline-none focus-visible:shadow-focus"
               />
-              <p className="text-xs text-text-3 mt-1.5">
+              <p className="mt-1.5 text-12 text-ink-3">
                 Visible to others in study rooms.
               </p>
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-text-3 mb-2">
+              <label
+                htmlFor="bio"
+                className="mb-2 block text-12 font-medium text-ink-2"
+              >
                 Bio
               </label>
               <textarea
+                id="bio"
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
-                placeholder="Tell us about yourself..."
-                className="w-full p-3 rounded-card bg-surface-2 border border-line focus-visible:shadow-focus   outline-none text-text transition-all min-h-[120px] resize-none placeholder:text-text-3"
+                placeholder="Tell us about yourself…"
+                className="min-h-[120px] w-full resize-none rounded-card border border-[color:var(--hairline)] bg-[color:var(--tint)] p-3 text-14 text-ink placeholder:text-ink-3 transition-colors duration-[var(--duration-ui)] focus:border-[color:var(--accent)] focus:outline-none focus-visible:shadow-focus"
               />
             </div>
-          </div>
+          </section>
         </div>
       </div>
     </div>
