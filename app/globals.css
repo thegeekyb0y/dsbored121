@@ -925,6 +925,16 @@
   to { opacity: 0; }
 }
 
+/* Dark blur with a cyan bloom behind the card, so the dialog feels lit from
+   above rather than pasted onto a flat scrim. */
+.room-dialog-overlay {
+  background-color: rgb(4 18 40 / 0.45);
+  background-image: var(--dialog-glow);
+  background-repeat: no-repeat;
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+
 .room-dialog-overlay[data-state="open"] {
   animation: room-overlay-in 180ms ease-out;
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, Copy } from "kubai-icons-react/line";
+import { Check, Copy, TriangleAlert } from "kubai-icons-react/line";
 
 import { copyText } from "@/lib/clipboard";
 import { cn } from "@/lib/utils";
@@ -40,17 +40,27 @@ export function CopyButton({
   };
 
   const copied = state === "copied";
+  const failed = state === "error";
 
   return (
     <button
       type="button"
       onClick={handleCopy}
-      aria-label={copied ? copiedLabel : label}
+      aria-label={
+        failed
+          ? "Copy failed. Press Ctrl+C to copy."
+          : copied
+            ? copiedLabel
+            : label
+      }
+      title={failed ? "Copy failed. Press Ctrl+C to copy." : undefined}
       className={cn(
-        "group inline-flex h-9 items-center justify-center gap-2 rounded-pill px-3 text-12 font-medium transition-[background-color,color,transform] duration-[var(--duration-ui)] focus-visible:outline-none focus-visible:shadow-focus active:scale-[0.97]",
+        "group inline-flex h-9 items-center justify-center gap-2 rounded-pill border px-3 text-12 font-medium transition-[background-color,border-color,color,transform] duration-[var(--duration-ui)] focus-visible:outline-none focus-visible:shadow-focus active:scale-[0.97]",
         copied
-          ? "bg-[color:var(--mint)] text-[#08233d]"
-          : "bg-[color:var(--tint)] text-ink-2 hover:text-ink dark:bg-white/10 dark:text-white/80 dark:hover:text-white",
+          ? "border-[color:var(--mint)] bg-[color:var(--mint)] text-[#08233d]"
+          : failed
+            ? "border-[color:var(--danger)]/30 bg-[color:var(--danger)]/10 text-[color:var(--danger)]"
+            : "border-[color:var(--line)] bg-[color:var(--surface-2)] text-[color:var(--ink)] hover:border-[color:var(--line-strong)]",
         iconOnly && "w-9 px-0",
         className
       )}
@@ -60,7 +70,9 @@ export function CopyButton({
           aria-hidden="true"
           className={cn(
             "absolute size-4 transition-[transform,opacity] duration-[180ms] ease-out",
-            copied ? "rotate-45 scale-50 opacity-0" : "rotate-0 scale-100 opacity-100"
+            copied || failed
+              ? "rotate-45 scale-50 opacity-0"
+              : "rotate-0 scale-100 opacity-100"
           )}
         />
         <Check
@@ -68,6 +80,13 @@ export function CopyButton({
           className={cn(
             "absolute size-4 transition-[transform,opacity] duration-[180ms] ease-out",
             copied ? "rotate-0 scale-100 opacity-100" : "-rotate-45 scale-50 opacity-0"
+          )}
+        />
+        <TriangleAlert
+          aria-hidden="true"
+          className={cn(
+            "absolute size-4 transition-[transform,opacity] duration-[180ms] ease-out",
+            failed ? "scale-100 opacity-100" : "scale-50 opacity-0"
           )}
         />
       </span>
@@ -81,12 +100,16 @@ export function CopyButton({
             )}
           >
             <span className="block leading-4">
-              {state === "error" ? "Press Ctrl+C" : label}
+              {failed ? "Press Ctrl+C" : label}
             </span>
             <span className="block leading-4">{copiedLabel}</span>
           </span>
         </span>
       )}
+
+      <span role="status" aria-live="polite" className="sr-only">
+        {copied ? copiedLabel : failed ? "Copy failed. Press Ctrl+C to copy." : ""}
+      </span>
     </button>
   );
 }

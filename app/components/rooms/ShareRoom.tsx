@@ -64,7 +64,7 @@ export function ShareRoom({
         </p>
       </div>
 
-      <div className="mt-6 rounded-[18px] border border-[color:var(--hairline)] bg-[color:var(--tint)] p-4">
+      <div className="mt-6 rounded-[18px] border border-[color:var(--line)] bg-[color:var(--surface-2)] p-4">
         <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-ink-2">
           Room code
         </p>
@@ -83,7 +83,7 @@ export function ShareRoom({
         </div>
       </div>
 
-      <div className="mt-3 rounded-[18px] border border-[color:var(--hairline)] p-4">
+      <div className="mt-3 rounded-[18px] border border-[color:var(--line)] bg-[color:var(--surface)] p-4">
         <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-ink-2">
           Invite link
         </p>
@@ -105,7 +105,7 @@ export function ShareRoom({
         <button
           type="button"
           onClick={share}
-          className="inline-flex h-11 items-center gap-2 rounded-pill border border-[color:var(--hairline)] px-4 text-14 font-medium text-ink-2 transition-colors duration-[var(--duration-ui)] hover:text-ink focus-visible:outline-none focus-visible:shadow-focus"
+          className="inline-flex h-11 items-center gap-2 rounded-pill border border-[color:var(--line)] bg-[color:var(--surface-2)] px-4 text-14 font-medium text-ink transition-colors duration-[var(--duration-ui)] hover:bg-[color:var(--surface-3)] focus-visible:outline-none focus-visible:shadow-focus"
         >
           <Share2 className="size-4" aria-hidden="true" />
           Share
@@ -115,7 +115,7 @@ export function ShareRoom({
           <button
             type="button"
             onClick={onDone}
-            className="inline-flex h-11 items-center rounded-pill px-4 text-14 font-medium text-ink-2 transition-colors duration-[var(--duration-ui)] hover:bg-[color:var(--tint)] hover:text-ink focus-visible:outline-none focus-visible:shadow-focus"
+            className="inline-flex h-11 items-center rounded-pill px-4 text-14 font-medium text-ink-2 transition-colors duration-[var(--duration-ui)] hover:bg-[color:var(--surface-2)] hover:text-ink focus-visible:outline-none focus-visible:shadow-focus"
           >
             Done
           </button>
