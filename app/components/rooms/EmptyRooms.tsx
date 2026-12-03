@@ -12,7 +12,7 @@ import { joinRoom } from "@/app/lib/rooms-client";
 import { Button } from "@/components/ui/button";
 
 interface EmptyRoomsProps {
-  onCreate: () => void;
+  onCreate: (trigger: HTMLElement) => void;
 }
 
 export function EmptyRooms({ onCreate }: EmptyRoomsProps) {
@@ -61,7 +61,10 @@ export function EmptyRooms({ onCreate }: EmptyRoomsProps) {
             </p>
           </div>
 
-          <Button onClick={onCreate} className="h-12 w-full sm:w-fit">
+          <Button
+            onClick={(event) => onCreate(event.currentTarget)}
+            className="h-12 w-full sm:w-fit"
+          >
             <Plus className="size-4" />
             Create room
           </Button>

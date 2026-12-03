@@ -21,6 +21,7 @@ import {
 import { joinRoom } from "@/app/lib/rooms-client";
 import { invalidateCache } from "@/lib/client-cache";
 import { readClipboard } from "@/lib/clipboard";
+import { morphStyle, type MorphOrigin } from "@/lib/morph";
 import { cn } from "@/lib/utils";
 
 type Tab = "create" | "join";
@@ -91,12 +92,14 @@ export function RoomDialog({
   open,
   tab,
   initialCode,
+  origin,
   onOpenChange,
   onTabChange,
 }: {
   open: boolean;
   tab: Tab;
   initialCode?: string;
+  origin?: MorphOrigin;
   onOpenChange: (open: boolean) => void;
   onTabChange: (tab: Tab) => void;
 }) {
@@ -121,6 +124,14 @@ export function RoomDialog({
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<number | undefined>(undefined);
+
+  const [lastOrigin, setLastOrigin] = useState<MorphOrigin>();
+
+  useEffect(() => {
+    if (origin) setLastOrigin(origin);
+  }, [origin]);
+
+  const morphFrom = origin ?? lastOrigin;
 
   const tabsRef = useRef<HTMLDivElement>(null);
   const [pill, setPill] = useState<{ left: number; width: number } | null>(null);
@@ -503,10 +514,12 @@ export function RoomDialog({
       }}
     >
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="room-dialog-overlay fixed inset-0 z-50" />
+        <DialogPrimitive.Overlay className="dialog-overlay fixed inset-0 z-50" />
 
         <DialogPrimitive.Content
           aria-describedby={undefined}
+          data-morph-dialog
+          style={morphStyle(morphFrom)}
           onEscapeKeyDown={(event) => {
             event.preventDefault();
             if (confirmDiscard) {
@@ -553,7 +566,7 @@ export function RoomDialog({
             </div>
           </div>
 
-          <div className="p-6 md:p-7">
+          <div className="p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] md:p-7 md:pb-7">
             {created ? (
               <ShareRoom
                 code={created.code}
