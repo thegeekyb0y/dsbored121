@@ -195,19 +195,45 @@
   );
 
 
-  /* Light theme is the design target. Phase 1 keeps <html class="dark"> on the
-     root until component surfaces are migrated, so shipping this changes no
-     pixels while the token layer lands. */
-  --bg: #fbf9f5;
-  --surface: #ffffff;
-  --surface-2: #f4f1ea;
-  --surface-3: #ece7dd;
-  --line: #e2ddd2;
-  --line-strong: #cfc8b8;
-  --text: #17161a;
-  --text-2: #4a484f;
-  --text-3: #7c7a83;
-  --accent-brand: #0b6bd0;
+  /* The app's neutral surfaces are the Ocean palette. The landing is scoped
+     separately by .landing-light, so these values never leak into marketing. */
+  --bg: var(--tint);
+  --surface: var(--card);
+  --surface-2: var(--hairline);
+  --surface-3: var(--track);
+  --line: color-mix(in oklab, var(--ink) 14%, transparent);
+  --line-strong: color-mix(in oklab, var(--ink) 22%, transparent);
+  --text: var(--ink);
+  --text-2: var(--ink-2);
+  --text-3: var(--ink-3);
+  --accent-brand: var(--accent);
+
+  /* Shared segmented controls: nav, task filters, timer modes, dialog tabs.
+     The 1px edge + inset highlight carry the affordance; the fill alone is
+     only ~1.3-1.6:1 against the card. */
+  --segment-active: #d9e5f3;
+  --segment-ink: var(--ink);
+  --segment-border: color-mix(in oklab, var(--ink) 16%, transparent);
+  --segment-highlight: inset 0 1px 0 var(--card);
+  --segment-shadow: var(--segment-highlight),
+    0 1px 2px color-mix(in oklab, var(--ink) 12%, transparent);
+
+  /* Timer + dialog surfaces. */
+  --timer-surface: #d6e9fb;
+  --timer-border: #b7d4f0;
+  --timer-gradient: none;
+  --timer-shadow: 0 20px 44px -28px
+    color-mix(in oklab, var(--ink) 38%, transparent);
+  --dialog-header-gradient: linear-gradient(
+    135deg,
+    #0a4f8f 0%,
+    #0e7ce0 100%
+  );
+  --dialog-glow: radial-gradient(
+    70% 60% at 50% 25%,
+    color-mix(in oklab, var(--cyan) 42%, transparent),
+    transparent 70%
+  );
   /* Landing accents: a real emerald instead of the muddy near-black green,
      plus three supporting hues for scenes and charts. */
   --accent-vivid: #0f7a4f;
@@ -341,17 +367,39 @@
   --sidebar-accent-foreground: oklch(0.985 0.002 247.839);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.551 0.027 264.364);
-  /* Dark counterparts for the semantic tokens above. */
-  --bg: #131212;
-  --surface: #1b1a1a;
-  --surface-2: #232121;
-  --surface-3: #2c2a2a;
-  --line: rgb(255 255 255 / 0.1);
-  --line-strong: rgb(255 255 255 / 0.18);
-  --text: #f2f1ef;
-  --text-2: #b9b6b1;
-  --text-3: #8a8783;
-  --accent-brand: #0b6bd0;
+  /* Ocean dark counterparts. The landing is light-only and scoped away. */
+  --bg: var(--ocean-950);
+  --surface: var(--card);
+  --surface-2: var(--hairline);
+  --surface-3: var(--track);
+  --line: color-mix(in oklab, var(--ink) 14%, transparent);
+  --line-strong: color-mix(in oklab, var(--ink) 24%, transparent);
+  --text: var(--ink);
+  --text-2: var(--ink-2);
+  --text-3: var(--ink-3);
+  --accent-brand: var(--accent);
+
+  --segment-active: #234466;
+  --segment-ink: #ffffff;
+  --segment-border: color-mix(in oklab, var(--ink) 22%, transparent);
+  --segment-highlight: inset 0 1px 0
+    color-mix(in oklab, var(--ink) 24%, transparent);
+  --segment-shadow: var(--segment-highlight), 0 1px 2px rgb(0 0 0 / 0.25);
+
+  --timer-surface: #0a3560;
+  --timer-border: transparent;
+  --timer-gradient: linear-gradient(155deg, #0a3560 0%, #0e7ce0 100%);
+  --timer-shadow: none;
+  --dialog-header-gradient: linear-gradient(
+    135deg,
+    #0a4f8f 0%,
+    #0e7ce0 100%
+  );
+  --dialog-glow: radial-gradient(
+    70% 60% at 50% 25%,
+    color-mix(in oklab, var(--cyan) 35%, transparent),
+    transparent 70%
+  );
   /* Brighter emeralds so the accent reads against charcoal. CTA text flips to
      dark ink, which keeps the contrast above 7:1. */
   --accent-vivid: #34d399;
