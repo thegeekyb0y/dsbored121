@@ -19,7 +19,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { SlidingPill } from "@/components/ui/sliding-pill";
 import { morphOriginFromElement, morphStyle, type MorphOrigin } from "@/lib/morph";
+import { useSlidingPill } from "@/lib/use-sliding-pill";
 import { cn } from "@/lib/utils";
 
 type TaskPriority = "low" | "medium" | "high";
@@ -83,6 +85,8 @@ export function TaskComposer({
   const [origin, setOrigin] = useState<MorphOrigin>();
   const [inlineDateOpen, setInlineDateOpen] = useState(false);
   const [composerDateOpen, setComposerDateOpen] = useState(false);
+  const { containerRef: priorityTrackRef, pill: priorityPill } =
+    useSlidingPill(`${priority}:${open ? "open" : "closed"}`);
 
   const formRef = useRef<HTMLFormElement>(null);
   const inlineInputRef = useRef<HTMLInputElement>(null);
@@ -245,22 +249,24 @@ export function TaskComposer({
               <div className="mt-5">
                 <p className="text-12 font-medium text-ink-2">Priority</p>
                 <div
+                  ref={priorityTrackRef}
                   role="group"
                   aria-label="Task priority"
-                  className="segment-track mt-2 flex items-center gap-1 rounded-pill p-1"
+                  className="segment-track relative mt-2 flex items-center gap-1 rounded-pill p-1"
                 >
+                  <SlidingPill pill={priorityPill} />
                   {PRIORITIES.map((option) => (
                     <button
                       key={option.value}
                       type="button"
+                      data-active={priority === option.value}
                       aria-pressed={priority === option.value}
                       onClick={() => onPriorityChange(option.value)}
-                      className={cn(
-                        "inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-pill px-3 text-12 font-medium transition-colors duration-[var(--duration-ui)] focus-visible:outline-none focus-visible:shadow-focus",
+                      className={`relative z-10 inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-pill px-3 text-12 font-medium transition-colors duration-[var(--duration-ui)] focus-visible:outline-none focus-visible:shadow-focus ${cn(
                         priority === option.value
-                          ? "segment-active"
-                          : "text-[color:var(--ink-2)] hover:text-[color:var(--ink)]"
-                      )}
+                          ? "text-white"
+                          : "text-ink-2 hover:text-ink"
+                      )}`}
                     >
                       <span
                         aria-hidden="true"

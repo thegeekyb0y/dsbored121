@@ -1,5 +1,7 @@
 "use client";
 
+import { SlidingPill } from "@/components/ui/sliding-pill";
+import { useSlidingPill } from "@/lib/use-sliding-pill";
 import { cn } from "@/lib/utils";
 
 interface ModeSelectorProps {
@@ -18,12 +20,15 @@ export default function ModeSelector({
   onModeChange,
   disabled = false,
 }: ModeSelectorProps) {
+  const { containerRef, pill } = useSlidingPill(mode);
   return (
     <div
       role="group"
       aria-label="Timer mode"
-      className="segment-track inline-flex items-center gap-1 rounded-pill p-1"
+      ref={containerRef}
+      className="segment-track relative inline-flex items-center gap-1 rounded-pill p-1"
     >
+      <SlidingPill pill={pill} />
       {OPTIONS.map(({ value, label }) => {
         const active = mode === value;
         return (
@@ -32,14 +37,12 @@ export default function ModeSelector({
             type="button"
             aria-pressed={active}
             disabled={disabled}
+            data-active={active}
             onClick={() => onModeChange(value)}
-            className={cn(
-              "inline-flex h-9 items-center rounded-pill px-5 text-14 font-medium transition-colors duration-[var(--duration-ui)] focus-visible:outline-none focus-visible:shadow-focus disabled:cursor-not-allowed",
-              active
-                ? "segment-active"
-                : "text-[color:var(--ink-2)] hover:text-[color:var(--ink)]",
+            className={`relative z-10 inline-flex h-9 items-center rounded-pill px-5 text-14 font-medium transition-colors duration-[var(--duration-ui)] focus-visible:outline-none focus-visible:shadow-focus disabled:cursor-not-allowed ${cn(
+              active ? "text-white" : "text-ink-2 hover:text-ink",
               disabled && !active && "opacity-50"
-            )}
+            )}`}
           >
             {label}
           </button>

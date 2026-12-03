@@ -5,6 +5,8 @@ import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight } from "kubai-icons-react/line";
 
 import { Skeleton } from "@/components/ui/skeleton";
+import { SlidingPill } from "@/components/ui/sliding-pill";
+import { useSlidingPill } from "@/lib/use-sliding-pill";
 import { subjectColor } from "@/lib/subject-colors";
 import { cn } from "@/lib/utils";
 
@@ -139,6 +141,7 @@ export function DayCalendar() {
   const [loading, setLoading] = useState(true);
   const [reloadKey, setReloadKey] = useState(0);
   const [view, setView] = useState<"day" | "week">("day");
+  const { containerRef: viewTrackRef, pill: viewPill } = useSlidingPill(view);
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [hoverMin, setHoverMin] = useState<number | null>(null);
   const [slot, setSlot] = useState<number | null>(null);
@@ -382,36 +385,40 @@ export function DayCalendar() {
                   }`}
           </p>
 
-          <div className="segment-track inline-flex items-center gap-1 rounded-pill p-1 text-12">
+          <div
+            ref={viewTrackRef}
+            className="segment-track relative inline-flex items-center gap-1 rounded-pill p-1 text-12"
+          >
+            <SlidingPill pill={viewPill} />
             <button
               type="button"
+              data-active={view === "day"}
               aria-pressed={view === "day"}
               onClick={() => {
                 setView("day");
                 setSlot(null);
               }}
-              className={cn(
-                "rounded-pill px-3 py-1 transition-colors duration-[var(--duration-ui)] focus-visible:outline-none focus-visible:shadow-focus",
+              className={`relative z-10 rounded-pill px-3 py-1 text-12 font-medium transition-colors duration-[var(--duration-ui)] focus-visible:outline-none focus-visible:shadow-focus ${cn(
                 view === "day"
-                  ? "segment-active font-medium"
-                  : "text-[color:var(--ink-2)] hover:text-[color:var(--ink)]"
-              )}
+                  ? "text-white"
+                  : "text-ink-2 hover:text-ink"
+              )}`}
             >
               Day
             </button>
             <button
               type="button"
+              data-active={view === "week"}
               aria-pressed={view === "week"}
               onClick={() => {
                 setView("week");
                 setSlot(null);
               }}
-              className={cn(
-                "rounded-pill px-3 py-1 transition-colors duration-[var(--duration-ui)] focus-visible:outline-none focus-visible:shadow-focus",
+              className={`relative z-10 rounded-pill px-3 py-1 text-12 font-medium transition-colors duration-[var(--duration-ui)] focus-visible:outline-none focus-visible:shadow-focus ${cn(
                 view === "week"
-                  ? "segment-active font-medium"
-                  : "text-[color:var(--ink-2)] hover:text-[color:var(--ink)]"
-              )}
+                  ? "text-white"
+                  : "text-ink-2 hover:text-ink"
+              )}`}
             >
               Week
             </button>

@@ -598,12 +598,11 @@ export function RoomDialog({
                       data-active={tab === value}
                       aria-pressed={tab === value}
                       onClick={() => onTabChange(value)}
-                      className={cn(
-                        "relative z-10 flex-1 rounded-pill px-4 py-2 text-14 font-medium capitalize transition-colors duration-[var(--duration-ui)] focus-visible:outline-none focus-visible:shadow-focus",
+                      className={`relative z-10 flex-1 rounded-pill px-4 py-2 text-14 font-medium capitalize transition-colors duration-[var(--duration-ui)] focus-visible:outline-none focus-visible:shadow-focus ${cn(
                         tab === value
-                          ? "text-[color:var(--segment-ink)]"
-                          : "text-[color:var(--ink-2)] hover:text-[color:var(--ink)]"
-                      )}
+                          ? "text-white"
+                          : "text-ink-2 hover:text-ink"
+                      )}`}
                     >
                       {value}
                     </button>

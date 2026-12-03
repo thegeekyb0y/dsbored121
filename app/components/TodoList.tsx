@@ -29,6 +29,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SlidingPill } from "@/components/ui/sliding-pill";
+import { useSlidingPill } from "@/lib/use-sliding-pill";
 import { cn } from "@/lib/utils";
 
 type Priority = "low" | "medium" | "high";
@@ -119,6 +121,8 @@ export default function TodoList() {
   const [todos, setTodos] = useState<Todo[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<Filter>("all");
+  const { containerRef: filterTrackRef, pill: filterPill } =
+    useSlidingPill(filter);
   const [title, setTitle] = useState("");
   const [priority, setPriority] = useState<Priority>("medium");
   const [dueDate, setDueDate] = useState<Date | null>(null);
@@ -413,19 +417,23 @@ export default function TodoList() {
           </p>
         </div>
 
-        <div className="segment-track inline-flex max-w-full flex-nowrap items-center gap-0.5 overflow-x-auto sm:gap-1 rounded-pill p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div
+          ref={filterTrackRef}
+          className="segment-track relative inline-flex max-w-full flex-nowrap items-center gap-0.5 overflow-x-auto rounded-pill p-1 sm:gap-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          <SlidingPill pill={filterPill} />
           {FILTERS.map((item) => (
             <button
               key={item.value}
               type="button"
+              data-active={filter === item.value}
               onClick={() => setFilter(item.value)}
               aria-pressed={filter === item.value}
-              className={cn(
-                "inline-flex h-8 shrink-0 items-center gap-1 rounded-pill px-1.5 text-[11px] transition-colors duration-[var(--duration-ui)] focus-visible:outline-none focus-visible:shadow-focus sm:px-2.5 sm:text-12",
+              className={`relative z-10 inline-flex h-8 shrink-0 items-center gap-1 rounded-pill px-1.5 text-[11px] font-medium transition-colors duration-[var(--duration-ui)] focus-visible:outline-none focus-visible:shadow-focus sm:px-2.5 sm:text-12 ${cn(
                 filter === item.value
-                  ? "segment-active font-medium"
-                  : "text-[color:var(--ink-2)] hover:text-[color:var(--ink)]"
-              )}
+                  ? "text-white"
+                  : "text-ink-2 hover:text-ink"
+              )}`}
             >
               {item.label}
               {loading ? (
