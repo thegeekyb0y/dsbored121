@@ -12,6 +12,7 @@ import { RoomsSkeleton } from "@/app/components/RoomsSkeleton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cachedJson, peekCache } from "@/lib/client-cache";
+import { morphOriginFromElement, type MorphOrigin } from "@/lib/morph";
 
 interface Room {
   code: string;
@@ -21,7 +22,11 @@ interface Room {
   joinedAt: string;
 }
 
-type DialogState = { tab: "create" | "join"; code?: string } | null;
+type DialogState = {
+  tab: "create" | "join";
+  code?: string;
+  origin?: MorphOrigin;
+} | null;
 
 export default function RoomsListPage() {
   const { status } = useSession();
@@ -104,8 +109,18 @@ export default function RoomsListPage() {
     return () => cancelAnimationFrame(frame);
   }, []);
 
-  const openDialog = (tab: "create" | "join", code?: string) => {
-    setDialog({ tab, code });
+  const openDialog = (
+    tab: "create" | "join",
+    code?: string,
+    trigger?: HTMLElement | null
+  ) => {
+    setDialog((current) => ({
+      tab,
+      code,
+      origin: trigger
+        ? morphOriginFromElement(trigger, 480)
+        : current?.origin,
+    }));
     const params = new URLSearchParams({ dialog: tab });
     if (code) params.set("code", code);
     router.replace(`/rooms?${params.toString()}`, { scroll: false });
@@ -120,6 +135,7 @@ export default function RoomsListPage() {
     open: dialog !== null,
     tab: dialog?.tab ?? ("create" as const),
     initialCode: dialog?.code,
+    origin: dialog?.origin,
     onOpenChange: (open: boolean) => {
       if (!open) closeDialog();
     },
@@ -158,10 +174,19 @@ export default function RoomsListPage() {
         </div>
         {!loading && rooms.length > 0 ? (
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="glass" onClick={() => openDialog("join")}>
+            <Button
+              variant="glass"
+              onClick={(event) =>
+                openDialog("join", undefined, event.currentTarget)
+              }
+            >
               Join with code
             </Button>
-            <Button onClick={() => openDialog("create")}>
+            <Button
+              onClick={(event) =>
+                openDialog("create", undefined, event.currentTarget)
+              }
+            >
               <Plus /> New room
             </Button>
           </div>
@@ -171,7 +196,9 @@ export default function RoomsListPage() {
       {loading ? (
         <RoomsSkeleton />
       ) : rooms.length === 0 ? (
-        <EmptyRooms onCreate={() => openDialog("create")} />
+        <EmptyRooms
+          onCreate={(trigger) => openDialog("create", undefined, trigger)}
+        />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {rooms.map((room) => (
@@ -226,7 +253,9 @@ export default function RoomsListPage() {
 
           <button
             type="button"
-            onClick={() => openDialog("create")}
+            onClick={(event) =>
+              openDialog("create", undefined, event.currentTarget)
+            }
             className="flex min-h-[12rem] flex-col items-center justify-center gap-2 rounded-panel border border-dashed border-white/30 bg-white/10 p-6 text-center transition-colors duration-[var(--duration-ui)] hover:bg-white/15 focus-visible:outline-none focus-visible:shadow-focus"
           >
             <span className="inline-flex size-10 items-center justify-center rounded-card bg-white/15 text-white">

@@ -239,14 +239,13 @@ export function AppShell({ children }: { children: ReactNode }) {
                   href={item.href}
                   data-active={active ? "true" : "false"}
                   aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "relative z-10 rounded-full px-4 py-2 text-14 transition-colors duration-[var(--duration-ui)] focus-visible:outline-none focus-visible:shadow-focus",
+                  className={`relative z-10 rounded-full px-4 py-2 text-14 transition-colors duration-[var(--duration-ui)] focus-visible:outline-none focus-visible:shadow-focus ${cn(
                     active
-                      ? "text-[color:var(--segment-ink)]"
+                      ? "text-white"
                       : canvas
                         ? `${CANVAS_MUTED} ${CANVAS_HOVER}`
-                        : "text-[color:var(--ink-2)] hover:text-[color:var(--ink)]"
-                  )}
+                        : "text-ink-2 hover:text-ink"
+                  )}`}
                 >
                   {item.label}
                 </Link>
@@ -349,16 +348,15 @@ export function AppShell({ children }: { children: ReactNode }) {
                     <Icon className="size-4" aria-hidden="true" />
                   </span>
                   <span
-                    className={cn(
-                      "text-[11px] leading-none",
+                    className={`text-[11px] leading-none ${cn(
                       active
                         ? canvas
                           ? "font-medium text-white"
-                          : "font-medium text-[color:var(--ink)]"
+                          : "font-medium text-ink"
                         : canvas
                           ? "text-white/60"
-                          : "text-[color:var(--ink-2)]"
-                    )}
+                          : "text-ink-2"
+                    )}`}
                   >
                     {item.label}
                   </span>

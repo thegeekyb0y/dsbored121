@@ -12,7 +12,7 @@ import { joinRoom } from "@/app/lib/rooms-client";
 import { Button } from "@/components/ui/button";
 
 interface EmptyRoomsProps {
-  onCreate: () => void;
+  onCreate: (trigger: HTMLElement) => void;
 }
 
 export function EmptyRooms({ onCreate }: EmptyRoomsProps) {
@@ -43,11 +43,11 @@ export function EmptyRooms({ onCreate }: EmptyRoomsProps) {
   return (
     <div className="flex flex-col gap-6">
       <section className="grid overflow-hidden rounded-[28px] border border-[color:var(--line)] bg-[color:var(--surface)] shadow-[var(--shadow-lift)] lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
-        <div className="flex min-w-0 items-center justify-center bg-[color:var(--surface-2)] p-6 sm:p-8 lg:p-10">
+        <div className="order-2 flex min-w-0 items-center justify-center bg-[color:var(--surface-2)] p-6 sm:p-8 lg:order-1 lg:p-10">
           <EmptyRoomsIllustration className="h-auto w-full max-w-[420px] text-[color:var(--ink)]" />
         </div>
 
-        <div className="flex min-w-0 flex-col justify-center gap-5 p-6 sm:p-8 lg:p-10">
+        <div className="order-1 flex min-w-0 flex-col justify-center gap-5 p-6 sm:p-8 lg:order-2 lg:p-10">
           <div>
             <p className="text-12 font-medium uppercase tracking-[0.14em] text-[color:var(--ink-2)]">
               Study rooms
@@ -61,7 +61,10 @@ export function EmptyRooms({ onCreate }: EmptyRoomsProps) {
             </p>
           </div>
 
-          <Button onClick={onCreate} className="h-12 w-full sm:w-fit">
+          <Button
+            onClick={(event) => onCreate(event.currentTarget)}
+            className="h-12 w-full sm:w-fit"
+          >
             <Plus className="size-4" />
             Create room
           </Button>

@@ -10,15 +10,14 @@ import {
 } from "date-fns";
 import {
   Calendar as CalendarIcon,
-  LoaderCircle,
   MoreHorizontal,
   Pencil,
-  Plus,
   Trash,
   ListTodo,
 } from "kubai-icons-react/line";
 import { toast } from "sonner";
 
+import { TaskComposer } from "@/app/components/TaskComposer";
 import { Calendar } from "@/components/ui/calendar";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -29,14 +28,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SlidingPill } from "@/components/ui/sliding-pill";
+import { useSlidingPill } from "@/lib/use-sliding-pill";
 import { cn } from "@/lib/utils";
 
 type Priority = "low" | "medium" | "high";
@@ -127,11 +121,12 @@ export default function TodoList() {
   const [todos, setTodos] = useState<Todo[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<Filter>("all");
+  const { containerRef: filterTrackRef, pill: filterPill } =
+    useSlidingPill(filter);
   const [title, setTitle] = useState("");
   const [priority, setPriority] = useState<Priority>("medium");
   const [dueDate, setDueDate] = useState<Date | null>(null);
   const [adding, setAdding] = useState(false);
-  const [dateOpen, setDateOpen] = useState(false);
   const [duePopoverId, setDuePopoverId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState("");
@@ -422,19 +417,23 @@ export default function TodoList() {
           </p>
         </div>
 
-        <div className="segment-track inline-flex max-w-full flex-nowrap items-center gap-0.5 overflow-x-auto sm:gap-1 rounded-pill p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div
+          ref={filterTrackRef}
+          className="segment-track relative inline-flex max-w-full flex-nowrap items-center gap-0.5 overflow-x-auto rounded-pill p-1 sm:gap-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          <SlidingPill pill={filterPill} />
           {FILTERS.map((item) => (
             <button
               key={item.value}
               type="button"
+              data-active={filter === item.value}
               onClick={() => setFilter(item.value)}
               aria-pressed={filter === item.value}
-              className={cn(
-                "inline-flex h-8 shrink-0 items-center gap-1 rounded-pill px-1.5 text-[11px] transition-colors duration-[var(--duration-ui)] focus-visible:outline-none focus-visible:shadow-focus sm:px-2.5 sm:text-12",
+              className={`relative z-10 inline-flex h-8 shrink-0 items-center gap-1 rounded-pill px-1.5 text-[11px] font-medium transition-colors duration-[var(--duration-ui)] focus-visible:outline-none focus-visible:shadow-focus sm:px-2.5 sm:text-12 ${cn(
                 filter === item.value
-                  ? "segment-active font-medium"
-                  : "text-[color:var(--ink-2)] hover:text-[color:var(--ink)]"
-              )}
+                  ? "text-white"
+                  : "text-ink-2 hover:text-ink"
+              )}`}
             >
               {item.label}
               {loading ? (
@@ -452,71 +451,16 @@ export default function TodoList() {
         </div>
       </header>
 
-      <form onSubmit={handleAdd} className="mt-6 rounded-panel bg-[color:var(--surface-2)] p-2 ring-1 ring-inset ring-[color:var(--line)]">
-        <div className="flex items-center gap-2">
-          <Plus className="ml-2 size-4 shrink-0 text-ink-2" aria-hidden="true" />
-          <input
-            value={title}
-            onChange={(event) => setTitle(event.target.value)}
-            placeholder="Add a task"
-            aria-label="Task title"
-            maxLength={500}
-            className="h-10 min-w-0 flex-1 bg-transparent text-16 text-ink placeholder:text-ink-2 md:text-14 focus:outline-none"
-          />
-          <button
-            type="submit"
-            aria-label="Add task"
-            disabled={!title.trim() || adding}
-            className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-[color:var(--accent)] text-white transition-[filter,opacity] duration-[var(--duration-ui)] hover:brightness-110 focus-visible:outline-none focus-visible:shadow-focus disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            {adding ? (
-              <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
-            ) : (
-              <Plus className="size-4" aria-hidden="true" />
-            )}
-          </button>
-        </div>
-
-        <div className="mt-1 flex flex-wrap items-center gap-1.5 px-2 pb-1">
-          <Select
-            value={priority}
-            onValueChange={(value) => setPriority(value as Priority)}
-          >
-            <SelectTrigger
-              className="h-8 w-auto gap-1.5 rounded-pill border border-[color:var(--line)] bg-[color:var(--surface)] px-2.5 text-12 text-ink-2 shadow-none"
-              aria-label="Priority"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="high">High</SelectItem>
-              <SelectItem value="medium">Medium</SelectItem>
-              <SelectItem value="low">Low</SelectItem>
-            </SelectContent>
-          </Select>
-
-          <Popover open={dateOpen} onOpenChange={setDateOpen}>
-            <PopoverTrigger asChild>
-              <button
-                type="button"
-                className="inline-flex h-8 items-center gap-1.5 rounded-pill border border-[color:var(--line)] bg-[color:var(--surface)] px-2.5 text-12 text-ink-2 transition-colors duration-[var(--duration-ui)] hover:text-ink focus-visible:outline-none focus-visible:shadow-focus"
-              >
-                <CalendarIcon className="size-3.5" aria-hidden="true" />
-                {dueDate ? format(dueDate, "d MMM") : "Due date"}
-              </button>
-            </PopoverTrigger>
-            <PopoverContent>
-              <Calendar
-                value={dueDate}
-                onSelect={(date) => {
-                  setDueDate(date);
-                  setDateOpen(false);
-                }}
-              />
-            </PopoverContent>
-          </Popover>
-        </div>
-      </form>
+      <TaskComposer
+        title={title}
+        onTitleChange={setTitle}
+        priority={priority}
+        onPriorityChange={setPriority}
+        dueDate={dueDate}
+        onDueDateChange={setDueDate}
+        adding={adding}
+        onSubmit={handleAdd}
+      />
 
       {loading ? (
         <div className="mt-6 flex flex-col gap-2">

@@ -12,6 +12,8 @@ import {
   type MotionChoice,
   type Settings,
 } from "@/app/lib/settings";
+import { SlidingPill } from "@/components/ui/sliding-pill";
+import { useSlidingPill } from "@/lib/use-sliding-pill";
 import { cn } from "@/lib/utils";
 
 function Section({
@@ -47,26 +49,30 @@ function Segmented<T extends string>({
   options: { value: T; label: string }[];
   onChange: (value: T) => void;
 }) {
+  const { containerRef, pill } = useSlidingPill(String(value));
+
   return (
     <div
+      ref={containerRef}
       role="group"
       aria-label={label}
-      className="segment-track flex w-full items-center gap-1 rounded-pill p-1"
+      className="segment-track relative flex w-full items-center gap-1 rounded-pill p-1"
     >
+      <SlidingPill pill={pill} />
       {options.map((option) => {
         const active = option.value === value;
         return (
           <button
             key={option.value}
             type="button"
+            data-active={active}
             aria-pressed={active}
             onClick={() => onChange(option.value)}
-            className={cn(
-              "flex-1 rounded-pill px-3 py-2 text-12 font-medium transition-colors duration-[var(--duration-ui)] focus-visible:outline-none focus-visible:shadow-focus",
+            className={`relative z-10 flex-1 rounded-pill px-3 py-2 text-12 font-medium transition-colors duration-[var(--duration-ui)] focus-visible:outline-none focus-visible:shadow-focus ${cn(
               active
-                ? "segment-active"
-                : "text-[color:var(--ink-2)] hover:text-[color:var(--ink)]"
-            )}
+                ? "text-white"
+                : "text-ink-2 hover:text-ink"
+            )}`}
           >
             {option.label}
           </button>

@@ -948,21 +948,21 @@
   box-shadow: var(--shadow-lift);
 }
 /* ---------------------------------------------------------------------------
-   Room create/join dialog.
+   Morphing dialogs: room create/join and the task composer.
 --------------------------------------------------------------------------- */
-@keyframes room-overlay-in {
+@keyframes morph-overlay-in {
   from { opacity: 0; }
   to { opacity: 1; }
 }
 
-@keyframes room-overlay-out {
+@keyframes morph-overlay-out {
   from { opacity: 1; }
   to { opacity: 0; }
 }
 
 /* Dark blur with a cyan bloom behind the card, so the dialog feels lit from
    above rather than pasted onto a flat scrim. */
-.room-dialog-overlay {
+.dialog-overlay {
   background-color: rgb(4 18 40 / 0.45);
   background-image: var(--dialog-glow);
   background-repeat: no-repeat;
@@ -970,81 +970,97 @@
   backdrop-filter: blur(16px);
 }
 
-.room-dialog-overlay[data-state="open"] {
-  animation: room-overlay-in 180ms ease-out;
+.dialog-overlay[data-state="open"] {
+  animation: morph-overlay-in 220ms ease-out;
 }
 
-.room-dialog-overlay[data-state="closed"] {
-  animation: room-overlay-out 150ms ease-in forwards;
+.dialog-overlay[data-state="closed"] {
+  animation: morph-overlay-out 160ms ease-in forwards;
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .room-dialog-overlay {
+  .dialog-overlay {
     background-color: rgb(4 18 40 / 0.78);
   }
 }
 
-@keyframes room-dialog-in {
-  from {
+/* The trigger's centre offset and scale are set inline as --morph-x/y/scale.
+   Animating translate/scale (not transform) avoids stacking with Tailwind's
+   centering translate property. */
+@keyframes morph-dialog-in {
+  0% {
     opacity: 0;
-    transform: translate(-50%, -50%) scale(0.96);
+    translate: calc(-50% + var(--morph-x, 0px))
+      calc(-50% + var(--morph-y, 0px));
+    scale: var(--morph-scale, 0.96);
   }
-  to {
+  35% {
     opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
+  }
+  100% {
+    opacity: 1;
+    translate: -50% -50%;
+    scale: 1;
   }
 }
 
-@keyframes room-dialog-out {
+@keyframes morph-dialog-out {
   from {
     opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
+    translate: -50% -50%;
+    scale: 1;
   }
   to {
     opacity: 0;
-    transform: translate(-50%, -50%) scale(0.98);
+    translate: calc(-50% + var(--morph-x, 0px))
+      calc(-50% + var(--morph-y, 0px));
+    scale: var(--morph-scale, 0.96);
   }
 }
 
-@keyframes room-sheet-in {
+@keyframes morph-sheet-in {
   from {
     opacity: 0;
-    transform: translateY(100%);
+    translate: 0 100%;
+    scale: 0.98;
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    translate: 0 0;
+    scale: 1;
   }
 }
 
-@keyframes room-sheet-out {
+@keyframes morph-sheet-out {
   from {
     opacity: 1;
-    transform: translateY(0);
+    translate: 0 0;
+    scale: 1;
   }
   to {
     opacity: 0;
-    transform: translateY(100%);
+    translate: 0 100%;
+    scale: 0.98;
   }
 }
 
 @media (min-width: 768px) {
-  .room-dialog-content[data-state="open"] {
-    animation: room-dialog-in 220ms var(--ease-out);
+  [data-morph-dialog][data-state="open"] {
+    animation: morph-dialog-in 300ms var(--ease-out) both;
   }
 
-  .room-dialog-content[data-state="closed"] {
-    animation: room-dialog-out 150ms ease-in forwards;
+  [data-morph-dialog][data-state="closed"] {
+    animation: morph-dialog-out 190ms cubic-bezier(0.4, 0, 1, 1) forwards;
   }
 }
 
 @media (max-width: 767px) {
-  .room-dialog-content[data-state="open"] {
-    animation: room-sheet-in 240ms var(--ease-out);
+  [data-morph-dialog][data-state="open"] {
+    animation: morph-sheet-in 260ms var(--ease-out) both;
   }
 
-  .room-dialog-content[data-state="closed"] {
-    animation: room-sheet-out 160ms ease-in forwards;
+  [data-morph-dialog][data-state="closed"] {
+    animation: morph-sheet-out 180ms cubic-bezier(0.4, 0, 1, 1) forwards;
   }
 }
 
@@ -1131,20 +1147,23 @@
 }
 
 /* Overlays should not let the page behind them rubber-band on iOS. */
-.room-dialog-overlay,
+.dialog-overlay,
 [data-slot="dialog-overlay"] {
   touch-action: none;
   overscroll-behavior: contain;
 }
 
 .room-dialog-content,
+.task-dialog-content,
 [data-slot="dialog-content"] {
   overscroll-behavior: contain;
 }
 
 /* Blur is the most expensive thing a mobile GPU does here. */
 @media (prefers-reduced-transparency: reduce) {
-  [class*="backdrop-blur"] {
+  [class*="backdrop-blur"],
+  .dialog-overlay {
+    -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
   }
 }
