@@ -196,13 +196,9 @@ export function RoomDialog({
         );
         if (!response.ok) {
           setPreview(null);
-          if (fullLength) {
-            setLookup("invalid");
-            setShake((value) => value + 1);
-            setJoinError("That code does not match a room.");
-          } else {
-            setLookup("idle");
-          }
+          setLookup("invalid");
+          setShake((value) => value + 1);
+          setJoinError("That code does not match a room.");
           return;
         }
         const data = await response.json();
@@ -211,7 +207,7 @@ export function RoomDialog({
       } catch {
         if (!controller.signal.aborted) {
           setPreview(null);
-          setLookup(fullLength ? "invalid" : "idle");
+          setLookup("invalid");
         }
       }
     }, fullLength ? 300 : 800);
