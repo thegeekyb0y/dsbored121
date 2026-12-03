@@ -22,7 +22,7 @@ export default function ModeSelector({
     <div
       role="group"
       aria-label="Timer mode"
-      className="inline-flex items-center gap-1 rounded-pill bg-[color:var(--tint)] p-1 dark:bg-white/10"
+      className="inline-flex items-center gap-1 rounded-pill bg-[color:var(--surface-2)] p-1"
     >
       {OPTIONS.map(({ value, label }) => {
         const active = mode === value;
@@ -36,9 +36,9 @@ export default function ModeSelector({
             className={cn(
               "inline-flex h-9 items-center rounded-pill px-5 text-14 font-medium transition-colors duration-[var(--duration-ui)] focus-visible:outline-none focus-visible:shadow-focus disabled:cursor-not-allowed",
               active
-                ? "bg-[color:var(--accent)] text-white"
-                : "text-ink-2 hover:text-ink dark:text-white/80 dark:hover:text-white",
-              disabled && !active && "opacity-50 hover:text-ink-2 dark:hover:text-white/80"
+                ? "segment-active"
+                : "text-[color:var(--ink-2)] hover:text-[color:var(--ink)]",
+              disabled && !active && "opacity-50"
             )}
           >
             {label}

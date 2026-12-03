@@ -402,7 +402,7 @@ export default function TodoList() {
   return (
     <section
       aria-label="Tasks"
-      className="card-surface rounded-[28px] bg-card p-6 text-ink shadow-card sm:p-8 dark:border dark:border-white/6 dark:shadow-none"
+      className="card-surface rounded-[28px] border border-[color:var(--line)] bg-card p-6 text-ink shadow-card sm:p-8 dark:shadow-none"
     >
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -422,7 +422,7 @@ export default function TodoList() {
           </p>
         </div>
 
-        <div className="inline-flex max-w-full flex-nowrap items-center gap-0.5 overflow-x-auto sm:gap-1 rounded-pill bg-tint p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="inline-flex max-w-full flex-nowrap items-center gap-0.5 overflow-x-auto sm:gap-1 rounded-pill bg-[color:var(--surface-2)] p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {FILTERS.map((item) => (
             <button
               key={item.value}
@@ -432,8 +432,8 @@ export default function TodoList() {
               className={cn(
                 "inline-flex h-8 shrink-0 items-center gap-1 rounded-pill px-1.5 text-[11px] transition-colors duration-[var(--duration-ui)] focus-visible:outline-none focus-visible:shadow-focus sm:px-2.5 sm:text-12",
                 filter === item.value
-                  ? "border border-[color:var(--hairline)] bg-card font-medium text-ink"
-                  : "text-ink-2 hover:text-ink"
+                  ? "segment-active font-medium"
+                  : "text-[color:var(--ink-2)] hover:text-[color:var(--ink)]"
               )}
             >
               {item.label}
@@ -452,7 +452,7 @@ export default function TodoList() {
         </div>
       </header>
 
-      <form onSubmit={handleAdd} className="mt-6 rounded-panel bg-tint p-2 ring-1 ring-inset ring-[color:var(--hairline)]">
+      <form onSubmit={handleAdd} className="mt-6 rounded-panel bg-[color:var(--surface-2)] p-2 ring-1 ring-inset ring-[color:var(--line)]">
         <div className="flex items-center gap-2">
           <Plus className="ml-2 size-4 shrink-0 text-ink-2" aria-hidden="true" />
           <input
@@ -483,7 +483,7 @@ export default function TodoList() {
             onValueChange={(value) => setPriority(value as Priority)}
           >
             <SelectTrigger
-              className="h-8 w-auto gap-1.5 rounded-pill border-0 bg-card px-2.5 text-12 text-ink-2 shadow-none"
+              className="h-8 w-auto gap-1.5 rounded-pill border border-[color:var(--line)] bg-[color:var(--surface)] px-2.5 text-12 text-ink-2 shadow-none"
               aria-label="Priority"
             >
               <SelectValue />
@@ -499,7 +499,7 @@ export default function TodoList() {
             <PopoverTrigger asChild>
               <button
                 type="button"
-                className="inline-flex h-8 items-center gap-1.5 rounded-pill bg-card px-2.5 text-12 text-ink-2 transition-colors duration-[var(--duration-ui)] hover:text-ink focus-visible:outline-none focus-visible:shadow-focus"
+                className="inline-flex h-8 items-center gap-1.5 rounded-pill border border-[color:var(--line)] bg-[color:var(--surface)] px-2.5 text-12 text-ink-2 transition-colors duration-[var(--duration-ui)] hover:text-ink focus-visible:outline-none focus-visible:shadow-focus"
               >
                 <CalendarIcon className="size-3.5" aria-hidden="true" />
                 {dueDate ? format(dueDate, "d MMM") : "Due date"}
@@ -523,7 +523,7 @@ export default function TodoList() {
           {[0, 1, 2].map((item) => (
             <div
               key={item}
-              className="flex items-center gap-3 rounded-[12px] bg-[color:var(--tint)] px-3 py-2.5"
+              className="flex items-center gap-3 rounded-[12px] bg-[color:var(--surface-2)] px-3 py-2.5"
             >
               <Skeleton className="size-5 rounded-[7px]" />
               <div className="flex flex-1 flex-col gap-2">
@@ -535,7 +535,7 @@ export default function TodoList() {
           ))}
         </div>
       ) : visibleCount === 0 ? (
-        <div className="mt-6 flex flex-col items-center gap-2 rounded-panel bg-tint px-6 py-10 text-center">
+        <div className="mt-6 flex flex-col items-center gap-2 rounded-panel bg-[color:var(--surface-2)] px-6 py-10 text-center">
           <ListTodo className="size-5 text-ink-3" aria-hidden="true" />
           <p className="text-14 font-medium text-ink">
             {filter === "all"
@@ -619,7 +619,7 @@ export default function TodoList() {
                               }}
                               aria-label="Task title"
                               maxLength={500}
-                              className="h-8 w-full rounded-[10px] border border-[color:var(--hairline)] bg-card px-2 text-16 text-ink focus-visible:outline-none md:text-14 focus-visible:shadow-focus"
+                              className="h-8 w-full rounded-[10px] border border-[color:var(--line)] bg-[color:var(--surface)] px-2 text-16 text-ink focus-visible:outline-none md:text-14 focus-visible:shadow-focus"
                             />
                           ) : (
                             <p
@@ -682,7 +682,7 @@ export default function TodoList() {
                             <button
                               type="button"
                               aria-label={`Actions for ${todo.title}`}
-                              className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-ink-2 transition-[opacity,background-color,color] duration-[var(--duration-ui)] hover:bg-tint hover:text-ink focus-visible:opacity-100 focus-visible:outline-none focus-visible:shadow-focus md:opacity-0 md:group-hover:opacity-100"
+                              className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-ink-2 transition-[opacity,background-color,color] duration-[var(--duration-ui)] hover:bg-[color:var(--surface-2)] hover:text-ink focus-visible:opacity-100 focus-visible:outline-none focus-visible:shadow-focus md:opacity-0 md:group-hover:opacity-100"
                             >
                               <MoreHorizontal
                                 className="size-4"

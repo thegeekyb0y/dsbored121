@@ -30,7 +30,7 @@ export function PomodoroPreset({
           type="button"
           disabled={disabled}
           aria-label={`Pomodoro length: ${minutes} minutes`}
-          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-pill bg-[color:var(--tint)] px-3.5 text-14 font-medium text-ink-2 transition-colors duration-[var(--duration-ui)] hover:text-ink focus-visible:outline-none focus-visible:shadow-focus disabled:cursor-not-allowed disabled:opacity-50 dark:text-white/80 dark:hover:text-white"
+          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-pill border border-[color:var(--line)] bg-[color:var(--surface-2)] px-3.5 text-14 font-medium text-[color:var(--ink-2)] transition-colors duration-[var(--duration-ui)] hover:text-[color:var(--ink)] focus-visible:outline-none focus-visible:shadow-focus disabled:cursor-not-allowed disabled:opacity-50"
         >
           {minutes} min
           <ChevronDown className="size-3.5" aria-hidden="true" />

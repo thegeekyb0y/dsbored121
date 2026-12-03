@@ -210,10 +210,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             {pill ? (
               <span
                 aria-hidden="true"
-                className={cn(
-                  "absolute inset-y-1 left-0 rounded-full transition-[transform,width] duration-200 ease-out",
-                  canvas ? "bg-white" : "bg-surface shadow-card dark:shadow-none"
-                )}
+                className="segment-active absolute inset-y-1 left-0 rounded-full transition-[transform,width] duration-200 ease-out"
                 style={{
                   width: `${pill.width}px`,
                   transform: `translateX(${pill.left}px)`,
@@ -231,12 +228,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                   className={cn(
                     "relative z-10 rounded-full px-4 py-2 text-14 transition-colors duration-[var(--duration-ui)] focus-visible:outline-none focus-visible:shadow-focus",
                     active
-                      ? canvas
-                        ? "text-[#08233d]"
-                        : "text-text"
+                      ? "text-[color:var(--segment-ink)]"
                       : canvas
                         ? `${CANVAS_MUTED} ${CANVAS_HOVER}`
-                        : "text-text-2 hover:bg-surface hover:text-text"
+                        : "text-[color:var(--ink-2)] hover:text-[color:var(--ink)]"
                   )}
                 >
                   {item.label}
@@ -331,10 +326,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                     className={cn(
                       "inline-flex size-8 items-center justify-center rounded-full transition-colors duration-[var(--duration-ui)]",
                       active
-                        ? "bg-[color:var(--accent)] text-white"
+                        ? "segment-active"
                         : canvas
-                          ? "text-[color:var(--ink-3)] dark:text-white/70"
-                          : "text-text-2"
+                          ? "text-white/70"
+                          : "text-[color:var(--ink-2)]"
                     )}
                   >
                     <Icon className="size-4" aria-hidden="true" />
@@ -344,11 +339,11 @@ export function AppShell({ children }: { children: ReactNode }) {
                       "text-[11px] leading-none",
                       active
                         ? canvas
-                          ? "font-medium text-[color:var(--ink)] dark:text-white"
-                          : "text-text"
+                          ? "font-medium text-white"
+                          : "font-medium text-[color:var(--segment-ink)]"
                         : canvas
-                          ? "text-[color:var(--ink-3)] dark:text-white/60"
-                          : "text-text-3"
+                          ? "text-white/60"
+                          : "text-[color:var(--ink-2)]"
                     )}
                   >
                     {item.label}
