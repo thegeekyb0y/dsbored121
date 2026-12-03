@@ -4,7 +4,13 @@ import Image from "next/image";
 import Link from "next/link";
 import { signIn, useSession } from "next-auth/react";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import {
   ChartLine,
   LayoutDashboard,
@@ -52,7 +58,8 @@ const CANVAS_PILL =
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { data: session, status } = useSession();
-  const canvas = pathname === "/dashboard";
+  const roomsCanvas = pathname.startsWith("/rooms");
+  const canvas = pathname === "/dashboard" || roomsCanvas;
 
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const navRef = useRef<HTMLElement>(null);
@@ -145,6 +152,13 @@ export function AppShell({ children }: { children: ReactNode }) {
           "relative min-h-screen",
           canvas ? CANVAS_CHROME : "bg-bg text-text"
         )}
+        style={
+          roomsCanvas
+            ? ({
+                "--page-gradient": "var(--rooms-page-gradient)",
+              } as CSSProperties)
+            : undefined
+        }
       >
       {canvas ? (
         <>

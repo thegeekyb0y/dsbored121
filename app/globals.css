@@ -234,6 +234,13 @@
     color-mix(in oklab, var(--cyan) 42%, transparent),
     transparent 70%
   );
+  --rooms-page-gradient: linear-gradient(
+    180deg,
+    var(--ocean-700) 0%,
+    var(--ocean-500) 26%,
+    var(--bg) 72%,
+    var(--bg) 100%
+  );
   /* Landing accents: a real emerald instead of the muddy near-black green,
      plus three supporting hues for scenes and charts. */
   --accent-vivid: #0f7a4f;
@@ -399,6 +406,12 @@
     70% 60% at 50% 25%,
     color-mix(in oklab, var(--cyan) 35%, transparent),
     transparent 70%
+  );
+  --rooms-page-gradient: linear-gradient(
+    180deg,
+    var(--ocean-950) 0%,
+    var(--card) 48%,
+    var(--bg) 100%
   );
   /* Brighter emeralds so the accent reads against charcoal. CTA text flips to
      dark ink, which keeps the contrast above 7:1. */

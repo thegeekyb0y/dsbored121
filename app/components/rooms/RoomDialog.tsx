@@ -11,7 +11,14 @@ import {
 } from "react";
 import { Check, LoaderCircle, X } from "kubai-icons-react/line";
 
+import { RoomCodeBoxes } from "@/app/components/rooms/RoomCodeBoxes";
 import { ShareRoom } from "@/app/components/rooms/ShareRoom";
+import {
+  CODE_LENGTH,
+  MIN_CODE,
+  extractCode,
+} from "@/app/lib/room-code-client";
+import { joinRoom } from "@/app/lib/rooms-client";
 import { invalidateCache } from "@/lib/client-cache";
 import { readClipboard } from "@/lib/clipboard";
 import { cn } from "@/lib/utils";
@@ -27,15 +34,6 @@ type Preview = {
   alreadyMember: boolean;
   members: { name: string | null; image: string | null }[];
 };
-
-const CODE_LENGTH = 8;
-const MIN_CODE = 6;
-
-function extractCode(text: string) {
-  const groups = text.toUpperCase().match(/[A-Z0-9]{6,10}/g);
-  if (!groups || groups.length === 0) return "";
-  return groups[groups.length - 1].slice(0, CODE_LENGTH);
-}
 
 function AnimatedHeight({ children }: { children: ReactNode }) {
   const inner = useRef<HTMLDivElement>(null);
@@ -61,106 +59,6 @@ function AnimatedHeight({ children }: { children: ReactNode }) {
       className="overflow-hidden transition-[height] duration-200 ease-out"
     >
       <div ref={inner}>{children}</div>
-    </div>
-  );
-}
-
-function CodeBoxes({
-  code,
-  onCodeChange,
-  shake,
-  invalid,
-}: {
-  code: string;
-  onCodeChange: (next: string) => void;
-  shake: number;
-  invalid: boolean;
-}) {
-  const refs = useRef<Array<HTMLInputElement | null>>([]);
-
-  const focusAt = (index: number) => {
-    const element = refs.current[Math.max(0, Math.min(CODE_LENGTH - 1, index))];
-    element?.focus();
-    element?.select();
-  };
-
-  const handleChange = (index: number, raw: string) => {
-    const char = raw.replace(/[^A-Za-z0-9]/g, "").slice(-1).toUpperCase();
-    if (!char) return;
-    const next = (code.slice(0, index) + char + code.slice(index + 1)).slice(
-      0,
-      CODE_LENGTH
-    );
-    onCodeChange(next);
-    focusAt(index + 1);
-  };
-
-  const handleKeyDown = (
-    index: number,
-    event: React.KeyboardEvent<HTMLInputElement>
-  ) => {
-    if (event.key === "Backspace") {
-      event.preventDefault();
-      if (code[index]) {
-        onCodeChange(code.slice(0, index) + code.slice(index + 1));
-        focusAt(index);
-      } else {
-        onCodeChange(code.slice(0, Math.max(0, index - 1)) + code.slice(index));
-        focusAt(index - 1);
-      }
-      return;
-    }
-    if (event.key === "ArrowLeft") {
-      event.preventDefault();
-      focusAt(index - 1);
-    }
-    if (event.key === "ArrowRight") {
-      event.preventDefault();
-      focusAt(index + 1);
-    }
-  };
-
-  const handlePaste = (event: React.ClipboardEvent<HTMLInputElement>) => {
-    const extracted = extractCode(event.clipboardData.getData("text"));
-    if (!extracted) return;
-    event.preventDefault();
-    onCodeChange(extracted);
-    focusAt(extracted.length);
-  };
-
-  return (
-    <div
-      key={shake}
-      className={cn(
-        "flex items-center gap-1.5",
-        shake > 0 && "room-shake"
-      )}
-    >
-      {Array.from({ length: CODE_LENGTH }, (_, index) => (
-        <input
-          key={index}
-          ref={(element) => {
-            refs.current[index] = element;
-          }}
-          value={code[index] ?? ""}
-          onChange={(event) => handleChange(index, event.target.value)}
-          onKeyDown={(event) => handleKeyDown(index, event)}
-          onPaste={handlePaste}
-          onFocus={(event) => event.currentTarget.select()}
-          aria-label={`Room code character ${index + 1} of ${CODE_LENGTH}`}
-          inputMode="text"
-          autoCapitalize="characters"
-          autoComplete="off"
-          spellCheck={false}
-          maxLength={1}
-          className={cn(
-            "h-12 min-w-0 flex-1 rounded-[12px] border bg-[color:var(--tint)] text-center font-mono text-20 font-semibold uppercase text-ink outline-none transition-colors duration-[var(--duration-ui)] focus:border-[color:var(--accent)] focus-visible:shadow-focus",
-            invalid
-              ? "border-[color:var(--danger)]"
-              : "border-[color:var(--hairline)]"
-          )}
-        />
-      ))}
     </div>
   );
 }
@@ -379,31 +277,19 @@ export function RoomDialog({
 
     setJoining(true);
     setJoinError("");
-    try {
-      const response = await fetch("/api/rooms/join", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ roomCode: code }),
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        setJoinError(
-          typeof data.error === "string" ? data.error : "Could not join that room."
-        );
-        setShake((value) => value + 1);
-        return;
-      }
-      invalidateCache("rooms");
-      const target = (data.roomCode as string) ?? code;
-      reset();
-      onOpenChange(false);
-      router.push(`/rooms/${target}`);
-    } catch {
-      setJoinError("Could not join that room.");
+
+    const result = await joinRoom(code);
+    if (!result.ok) {
+      setJoinError(result.error);
       setShake((value) => value + 1);
-    } finally {
       setJoining(false);
+      return;
     }
+
+    reset();
+    onOpenChange(false);
+    setJoining(false);
+    router.push(`/rooms/${result.roomCode}`);
   };
 
   const pasteFromClipboard = async () => {
@@ -501,7 +387,7 @@ export function RoomDialog({
         </button>
       </div>
 
-      <CodeBoxes
+      <RoomCodeBoxes
         code={code}
         onCodeChange={(next) => {
           setCode(next);
