@@ -6,9 +6,15 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import ModeSelector from "@/app/components/ModeSelector";
+import { PomodoroPreset } from "@/app/components/PomodoroPreset";
 import SubjectSelect from "@/app/components/SubjectSelect";
 import { TimerCard } from "@/app/components/TimerCard";
 import UnifiedTimer from "@/app/components/UnifiedTimer";
+import {
+  DEFAULT_POMODORO_MINUTES,
+  loadPomodoroMinutes,
+  savePomodoroMinutes,
+} from "@/app/lib/pomodoro";
 import { cachedJson } from "@/lib/client-cache";
 import { formatDuration } from "@/lib/format-duration";
 import {
@@ -38,11 +44,20 @@ export function TimerPanel({ variant = "page" }: { variant?: "page" | "card" }) 
   const { status } = useSession();
   const router = useRouter();
   const [mode, setMode] = useState<"focus" | "pomodoro">("focus");
+  const [pomodoroMinutes, setPomodoroMinutes] = useState(
+    DEFAULT_POMODORO_MINUTES
+  );
   const [subject, setSubject] = useState("");
   const [restored, setRestored] = useState<RestoredSession | null>(null);
   const [startedByUser, setStartedByUser] = useState(false);
   const userStartedRef = useRef(false);
   const handoffHandledRef = useRef(false);
+
+  useEffect(() => {
+    // Deferred read so the first render matches the server.
+    const id = setTimeout(() => setPomodoroMinutes(loadPomodoroMinutes()), 0);
+    return () => clearTimeout(id);
+  }, []);
 
   useEffect(() => {
     if (status !== "authenticated") return;
@@ -165,12 +180,28 @@ export function TimerPanel({ variant = "page" }: { variant?: "page" | "card" }) 
     setSubject("");
   };
 
+  const handlePomodoroMinutes = (minutes: number) => {
+    setPomodoroMinutes(minutes);
+    savePomodoroMinutes(minutes);
+  };
+
+  const sessionLocked = startedByUser || restored !== null;
+
   const modePills = (
-    <ModeSelector
-      mode={mode}
-      onModeChange={(next) => !(startedByUser || restored) && setMode(next)}
-      disabled={startedByUser || restored !== null}
-    />
+    <div className="flex shrink-0 flex-wrap items-center gap-2">
+      <ModeSelector
+        mode={mode}
+        onModeChange={(next) => !sessionLocked && setMode(next)}
+        disabled={sessionLocked}
+      />
+      {mode === "pomodoro" && status !== "unauthenticated" ? (
+        <PomodoroPreset
+          minutes={pomodoroMinutes}
+          onChange={handlePomodoroMinutes}
+          disabled={sessionLocked}
+        />
+      ) : null}
+    </div>
   );
 
   const subjectPill =
@@ -206,6 +237,7 @@ export function TimerPanel({ variant = "page" }: { variant?: "page" | "card" }) 
         onComplete={() => {}}
         subject=""
         isGuest={true}
+        pomodoroMinutes={pomodoroMinutes}
         modeSlot={modePills}
         variant={variant}
       />
@@ -215,6 +247,7 @@ export function TimerPanel({ variant = "page" }: { variant?: "page" | "card" }) 
         onComplete={handleComplete}
         subject={subject}
         autoStart
+        pomodoroMinutes={pomodoroMinutes}
         modeSlot={modePills}
         subjectSlot={subjectPill}
         variant={variant}
@@ -227,6 +260,7 @@ export function TimerPanel({ variant = "page" }: { variant?: "page" | "card" }) 
         initialElapsed={seedElapsed}
         initialStartedAt={restored.startedAt}
         initialRunning={!restored.isPaused}
+        pomodoroMinutes={pomodoroMinutes}
         modeSlot={modePills}
         subjectSlot={subjectPill}
         variant={variant}
@@ -235,7 +269,7 @@ export function TimerPanel({ variant = "page" }: { variant?: "page" | "card" }) 
       <TimerCard
         variant={variant}
         state="idle"
-        time={mode === "pomodoro" ? "25:00" : "00:00"}
+        time={mode === "pomodoro" ? `${pomodoroMinutes}:00` : "00:00"}
         modeSlot={modePills}
         subjectSlot={subjectPill}
         onStart={handleStartClick}

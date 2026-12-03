@@ -195,19 +195,53 @@
   );
 
 
-  /* Light theme is the design target. Phase 1 keeps <html class="dark"> on the
-     root until component surfaces are migrated, so shipping this changes no
-     pixels while the token layer lands. */
-  --bg: #fbf9f5;
-  --surface: #ffffff;
-  --surface-2: #f4f1ea;
-  --surface-3: #ece7dd;
-  --line: #e2ddd2;
-  --line-strong: #cfc8b8;
-  --text: #17161a;
-  --text-2: #4a484f;
-  --text-3: #7c7a83;
-  --accent-brand: #0b6bd0;
+  /* The app's neutral surfaces are the Ocean palette. The landing is scoped
+     separately by .landing-light, so these values never leak into marketing. */
+  --bg: var(--tint);
+  --surface: var(--card);
+  --surface-2: var(--hairline);
+  --surface-3: var(--track);
+  --line: color-mix(in oklab, var(--ink) 14%, transparent);
+  --line-strong: color-mix(in oklab, var(--ink) 22%, transparent);
+  --text: var(--ink);
+  --text-2: var(--ink-2);
+  --text-3: var(--ink-3);
+  --accent-brand: var(--accent);
+
+  /* Shared segmented controls: nav, task filters, timer modes, dialog tabs.
+     The active option is the azure fill with white text; the track is tinted
+     and bordered so the control reads as a toggle even on a white card. */
+  --segment-active: var(--accent);
+  --segment-ink: #ffffff;
+  --segment-border: color-mix(in oklab, var(--accent) 74%, #000);
+  --segment-highlight: inset 0 1px 0 rgb(255 255 255 / 0.22);
+  --segment-shadow: var(--segment-highlight),
+    0 1px 2px color-mix(in oklab, var(--accent) 35%, transparent);
+  --segment-track: var(--track);
+
+  /* Timer + dialog surfaces. */
+  --timer-surface: #d6e9fb;
+  --timer-border: #b7d4f0;
+  --timer-gradient: none;
+  --timer-shadow: 0 20px 44px -28px
+    color-mix(in oklab, var(--ink) 38%, transparent);
+  --dialog-header-gradient: linear-gradient(
+    135deg,
+    #0a4f8f 0%,
+    #0e7ce0 100%
+  );
+  --dialog-glow: radial-gradient(
+    70% 60% at 50% 25%,
+    color-mix(in oklab, var(--cyan) 42%, transparent),
+    transparent 70%
+  );
+  --rooms-page-gradient: linear-gradient(
+    180deg,
+    var(--ocean-700) 0%,
+    var(--ocean-500) 26%,
+    var(--bg) 72%,
+    var(--bg) 100%
+  );
   /* Landing accents: a real emerald instead of the muddy near-black green,
      plus three supporting hues for scenes and charts. */
   --accent-vivid: #0f7a4f;
@@ -341,17 +375,45 @@
   --sidebar-accent-foreground: oklch(0.985 0.002 247.839);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.551 0.027 264.364);
-  /* Dark counterparts for the semantic tokens above. */
-  --bg: #131212;
-  --surface: #1b1a1a;
-  --surface-2: #232121;
-  --surface-3: #2c2a2a;
-  --line: rgb(255 255 255 / 0.1);
-  --line-strong: rgb(255 255 255 / 0.18);
-  --text: #f2f1ef;
-  --text-2: #b9b6b1;
-  --text-3: #8a8783;
-  --accent-brand: #0b6bd0;
+  /* Ocean dark counterparts. The landing is light-only and scoped away. */
+  --bg: var(--ocean-950);
+  --surface: var(--card);
+  --surface-2: var(--hairline);
+  --surface-3: var(--track);
+  --line: color-mix(in oklab, var(--ink) 14%, transparent);
+  --line-strong: color-mix(in oklab, var(--ink) 24%, transparent);
+  --text: var(--ink);
+  --text-2: var(--ink-2);
+  --text-3: var(--ink-3);
+  --accent-brand: var(--accent);
+
+  --segment-active: var(--accent);
+  --segment-ink: #ffffff;
+  --segment-border: color-mix(in oklab, var(--accent) 72%, #000);
+  --segment-highlight: inset 0 1px 0 rgb(255 255 255 / 0.2);
+  --segment-shadow: var(--segment-highlight), 0 1px 2px rgb(0 0 0 / 0.32);
+  --segment-track: var(--track);
+
+  --timer-surface: #0a3560;
+  --timer-border: transparent;
+  --timer-gradient: linear-gradient(155deg, #0a3560 0%, #0e7ce0 100%);
+  --timer-shadow: none;
+  --dialog-header-gradient: linear-gradient(
+    135deg,
+    #0a4f8f 0%,
+    #0e7ce0 100%
+  );
+  --dialog-glow: radial-gradient(
+    70% 60% at 50% 25%,
+    color-mix(in oklab, var(--cyan) 35%, transparent),
+    transparent 70%
+  );
+  --rooms-page-gradient: linear-gradient(
+    180deg,
+    var(--ocean-950) 0%,
+    var(--card) 48%,
+    var(--bg) 100%
+  );
   /* Brighter emeralds so the accent reads against charcoal. CTA text flips to
      dark ink, which keeps the contrast above 7:1. */
   --accent-vivid: #34d399;
@@ -451,6 +513,32 @@
   }
   body {
     @apply bg-bg text-text font-sans;
+  }
+  /* Anything that acts like a control should show the pointing cursor. */
+  button:not(:disabled),
+  input[type="button"]:not(:disabled),
+  input[type="submit"]:not(:disabled),
+  input[type="reset"]:not(:disabled),
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  select:not(:disabled),
+  summary,
+  label[for],
+  [role="button"]:not([aria-disabled="true"]),
+  [role="switch"]:not([aria-disabled="true"]),
+  [role="checkbox"]:not([aria-disabled="true"]),
+  [role="radio"]:not([aria-disabled="true"]),
+  [role="tab"]:not([aria-disabled="true"]),
+  [role="menuitem"]:not([data-disabled]),
+  [role="option"]:not([data-disabled]) {
+    cursor: pointer;
+  }
+  button:disabled,
+  input:disabled,
+  select:disabled,
+  [aria-disabled="true"],
+  [data-disabled] {
+    cursor: not-allowed;
   }
 }
 
@@ -679,12 +767,31 @@
   --warm: var(--amber);
   --good: var(--mint);
 }
-/* The timer is the one card that becomes a gradient surface in dark mode. */
-.dark .timer-card,
-[data-theme="dark"] .timer-card {
-  background-color: #0a3560;
-  background-image: linear-gradient(155deg, #0a3560 0%, #0e7ce0 100%);
-  border-color: transparent;
+/* The timer is the focal surface: a flat solid Azure tint in light mode and
+   the Ocean gradient in dark. */
+.timer-card {
+  background-color: var(--timer-surface);
+  background-image: var(--timer-gradient);
+  border: 1px solid var(--timer-border);
+  box-shadow: var(--timer-shadow);
+}
+
+/* Shared active pill for every segmented control. Blue carries the state; the
+   tinted track below makes the whole control look like a toggle. */
+.segment-active {
+  background-color: var(--segment-active);
+  color: var(--segment-ink);
+  border: 1px solid var(--segment-border);
+  box-shadow: var(--segment-shadow);
+}
+
+.segment-track {
+  background-color: var(--segment-track);
+  /* A fixed ink mix keeps the edge visible inside .dashboard-canvas, which
+     softens --line for its cards. */
+  border: 1px solid color-mix(in oklab, var(--ink) 16%, transparent);
+  box-shadow: inset 0 1px 2px
+    color-mix(in oklab, var(--ink) 6%, transparent);
 }
 @keyframes kraked-tooltip-in {
   from {
@@ -851,6 +958,16 @@
 @keyframes room-overlay-out {
   from { opacity: 1; }
   to { opacity: 0; }
+}
+
+/* Dark blur with a cyan bloom behind the card, so the dialog feels lit from
+   above rather than pasted onto a flat scrim. */
+.room-dialog-overlay {
+  background-color: rgb(4 18 40 / 0.45);
+  background-image: var(--dialog-glow);
+  background-repeat: no-repeat;
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
 }
 
 .room-dialog-overlay[data-state="open"] {

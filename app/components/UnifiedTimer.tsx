@@ -30,6 +30,8 @@ interface UnifiedTimerProps {
   initialRunning?: boolean;
   /** The user just pressed Start: begin now, without waiting for the server. */
   autoStart?: boolean;
+  /** Pomodoro focus length. */
+  pomodoroMinutes?: number;
 }
 
 export default function UnifiedTimer({
@@ -44,6 +46,7 @@ export default function UnifiedTimer({
   initialStartedAt,
   initialRunning = false,
   autoStart = false,
+  pomodoroMinutes = 25,
 }: UnifiedTimerProps) {
   const [sessionActive, setSessionActive] = useState(
     Boolean(initialRunning) || initialElapsed > 0 || autoStart
@@ -60,7 +63,7 @@ export default function UnifiedTimer({
   const hasRestored = initialRunning || initialElapsed > 0;
 
   const stopwatch = useStopwatch(initialElapsed);
-  const pomodoro = useTimer(25);
+  const pomodoro = useTimer(pomodoroMinutes);
   const completionCalledRef = useRef(false);
   const seededRef = useRef(false);
   const autoStartedRef = useRef(false);
@@ -91,7 +94,7 @@ export default function UnifiedTimer({
     invalidateCache("active-session");
     if (isGuest) return;
     try {
-      await fetch("/api/sessions/pause", { method: "POST" });
+      await fetch("/api/sessions/pause", { method: "POST", keepalive: true });
     } catch (error) {
       console.error("Failed to pause session:", error);
     }
@@ -103,7 +106,7 @@ export default function UnifiedTimer({
     invalidateCache("active-session");
     if (isGuest) return;
     try {
-      await fetch("/api/sessions/resume", { method: "POST" });
+      await fetch("/api/sessions/resume", { method: "POST", keepalive: true });
     } catch (error) {
       console.error("Failed to resume session:", error);
     }
@@ -131,7 +134,7 @@ export default function UnifiedTimer({
 
     if (isGuest) return;
     try {
-      await fetch("/api/sessions/stop", { method: "POST" });
+      await fetch("/api/sessions/stop", { method: "POST", keepalive: true });
     } catch (error) {
       console.error("Failed to stop session:", error);
     }
@@ -148,6 +151,7 @@ export default function UnifiedTimer({
     invalidateCache("active-session");
     try {
       await fetch("/api/sessions/start", {
+        keepalive: true,
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ tag: subject.trim() || NO_SUBJECT_LABEL }),
@@ -279,7 +283,7 @@ export default function UnifiedTimer({
 
     if (!isGuest) {
       try {
-        const response = await fetch("/api/sessions/stop", { method: "POST" });
+        const response = await fetch("/api/sessions/stop", { method: "POST", keepalive: true });
         // Only suppress the restore when the save actually happened. If it
         // failed, the next load should restore the still-running session.
         if (response.ok) markSessionHandoff(elapsed, startedAt);

@@ -51,7 +51,7 @@ function Segmented<T extends string>({
     <div
       role="group"
       aria-label={label}
-      className="flex w-full items-center gap-1 rounded-pill bg-[color:var(--card)] p-1"
+      className="segment-track flex w-full items-center gap-1 rounded-pill p-1"
     >
       {options.map((option) => {
         const active = option.value === value;
@@ -64,8 +64,8 @@ function Segmented<T extends string>({
             className={cn(
               "flex-1 rounded-pill px-3 py-2 text-12 font-medium transition-colors duration-[var(--duration-ui)] focus-visible:outline-none focus-visible:shadow-focus",
               active
-                ? "bg-[color:var(--accent)] text-white"
-                : "text-[color:var(--ink-3)] hover:text-[color:var(--ink)]"
+                ? "segment-active"
+                : "text-[color:var(--ink-2)] hover:text-[color:var(--ink)]"
             )}
           >
             {option.label}

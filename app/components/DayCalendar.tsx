@@ -382,7 +382,7 @@ export function DayCalendar() {
                   }`}
           </p>
 
-          <div className="inline-flex items-center gap-1 rounded-pill bg-[color:var(--tint)] p-1 text-12">
+          <div className="segment-track inline-flex items-center gap-1 rounded-pill p-1 text-12">
             <button
               type="button"
               aria-pressed={view === "day"}
@@ -393,8 +393,8 @@ export function DayCalendar() {
               className={cn(
                 "rounded-pill px-3 py-1 transition-colors duration-[var(--duration-ui)] focus-visible:outline-none focus-visible:shadow-focus",
                 view === "day"
-                  ? "bg-white font-medium text-[color:var(--accent)] shadow-[0_1px_2px_rgba(6,40,100,0.12)] dark:bg-white/20 dark:text-white dark:shadow-none"
-                  : "text-ink-3 hover:text-ink"
+                  ? "segment-active font-medium"
+                  : "text-[color:var(--ink-2)] hover:text-[color:var(--ink)]"
               )}
             >
               Day
@@ -409,8 +409,8 @@ export function DayCalendar() {
               className={cn(
                 "rounded-pill px-3 py-1 transition-colors duration-[var(--duration-ui)] focus-visible:outline-none focus-visible:shadow-focus",
                 view === "week"
-                  ? "bg-white font-medium text-[color:var(--accent)] shadow-[0_1px_2px_rgba(6,40,100,0.12)] dark:bg-white/20 dark:text-white dark:shadow-none"
-                  : "text-ink-3 hover:text-ink"
+                  ? "segment-active font-medium"
+                  : "text-[color:var(--ink-2)] hover:text-[color:var(--ink)]"
               )}
             >
               Week
@@ -499,7 +499,7 @@ export function DayCalendar() {
           <div
             ref={timelineRef}
             role="presentation"
-            className="relative min-h-[320px] flex-1 select-none"
+            className="relative min-h-[320px] flex-1 cursor-pointer select-none"
             onMouseMove={handleMove}
             onMouseLeave={() => setHoverMin(null)}
             onClick={() => setSlot(hoverMin)}

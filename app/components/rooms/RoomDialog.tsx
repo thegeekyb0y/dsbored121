@@ -11,7 +11,14 @@ import {
 } from "react";
 import { Check, LoaderCircle, X } from "kubai-icons-react/line";
 
+import { RoomCodeBoxes } from "@/app/components/rooms/RoomCodeBoxes";
 import { ShareRoom } from "@/app/components/rooms/ShareRoom";
+import {
+  CODE_LENGTH,
+  MIN_CODE,
+  extractCode,
+} from "@/app/lib/room-code-client";
+import { joinRoom } from "@/app/lib/rooms-client";
 import { invalidateCache } from "@/lib/client-cache";
 import { readClipboard } from "@/lib/clipboard";
 import { cn } from "@/lib/utils";
@@ -27,15 +34,6 @@ type Preview = {
   alreadyMember: boolean;
   members: { name: string | null; image: string | null }[];
 };
-
-const CODE_LENGTH = 8;
-const MIN_CODE = 6;
-
-function extractCode(text: string) {
-  const groups = text.toUpperCase().match(/[A-Z0-9]{6,10}/g);
-  if (!groups || groups.length === 0) return "";
-  return groups[groups.length - 1].slice(0, CODE_LENGTH);
-}
 
 function AnimatedHeight({ children }: { children: ReactNode }) {
   const inner = useRef<HTMLDivElement>(null);
@@ -65,113 +63,13 @@ function AnimatedHeight({ children }: { children: ReactNode }) {
   );
 }
 
-function CodeBoxes({
-  code,
-  onCodeChange,
-  shake,
-  invalid,
-}: {
-  code: string;
-  onCodeChange: (next: string) => void;
-  shake: number;
-  invalid: boolean;
-}) {
-  const refs = useRef<Array<HTMLInputElement | null>>([]);
-
-  const focusAt = (index: number) => {
-    const element = refs.current[Math.max(0, Math.min(CODE_LENGTH - 1, index))];
-    element?.focus();
-    element?.select();
-  };
-
-  const handleChange = (index: number, raw: string) => {
-    const char = raw.replace(/[^A-Za-z0-9]/g, "").slice(-1).toUpperCase();
-    if (!char) return;
-    const next = (code.slice(0, index) + char + code.slice(index + 1)).slice(
-      0,
-      CODE_LENGTH
-    );
-    onCodeChange(next);
-    focusAt(index + 1);
-  };
-
-  const handleKeyDown = (
-    index: number,
-    event: React.KeyboardEvent<HTMLInputElement>
-  ) => {
-    if (event.key === "Backspace") {
-      event.preventDefault();
-      if (code[index]) {
-        onCodeChange(code.slice(0, index) + code.slice(index + 1));
-        focusAt(index);
-      } else {
-        onCodeChange(code.slice(0, Math.max(0, index - 1)) + code.slice(index));
-        focusAt(index - 1);
-      }
-      return;
-    }
-    if (event.key === "ArrowLeft") {
-      event.preventDefault();
-      focusAt(index - 1);
-    }
-    if (event.key === "ArrowRight") {
-      event.preventDefault();
-      focusAt(index + 1);
-    }
-  };
-
-  const handlePaste = (event: React.ClipboardEvent<HTMLInputElement>) => {
-    const extracted = extractCode(event.clipboardData.getData("text"));
-    if (!extracted) return;
-    event.preventDefault();
-    onCodeChange(extracted);
-    focusAt(extracted.length);
-  };
-
-  return (
-    <div
-      key={shake}
-      className={cn(
-        "flex items-center gap-1.5",
-        shake > 0 && "room-shake"
-      )}
-    >
-      {Array.from({ length: CODE_LENGTH }, (_, index) => (
-        <input
-          key={index}
-          ref={(element) => {
-            refs.current[index] = element;
-          }}
-          value={code[index] ?? ""}
-          onChange={(event) => handleChange(index, event.target.value)}
-          onKeyDown={(event) => handleKeyDown(index, event)}
-          onPaste={handlePaste}
-          onFocus={(event) => event.currentTarget.select()}
-          aria-label={`Room code character ${index + 1} of ${CODE_LENGTH}`}
-          inputMode="text"
-          autoCapitalize="characters"
-          autoComplete="off"
-          spellCheck={false}
-          maxLength={1}
-          className={cn(
-            "h-12 min-w-0 flex-1 rounded-[12px] border bg-[color:var(--tint)] text-center font-mono text-20 font-semibold uppercase text-ink outline-none transition-colors duration-[var(--duration-ui)] focus:border-[color:var(--accent)] focus-visible:shadow-focus",
-            invalid
-              ? "border-[color:var(--danger)]"
-              : "border-[color:var(--hairline)]"
-          )}
-        />
-      ))}
-    </div>
-  );
-}
-
 function AvatarStack({ members }: { members: Preview["members"] }) {
   return (
     <span className="flex items-center">
       {members.slice(0, 4).map((member, index) => (
         <span
           key={`${member.name ?? "member"}-${index}`}
-          className="-ml-1.5 inline-flex size-6 items-center justify-center overflow-hidden rounded-full border border-[color:var(--card)] bg-[color:var(--track)] text-[10px] font-semibold text-ink-2 first:ml-0"
+          className="-ml-1.5 inline-flex size-6 items-center justify-center overflow-hidden rounded-full border border-[color:var(--card)] bg-[color:var(--track)] text-[10px] font-semibold text-[color:var(--ink)] first:ml-0"
         >
           {member.image ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -226,6 +124,25 @@ export function RoomDialog({
 
   const tabsRef = useRef<HTMLDivElement>(null);
   const [pill, setPill] = useState<{ left: number; width: number } | null>(null);
+
+  // The dialog is opened by plain buttons rather than a Radix Trigger, so Radix
+  // cannot return focus by itself. Remember the last control focused outside the
+  // dialog and focus it again when the dialog closes.
+  const returnFocusRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const remember = (event: FocusEvent) => {
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        !target.closest(".room-dialog-content")
+      ) {
+        returnFocusRef.current = target;
+      }
+    };
+    document.addEventListener("focusin", remember, true);
+    return () => document.removeEventListener("focusin", remember, true);
+  }, []);
 
   const showToast = useCallback((message: string) => {
     setToast(message);
@@ -379,31 +296,19 @@ export function RoomDialog({
 
     setJoining(true);
     setJoinError("");
-    try {
-      const response = await fetch("/api/rooms/join", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ roomCode: code }),
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        setJoinError(
-          typeof data.error === "string" ? data.error : "Could not join that room."
-        );
-        setShake((value) => value + 1);
-        return;
-      }
-      invalidateCache("rooms");
-      const target = (data.roomCode as string) ?? code;
-      reset();
-      onOpenChange(false);
-      router.push(`/rooms/${target}`);
-    } catch {
-      setJoinError("Could not join that room.");
+
+    const result = await joinRoom(code);
+    if (!result.ok) {
+      setJoinError(result.error);
       setShake((value) => value + 1);
-    } finally {
       setJoining(false);
+      return;
     }
+
+    reset();
+    onOpenChange(false);
+    setJoining(false);
+    router.push(`/rooms/${result.roomCode}`);
   };
 
   const pasteFromClipboard = async () => {
@@ -438,7 +343,7 @@ export function RoomDialog({
           <span
             className={cn(
               "text-[11px] tabular-nums",
-              name.length >= 32 ? "text-[color:var(--danger)]" : "text-ink-3"
+              name.length >= 32 ? "text-[color:var(--danger)]" : "text-ink-2"
             )}
           >
             {name.length}/32
@@ -456,7 +361,7 @@ export function RoomDialog({
             if (event.key === "Enter") void handleCreate();
           }}
           placeholder="e.g. Mission IAS"
-          className="mt-2 h-11 w-full rounded-card border border-[color:var(--hairline)] bg-[color:var(--tint)] px-3 text-16 text-ink placeholder:text-ink-3 md:text-14 transition-colors duration-[var(--duration-ui)] focus:border-[color:var(--accent)] focus:outline-none focus-visible:shadow-focus"
+          className="mt-2 h-11 w-full rounded-card border border-[color:var(--line)] bg-[color:var(--surface-2)] px-3 text-16 text-ink placeholder:text-ink-2 md:text-14 transition-colors duration-[var(--duration-ui)] focus:border-[color:var(--accent)] focus:outline-none focus-visible:shadow-focus"
         />
         {createError ? (
           <p role="alert" className="mt-1.5 text-12 font-medium text-[color:var(--danger)]">
@@ -469,7 +374,7 @@ export function RoomDialog({
         <button
           type="button"
           onClick={requestClose}
-          className="inline-flex h-11 items-center rounded-pill px-4 text-14 font-medium text-ink-2 transition-colors duration-[var(--duration-ui)] hover:bg-[color:var(--tint)] hover:text-ink focus-visible:outline-none focus-visible:shadow-focus"
+          className="inline-flex h-11 items-center rounded-pill px-4 text-14 font-medium text-ink-2 transition-colors duration-[var(--duration-ui)] hover:bg-[color:var(--surface-2)] hover:text-ink focus-visible:outline-none focus-visible:shadow-focus"
         >
           Cancel
         </button>
@@ -477,7 +382,7 @@ export function RoomDialog({
           type="button"
           onClick={handleCreate}
           disabled={creating || name.trim().length === 0}
-          className="inline-flex h-11 items-center gap-2 rounded-[16px] bg-[color:var(--accent)] px-5 text-14 font-semibold text-white transition-[filter,transform] duration-[var(--duration-ui)] hover:scale-[1.02] hover:brightness-110 focus-visible:outline-none focus-visible:shadow-focus active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100"
+          className="inline-flex h-11 items-center gap-2 rounded-[16px] bg-[color:var(--accent)] px-5 text-14 font-semibold text-white transition-[filter,transform] duration-[var(--duration-ui)] hover:scale-[1.02] hover:brightness-110 focus-visible:outline-none focus-visible:shadow-focus active:scale-[0.97] disabled:cursor-not-allowed disabled:bg-[color:var(--surface-3)] disabled:text-[color:var(--ink-3)] disabled:hover:scale-100 disabled:hover:brightness-100"
         >
           {creating ? (
             <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
@@ -495,13 +400,13 @@ export function RoomDialog({
         <button
           type="button"
           onClick={pasteFromClipboard}
-          className="text-12 font-medium text-[color:var(--accent)] transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:shadow-focus"
+          className="text-12 font-medium text-[color:var(--ocean-700)] transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:shadow-focus dark:text-[color:var(--ocean-200)]"
         >
           Paste from clipboard
         </button>
       </div>
 
-      <CodeBoxes
+      <RoomCodeBoxes
         code={code}
         onCodeChange={(next) => {
           setCode(next);
@@ -511,7 +416,7 @@ export function RoomDialog({
         invalid={lookup === "invalid"}
       />
 
-      <p className="text-[11px] text-ink-3">
+      <p className="text-[11px] text-ink-2">
         Codes are 8 characters. Older rooms may use 6.
       </p>
 
@@ -523,7 +428,7 @@ export function RoomDialog({
       ) : null}
 
       {preview && lookup === "valid" ? (
-        <div className="rounded-[18px] border border-[color:var(--hairline)] bg-[color:var(--tint)] p-4">
+        <div className="rounded-[18px] border border-[color:var(--line)] bg-[color:var(--surface-2)] p-4">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="truncate text-14 font-semibold text-ink">
@@ -554,7 +459,7 @@ export function RoomDialog({
           </div>
 
           {preview.alreadyMember ? (
-            <p className="mt-3 text-12 font-medium text-[color:var(--accent)]">
+            <p className="mt-3 text-12 font-medium text-[color:var(--ocean-700)] dark:text-[color:var(--ocean-200)]">
               You are already a member of this room.
             </p>
           ) : null}
@@ -571,7 +476,7 @@ export function RoomDialog({
         <button
           type="button"
           onClick={requestClose}
-          className="inline-flex h-11 items-center rounded-pill px-4 text-14 font-medium text-ink-2 transition-colors duration-[var(--duration-ui)] hover:bg-[color:var(--tint)] hover:text-ink focus-visible:outline-none focus-visible:shadow-focus"
+          className="inline-flex h-11 items-center rounded-pill px-4 text-14 font-medium text-ink-2 transition-colors duration-[var(--duration-ui)] hover:bg-[color:var(--surface-2)] hover:text-ink focus-visible:outline-none focus-visible:shadow-focus"
         >
           Cancel
         </button>
@@ -579,7 +484,7 @@ export function RoomDialog({
           type="button"
           onClick={handleJoin}
           disabled={code.length < MIN_CODE || joining}
-          className="inline-flex h-11 items-center gap-2 rounded-[16px] bg-[color:var(--accent)] px-5 text-14 font-semibold text-white transition-[filter,transform] duration-[var(--duration-ui)] hover:scale-[1.02] hover:brightness-110 focus-visible:outline-none focus-visible:shadow-focus active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100"
+          className="inline-flex h-11 items-center gap-2 rounded-[16px] bg-[color:var(--accent)] px-5 text-14 font-semibold text-white transition-[filter,transform] duration-[var(--duration-ui)] hover:scale-[1.02] hover:brightness-110 focus-visible:outline-none focus-visible:shadow-focus active:scale-[0.97] disabled:cursor-not-allowed disabled:bg-[color:var(--surface-3)] disabled:text-[color:var(--ink-3)] disabled:hover:scale-100 disabled:hover:brightness-100"
         >
           {joining ? (
             <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
@@ -598,7 +503,7 @@ export function RoomDialog({
       }}
     >
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="room-dialog-overlay fixed inset-0 z-50 bg-[rgba(4,18,40,0.45)] backdrop-blur-[16px]" />
+        <DialogPrimitive.Overlay className="room-dialog-overlay fixed inset-0 z-50" />
 
         <DialogPrimitive.Content
           aria-describedby={undefined}
@@ -618,31 +523,38 @@ export function RoomDialog({
             }
             requestClose();
           }}
-          className="room-dialog-content fixed inset-x-0 bottom-0 z-50 max-h-[92dvh] overflow-y-auto rounded-t-[28px] border border-[color:var(--hairline)] bg-card p-6 text-ink shadow-[0_-16px_48px_-24px_rgba(6,40,100,0.45)] focus-visible:outline-none md:inset-auto md:left-1/2 md:top-1/2 md:w-[min(92vw,30rem)] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-[28px] md:p-7"
+          onCloseAutoFocus={(event) => {
+            if (!returnFocusRef.current) return;
+            event.preventDefault();
+            returnFocusRef.current.focus();
+          }}
+          className="room-dialog-content fixed inset-x-0 bottom-0 z-50 max-h-[92dvh] overflow-y-auto rounded-t-[28px] border border-[color:var(--line)] bg-[color:var(--card)] p-0 text-ink shadow-[0_-16px_48px_-24px_rgba(6,40,100,0.45)] focus-visible:outline-none md:inset-auto md:left-1/2 md:top-1/2 md:w-[min(92vw,30rem)] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-[28px]"
         >
-          <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-[color:var(--hairline)] md:hidden" />
+          <div className="sticky top-0 z-10 bg-[image:var(--dialog-header-gradient)] px-6 pb-5 pt-6 md:px-7">
+            <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-white/40 md:hidden" />
 
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <DialogPrimitive.Title className="text-20 font-semibold text-ink">
-                Study rooms
-              </DialogPrimitive.Title>
-              <p className="mt-1 text-12 text-ink-2">
-                {created
-                  ? "Share it with your study group."
-                  : "Create a room or join one with a code."}
-              </p>
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <DialogPrimitive.Title className="text-20 font-semibold text-white">
+                  Study rooms
+                </DialogPrimitive.Title>
+                <p className="mt-1 text-12 text-white/80">
+                  {created
+                    ? "Share it with your study group."
+                    : "Create a room or join one with a code."}
+                </p>
+              </div>
+              <DialogPrimitive.Close
+                aria-label="Close dialog"
+                className="-mr-2 -mt-1 inline-flex size-9 shrink-0 items-center justify-center rounded-full text-white/80 transition-colors duration-[var(--duration-ui)] hover:bg-white/15 hover:text-white focus-visible:outline-none focus-visible:shadow-[0_0_0_3px_rgba(255,255,255,0.45)]"
+              >
+                <X className="size-5" aria-hidden="true" />
+              </DialogPrimitive.Close>
             </div>
-            <DialogPrimitive.Close
-              aria-label="Close dialog"
-              className="-mr-2 -mt-1 inline-flex size-9 shrink-0 items-center justify-center rounded-full text-ink-2 transition-colors duration-[var(--duration-ui)] hover:bg-[color:var(--tint)] hover:text-ink focus-visible:outline-none focus-visible:shadow-focus"
-            >
-              <X className="size-5" aria-hidden="true" />
-            </DialogPrimitive.Close>
           </div>
 
-          {created ? (
-            <div className="mt-6">
+          <div className="p-6 md:p-7">
+            {created ? (
               <ShareRoom
                 code={created.code}
                 roomName={created.name}
@@ -650,78 +562,78 @@ export function RoomDialog({
                 onOpen={openRoom}
                 onToast={showToast}
               />
-            </div>
-          ) : (
-            <>
-              <div
-                ref={tabsRef}
-                className="relative mt-5 flex rounded-pill bg-[color:var(--tint)] p-1"
-              >
-                {pill ? (
-                  <span
-                    aria-hidden="true"
-                    className="absolute inset-y-1 left-0 rounded-pill bg-white shadow-[0_1px_2px_rgba(6,40,100,0.12)] transition-[transform,width] duration-200 ease-out dark:bg-white/20 dark:shadow-none"
-                    style={{
-                      width: `${pill.width}px`,
-                      transform: `translateX(${pill.left}px)`,
-                    }}
-                  />
-                ) : null}
-                {(["create", "join"] as const).map((value) => (
+            ) : (
+              <>
+                <div
+                  ref={tabsRef}
+                  className="segment-track relative flex rounded-pill p-1"
+                >
+                  {pill ? (
+                    <span
+                      aria-hidden="true"
+                      className="segment-active absolute inset-y-1 left-0 rounded-pill transition-[transform,width] duration-200 ease-out"
+                      style={{
+                        width: `${pill.width}px`,
+                        transform: `translateX(${pill.left}px)`,
+                      }}
+                    />
+                  ) : null}
+                  {(["create", "join"] as const).map((value) => (
+                    <button
+                      key={value}
+                      type="button"
+                      data-active={tab === value}
+                      aria-pressed={tab === value}
+                      onClick={() => onTabChange(value)}
+                      className={cn(
+                        "relative z-10 flex-1 rounded-pill px-4 py-2 text-14 font-medium capitalize transition-colors duration-[var(--duration-ui)] focus-visible:outline-none focus-visible:shadow-focus",
+                        tab === value
+                          ? "text-[color:var(--segment-ink)]"
+                          : "text-[color:var(--ink-2)] hover:text-[color:var(--ink)]"
+                      )}
+                    >
+                      {value}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="mt-5">
+                  <AnimatedHeight>
+                    <div
+                      key={tab}
+                      className="animate-[room-step-in_200ms_ease-out]"
+                    >
+                      {tab === "create" ? createForm : joinForm}
+                    </div>
+                  </AnimatedHeight>
+                </div>
+              </>
+            )}
+
+            {confirmDiscard ? (
+              <div className="mt-5 rounded-[16px] border border-[color:var(--line)] bg-[color:var(--surface-2)] p-3">
+                <p className="text-12 text-ink-2">
+                  Discard this draft and close the dialog?
+                </p>
+                <div className="mt-2 flex items-center justify-end gap-2">
                   <button
-                    key={value}
                     type="button"
-                    data-active={tab === value}
-                    aria-pressed={tab === value}
-                    onClick={() => onTabChange(value)}
-                    className={cn(
-                      "relative z-10 flex-1 rounded-pill px-4 py-2 text-14 font-medium capitalize transition-colors duration-[var(--duration-ui)] focus-visible:outline-none focus-visible:shadow-focus",
-                      tab === value
-                        ? "text-[color:var(--accent)] dark:text-white"
-                        : "text-ink-2 hover:text-ink dark:text-white/70"
-                    )}
+                    onClick={() => setConfirmDiscard(false)}
+                    className="inline-flex h-9 items-center rounded-pill px-3 text-12 font-medium text-ink-2 transition-colors hover:text-ink focus-visible:outline-none focus-visible:shadow-focus"
                   >
-                    {value}
+                    Keep editing
                   </button>
-                ))}
-              </div>
-
-              <div className="mt-5">
-                <AnimatedHeight>
-                  <div
-                    key={tab}
-                    className="animate-[room-step-in_200ms_ease-out]"
+                  <button
+                    type="button"
+                    onClick={closeNow}
+                    className="inline-flex h-9 items-center rounded-pill px-3 text-12 font-medium text-[color:var(--danger)] transition-colors hover:bg-[color:var(--danger)]/10 focus-visible:outline-none focus-visible:shadow-focus"
                   >
-                    {tab === "create" ? createForm : joinForm}
-                  </div>
-                </AnimatedHeight>
+                    Discard
+                  </button>
+                </div>
               </div>
-            </>
-          )}
-
-          {confirmDiscard ? (
-            <div className="mt-5 rounded-[16px] border border-[color:var(--hairline)] bg-[color:var(--tint)] p-3">
-              <p className="text-12 text-ink-2">
-                Discard this draft and close the dialog?
-              </p>
-              <div className="mt-2 flex items-center justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setConfirmDiscard(false)}
-                  className="inline-flex h-9 items-center rounded-pill px-3 text-12 font-medium text-ink-2 transition-colors hover:text-ink focus-visible:outline-none focus-visible:shadow-focus"
-                >
-                  Keep editing
-                </button>
-                <button
-                  type="button"
-                  onClick={closeNow}
-                  className="inline-flex h-9 items-center rounded-pill px-3 text-12 font-medium text-[color:var(--danger)] transition-colors hover:bg-[color:var(--danger)]/10 focus-visible:outline-none focus-visible:shadow-focus"
-                >
-                  Discard
-                </button>
-              </div>
-            </div>
-          ) : null}
+            ) : null}
+          </div>
         </DialogPrimitive.Content>
 
         {toast ? (

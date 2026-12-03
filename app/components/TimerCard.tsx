@@ -70,19 +70,12 @@ export function TimerCard({
     <section
       aria-label="Study timer"
       className={cn(
-        "timer-surface timer-card card-surface card-lift relative flex flex-col overflow-hidden rounded-[28px] bg-card text-ink shadow-card",
-        "dark:border dark:border-white/6 dark:shadow-none",
+        "timer-surface timer-card card-surface card-lift relative flex flex-col overflow-hidden rounded-[28px] text-ink",
         variant === "card"
           ? "p-6 sm:p-8 md:p-10"
           : "w-full max-w-[760px] p-6 sm:p-8 md:p-10"
       )}
     >
-      {/* Soft cyan bloom, light mode only. */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -right-24 -top-28 size-[360px] rounded-full bg-[radial-gradient(circle_at_center,rgba(0,194,255,0.32),transparent_62%)] dark:hidden"
-      />
-
       <header className="relative flex flex-wrap items-center justify-between gap-3">
         {modeSlot}
         {subjectSlot}
@@ -113,7 +106,7 @@ export function TimerCard({
           className={cn(
             "font-mono font-semibold tabular-nums tracking-[-0.05em] transition-colors duration-[var(--duration-ui)]",
             wide ? "timer-digits-wide" : "timer-digits",
-            idle || loading
+            loading
               ? "text-ink-3/70 dark:text-white/45"
               : "text-ink dark:text-white"
           )}

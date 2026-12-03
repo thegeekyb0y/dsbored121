@@ -7,7 +7,8 @@ import { useSession } from "next-auth/react";
 import Image from "next/image";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, Copy } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
+import { CopyButton } from "@/app/components/rooms/CopyButton";
 import { RoomDetailSkeleton } from "@/app/components/RoomsSkeleton";
 import LiveTimer from "@/app/components/LiveTimer";
 import { Badge } from "@/components/ui/badge";
@@ -79,7 +80,7 @@ export default function RoomPage() {
   const [roomData, setRoomData] = useState<RoomData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [copied, setCopied] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
   const [activeSessions, setActiveSessions] = useState<
     Map<string, ActiveSessionState>
   >(new Map());
@@ -91,6 +92,16 @@ export default function RoomPage() {
   const activeDirtyRef = useRef(false);
   const lastActiveFetchRef = useRef(0);
   const reconnectTimerRef = useRef<number | null>(null);
+  const toastTimerRef = useRef<number | undefined>(undefined);
+
+  const showToast = useCallback((message: string) => {
+    setToast(message);
+    window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => setToast(null), 2000);
+  }, []);
+
+  useEffect(() => () => window.clearTimeout(toastTimerRef.current), []);
+
   const lastReconcileRef = useRef(0);
   const wasConnectedRef = useRef(false);
   const scheduleReconcileRef = useRef<(delay?: number) => void>(() => {});
@@ -354,25 +365,6 @@ export default function RoomPage() {
     (active) => !active.isPaused
   ).length;
 
-  const handleCopy = async () => {
-    try {
-      if (navigator.clipboard) {
-        await navigator.clipboard.writeText(roomData.room.code);
-      } else {
-        const el = document.createElement("textarea");
-        el.value = roomData.room.code;
-        document.body.appendChild(el);
-        el.select();
-        document.execCommand("copy");
-        document.body.removeChild(el);
-      }
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch (copyError) {
-      console.error("Failed to copy room code:", copyError);
-    }
-  };
-
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <header className="flex flex-col gap-5 rounded-panel border border-line bg-surface p-6 shadow-card">
@@ -390,7 +382,7 @@ export default function RoomPage() {
               <h1 className="text-title font-semibold text-text">
                 {roomData.room.name}
               </h1>
-              <p className="mt-1 text-label text-text-3">
+              <p className="mt-1 text-label text-text-2">
                 Share this code to invite people
               </p>
             </div>
@@ -402,10 +394,13 @@ export default function RoomPage() {
           <code className="rounded-card border border-line bg-surface-2 px-3 py-2 font-mono text-mono tracking-[0.2em] text-text">
             {roomData.room.code}
           </code>
-          <Button variant="secondary" size="sm" onClick={handleCopy}>
-            <Copy className="size-4" />
-            {copied ? "Copied" : "Copy code"}
-          </Button>
+          <CopyButton
+            value={roomData.room.code}
+            label="Copy code"
+            copiedLabel="Copied"
+            toastMessage="Room code copied to clipboard"
+            onToast={showToast}
+          />
         </div>
       </header>
 
@@ -526,6 +521,18 @@ export default function RoomPage() {
           })}
         </ul>
       </section>
+
+      {toast ? (
+        <div className="pointer-events-none fixed inset-x-0 bottom-24 z-[60] flex justify-center md:bottom-6">
+          <div
+            role="status"
+            aria-live="polite"
+            className="rounded-pill bg-[#08233d] px-4 py-2 text-12 font-medium text-white shadow-lift animate-[room-toast-in_180ms_ease-out] dark:bg-white dark:text-[#08233d]"
+          >
+            {toast}
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

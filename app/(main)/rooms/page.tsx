@@ -7,10 +7,10 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, Calendar, LogIn, Plus, Users } from "lucide-react";
 
 import { RoomDialog } from "@/app/components/rooms/RoomDialog";
+import { EmptyRooms } from "@/app/components/rooms/EmptyRooms";
 import { RoomsSkeleton } from "@/app/components/RoomsSkeleton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { cachedJson, peekCache } from "@/lib/client-cache";
 
 interface Room {
@@ -129,76 +129,49 @@ export default function RoomsListPage() {
 
   if (status === "unauthenticated") {
     return (
-      <div className="mx-auto flex max-w-xl flex-col items-center gap-4 py-16 text-center">
-        <span className="inline-flex size-12 items-center justify-center rounded-panel border border-line bg-surface-2 text-text-2">
-          <LogIn className="size-5" />
-        </span>
-        <h1 className="text-title font-semibold text-text">
-          Sign in to use study rooms
-        </h1>
-        <p className="max-w-sm text-body text-text-2">
-          Rooms are private to their members. Sign in with Google, then create or
-          join one with a code.
-        </p>
-        <Button onClick={() => router.push("/api/auth/signin")}>
-          Sign in
-        </Button>
+      <div className="mx-auto flex w-full max-w-[1280px] items-center justify-center py-12">
+        <div className="flex max-w-xl flex-col items-center gap-4 rounded-[28px] border border-[color:var(--line)] bg-[color:var(--surface)] p-8 text-center shadow-[var(--shadow-lift)]">
+          <span className="inline-flex size-12 items-center justify-center rounded-panel border border-[color:var(--line)] bg-[color:var(--surface-2)] text-[color:var(--ink-2)]">
+            <LogIn className="size-5" />
+          </span>
+          <h1 className="text-title font-semibold text-[color:var(--ink)]">
+            Sign in to use study rooms
+          </h1>
+          <p className="max-w-sm text-body text-[color:var(--ink-2)]">
+            Rooms are private to their members. Sign in with Google, then create or
+            join one with a code.
+          </p>
+          <Button onClick={() => router.push("/api/auth/signin")}>
+            Sign in
+          </Button>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1">
-          <h1 className="text-display-2 font-semibold text-text">Rooms</h1>
-          <p className="text-body text-text-2">
-            {loading
-              ? "Loading your rooms…"
-              : rooms.length === 0
-                ? "You have not joined a room yet."
-                : `You are in ${rooms.length} ${rooms.length === 1 ? "room" : "rooms"}.`}
-          </p>
+          <h1 className="text-display-2 font-semibold text-white">Rooms</h1>
+          <p className="text-body text-white/75">Study together, quietly.</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant="secondary"
-            onClick={() => openDialog("join")}
-          >
-            Join with code
-          </Button>
-          <Button onClick={() => openDialog("create")}>
-            <Plus /> New room
-          </Button>
-        </div>
+        {!loading && rooms.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="glass" onClick={() => openDialog("join")}>
+              Join with code
+            </Button>
+            <Button onClick={() => openDialog("create")}>
+              <Plus /> New room
+            </Button>
+          </div>
+        ) : null}
       </header>
 
       {loading ? (
         <RoomsSkeleton />
       ) : rooms.length === 0 ? (
-        <Card className="items-center py-14 text-center">
-          <CardHeader className="items-center">
-            <span className="mb-2 inline-flex size-12 items-center justify-center rounded-panel bg-surface-2 text-text-3">
-              <Users className="size-5" />
-            </span>
-            <h2 className="text-title font-semibold text-text">No rooms yet</h2>
-            <p className="max-w-sm text-body text-text-2">
-              Create a room and share its code, or join one you have been invited
-              to.
-            </p>
-          </CardHeader>
-          <CardContent className="flex flex-wrap justify-center gap-3">
-            <Button onClick={() => openDialog("create")}>
-              <Plus /> Create room
-            </Button>
-            <Button
-              variant="secondary"
-              onClick={() => openDialog("join")}
-            >
-              Join room
-            </Button>
-          </CardContent>
-        </Card>
+        <EmptyRooms onCreate={() => openDialog("create")} />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {rooms.map((room) => (
@@ -254,15 +227,15 @@ export default function RoomsListPage() {
           <button
             type="button"
             onClick={() => openDialog("create")}
-            className="flex min-h-[12rem] flex-col items-center justify-center gap-2 rounded-panel border border-dashed border-line-strong bg-surface-2/40 p-6 text-center transition-colors duration-[var(--duration-ui)] hover:bg-surface-2 focus-visible:outline-none focus-visible:shadow-focus"
+            className="flex min-h-[12rem] flex-col items-center justify-center gap-2 rounded-panel border border-dashed border-white/30 bg-white/10 p-6 text-center transition-colors duration-[var(--duration-ui)] hover:bg-white/15 focus-visible:outline-none focus-visible:shadow-focus"
           >
-            <span className="inline-flex size-10 items-center justify-center rounded-card bg-surface text-text-2">
+            <span className="inline-flex size-10 items-center justify-center rounded-card bg-white/15 text-white">
               <Plus className="size-5" />
             </span>
-            <span className="text-label font-medium text-text">
+            <span className="text-label font-medium text-white">
               Create new room
             </span>
-            <span className="text-label text-text-3">
+            <span className="text-label text-white/70">
               Start studying together
             </span>
           </button>

@@ -3,9 +3,12 @@
 import { SessionProvider } from "next-auth/react";
 import { Toaster } from "sonner";
 
+import { KubaiIconFocusGuard } from "@/components/kubai-icon-focus-guard";
+
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <SessionProvider>
+      <KubaiIconFocusGuard />
       {children}
       <Toaster
         position="bottom-right"
