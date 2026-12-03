@@ -566,7 +566,7 @@ export function RoomDialog({
               <>
                 <div
                   ref={tabsRef}
-                  className="relative flex rounded-pill bg-[color:var(--surface-2)] p-1"
+                  className="segment-track relative flex rounded-pill p-1"
                 >
                   {pill ? (
                     <span

@@ -218,7 +218,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             aria-label="Main"
             className={cn(
               "relative flex items-center gap-1 rounded-full p-1",
-              canvas ? `${CANVAS_PILL} backdrop-blur-md` : "bg-surface-2"
+              canvas ? `${CANVAS_PILL} backdrop-blur-md` : "segment-track"
             )}
           >
             {pill ? (
@@ -354,7 +354,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                       active
                         ? canvas
                           ? "font-medium text-white"
-                          : "font-medium text-[color:var(--segment-ink)]"
+                          : "font-medium text-[color:var(--ink)]"
                         : canvas
                           ? "text-white/60"
                           : "text-[color:var(--ink-2)]"

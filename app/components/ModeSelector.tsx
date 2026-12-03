@@ -22,7 +22,7 @@ export default function ModeSelector({
     <div
       role="group"
       aria-label="Timer mode"
-      className="inline-flex items-center gap-1 rounded-pill bg-[color:var(--surface-2)] p-1"
+      className="segment-track inline-flex items-center gap-1 rounded-pill p-1"
     >
       {OPTIONS.map(({ value, label }) => {
         const active = mode === value;

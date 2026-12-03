@@ -422,7 +422,7 @@ export default function TodoList() {
           </p>
         </div>
 
-        <div className="inline-flex max-w-full flex-nowrap items-center gap-0.5 overflow-x-auto sm:gap-1 rounded-pill bg-[color:var(--surface-2)] p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="segment-track inline-flex max-w-full flex-nowrap items-center gap-0.5 overflow-x-auto sm:gap-1 rounded-pill p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {FILTERS.map((item) => (
             <button
               key={item.value}

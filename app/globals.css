@@ -209,14 +209,15 @@
   --accent-brand: var(--accent);
 
   /* Shared segmented controls: nav, task filters, timer modes, dialog tabs.
-     The 1px edge + inset highlight carry the affordance; the fill alone is
-     only ~1.3-1.6:1 against the card. */
-  --segment-active: #d9e5f3;
-  --segment-ink: var(--ink);
-  --segment-border: color-mix(in oklab, var(--ink) 16%, transparent);
-  --segment-highlight: inset 0 1px 0 var(--card);
+     The active option is the azure fill with white text; the track is tinted
+     and bordered so the control reads as a toggle even on a white card. */
+  --segment-active: var(--accent);
+  --segment-ink: #ffffff;
+  --segment-border: color-mix(in oklab, var(--accent) 74%, #000);
+  --segment-highlight: inset 0 1px 0 rgb(255 255 255 / 0.22);
   --segment-shadow: var(--segment-highlight),
-    0 1px 2px color-mix(in oklab, var(--ink) 12%, transparent);
+    0 1px 2px color-mix(in oklab, var(--accent) 35%, transparent);
+  --segment-track: var(--track);
 
   /* Timer + dialog surfaces. */
   --timer-surface: #d6e9fb;
@@ -386,12 +387,12 @@
   --text-3: var(--ink-3);
   --accent-brand: var(--accent);
 
-  --segment-active: #234466;
+  --segment-active: var(--accent);
   --segment-ink: #ffffff;
-  --segment-border: color-mix(in oklab, var(--ink) 22%, transparent);
-  --segment-highlight: inset 0 1px 0
-    color-mix(in oklab, var(--ink) 24%, transparent);
-  --segment-shadow: var(--segment-highlight), 0 1px 2px rgb(0 0 0 / 0.25);
+  --segment-border: color-mix(in oklab, var(--accent) 72%, #000);
+  --segment-highlight: inset 0 1px 0 rgb(255 255 255 / 0.2);
+  --segment-shadow: var(--segment-highlight), 0 1px 2px rgb(0 0 0 / 0.32);
+  --segment-track: var(--track);
 
   --timer-surface: #0a3560;
   --timer-border: transparent;
@@ -512,6 +513,32 @@
   }
   body {
     @apply bg-bg text-text font-sans;
+  }
+  /* Anything that acts like a control should show the pointing cursor. */
+  button:not(:disabled),
+  input[type="button"]:not(:disabled),
+  input[type="submit"]:not(:disabled),
+  input[type="reset"]:not(:disabled),
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  select:not(:disabled),
+  summary,
+  label[for],
+  [role="button"]:not([aria-disabled="true"]),
+  [role="switch"]:not([aria-disabled="true"]),
+  [role="checkbox"]:not([aria-disabled="true"]),
+  [role="radio"]:not([aria-disabled="true"]),
+  [role="tab"]:not([aria-disabled="true"]),
+  [role="menuitem"]:not([data-disabled]),
+  [role="option"]:not([data-disabled]) {
+    cursor: pointer;
+  }
+  button:disabled,
+  input:disabled,
+  select:disabled,
+  [aria-disabled="true"],
+  [data-disabled] {
+    cursor: not-allowed;
   }
 }
 
@@ -749,14 +776,22 @@
   box-shadow: var(--timer-shadow);
 }
 
-/* Shared active pill for every segmented control. The edge and inset
-   highlight are what make the fill legible; the fill alone is too close to the
-   surrounding card. */
+/* Shared active pill for every segmented control. Blue carries the state; the
+   tinted track below makes the whole control look like a toggle. */
 .segment-active {
   background-color: var(--segment-active);
   color: var(--segment-ink);
   border: 1px solid var(--segment-border);
   box-shadow: var(--segment-shadow);
+}
+
+.segment-track {
+  background-color: var(--segment-track);
+  /* A fixed ink mix keeps the edge visible inside .dashboard-canvas, which
+     softens --line for its cards. */
+  border: 1px solid color-mix(in oklab, var(--ink) 16%, transparent);
+  box-shadow: inset 0 1px 2px
+    color-mix(in oklab, var(--ink) 6%, transparent);
 }
 @keyframes kraked-tooltip-in {
   from {
