@@ -128,7 +128,6 @@ export function AuthPanel({
           src={image}
           alt={imageAlt}
           fill
-          priority
           sizes="50vw"
           className="object-cover"
         />
