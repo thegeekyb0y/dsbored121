@@ -43,29 +43,31 @@ export async function POST(request: NextRequest) {
       throw new NotFoundError("User");
     }
 
-    const activeSession = await prisma.activeSession.findUnique({
-      where: {
-        userId: user.id,
-      },
-    });
-    if (!activeSession) {
-      throw new NotFoundError("Active Session");
-    }
-
-    if (activeSession.isPaused) {
-      return NextResponse.json(
-        { message: "Session is already paused" },
-        { status: 200, headers }
-      );
-    }
-
-    const updatedSession = await prisma.activeSession.update({
-      where: { userId: user.id },
+    const pauseResult = await prisma.activeSession.updateMany({
+      where: { userId: user.id, isPaused: false },
       data: {
         isPaused: true,
         pausedAt: now,
       },
     });
+
+    if (pauseResult.count === 0) {
+      const activeSession = await prisma.activeSession.findUnique({
+        where: { userId: user.id },
+      });
+
+      if (!activeSession) {
+        throw new NotFoundError("Active Session");
+      }
+
+      return NextResponse.json(
+        {
+          message: "Session is already paused",
+          pausedAt: activeSession.pausedAt,
+        },
+        { status: 200, headers }
+      );
+    }
 
     await cache.del(cacheKeys.activeSession(session.user.id));
 
@@ -84,7 +86,7 @@ export async function POST(request: NextRequest) {
           data: {
             userId: user.id,
             userName: user.name,
-            pausedAt: updatedSession.pausedAt,
+            pausedAt: now,
           },
         }))
       ),

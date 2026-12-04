@@ -1,5 +1,9 @@
 import { getRequestSession } from "@/app/lib/request-session";
-import { cache, cacheKeys } from "@/app/lib/cache";
+import {
+  bumpUserStatsVersion,
+  cache,
+  cacheKeys,
+} from "@/app/lib/cache";
 import {
   handleApiError,
   NotFoundError,
@@ -15,6 +19,15 @@ import {
   withRateLimit,
 } from "@/app/lib/rate-limit";
 import { NextRequest, NextResponse } from "next/server";
+
+type StoppedStudySession = {
+  id: string;
+  userId: string;
+  roomId: string | null;
+  duration: number;
+  tag: string;
+  createdAt: Date;
+};
 
 export async function POST(request: NextRequest) {
   const startTime = Date.now();
@@ -48,41 +61,45 @@ export async function POST(request: NextRequest) {
       throw new NotFoundError("User");
     }
 
-    const activeSession = await prisma.activeSession.findUnique({
-      where: {
-        userId: user.id,
-      },
-    });
-    if (!activeSession) {
-      throw new NotFoundError("Active Session");
+    // One statement: the active row is deleted and the study row is inserted
+    // from that same snapshot, so concurrent starts/stops cannot interleave.
+    const stoppedSessions = await prisma.$queryRaw<StoppedStudySession[]>`
+      WITH deleted AS (
+        DELETE FROM "ActiveSession"
+        WHERE "userId" = ${user.id}
+        RETURNING "userId", "startedAt", "pausedAt", "tag"
+      ),
+      inserted AS (
+        INSERT INTO "StudySession" ("id", "userId", "duration", "tag")
+        SELECT
+          gen_random_uuid()::text,
+          "userId",
+          LEAST(
+            GREATEST(
+              EXTRACT(EPOCH FROM (COALESCE("pausedAt", now()) - "startedAt"))::int,
+              0
+            ),
+            43200
+          ),
+          "tag"
+        FROM deleted
+        RETURNING "id", "userId", "roomId", "duration", "tag", "createdAt"
+      )
+      SELECT * FROM inserted
+    `;
+
+    const result = stoppedSessions[0];
+    if (!result) {
+      logger.apiResponse(
+        "POST",
+        "/api/sessions/stop",
+        200,
+        Date.now() - startTime
+      );
+      return NextResponse.json({ saved: false }, { headers });
     }
 
-    const duration =
-      activeSession.isPaused && activeSession.pausedAt
-        ? Math.max(
-            0,
-            Math.floor(
-              (activeSession.pausedAt.getTime() -
-                activeSession.startedAt.getTime()) /
-                1000
-            )
-          )
-        : Math.floor(
-            (Date.now() - activeSession.startedAt.getTime()) / 1000
-          );
-
-    const result = await prisma.$transaction(async (tx) => {
-      await tx.activeSession.delete({
-        where: { id: activeSession.id },
-      });
-      return await tx.studySession.create({
-        data: {
-          userId: user.id,
-          duration: duration,
-          tag: activeSession.tag,
-        },
-      });
-    });
+    const duration = result.duration;
 
     const memberships = await prisma.roomMember.findMany({
       where: {
@@ -94,6 +111,7 @@ export async function POST(request: NextRequest) {
     await Promise.all([
       cache.del(cacheKeys.activeSession(session.user.id)),
       cache.del(cacheKeys.userStats(user.id)),
+      bumpUserStatsVersion(user.id),
       triggerRoomEvents(
         memberships.map((member) => ({
           channel: roomChannel(member.room.code),
@@ -102,7 +120,7 @@ export async function POST(request: NextRequest) {
             userId: user.id,
             userName: user.name,
             duration: duration,
-            tag: activeSession.tag,
+            tag: result.tag,
           },
         }))
       ),

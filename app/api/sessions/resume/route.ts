@@ -56,7 +56,11 @@ export async function POST(request: NextRequest) {
 
     if (!activeSession.isPaused || !activeSession.pausedAt) {
       return NextResponse.json(
-        { message: "Session is already running" },
+        {
+          message: "Session is already running",
+          newStartedAt: activeSession.startedAt,
+          pausedDurationMs: 0,
+        },
         { status: 200, headers }
       );
     }
@@ -66,14 +70,36 @@ export async function POST(request: NextRequest) {
     const newStartedAtMs = activeSession.startedAt.getTime() + pausedDurationMs;
     const newStartedAt = new Date(newStartedAtMs);
 
-    const updatedSession = await prisma.activeSession.update({
-      where: { userId: user.id },
+    const resumeResult = await prisma.activeSession.updateMany({
+      where: {
+        userId: user.id,
+        isPaused: true,
+      },
       data: {
         isPaused: false,
         startedAt: newStartedAt,
         pausedAt: null,
       },
     });
+
+    if (resumeResult.count === 0) {
+      const currentSession = await prisma.activeSession.findUnique({
+        where: { userId: user.id },
+      });
+
+      if (!currentSession) {
+        throw new NotFoundError("Active Session");
+      }
+
+      return NextResponse.json(
+        {
+          message: "Session is already running",
+          newStartedAt: currentSession.startedAt,
+          pausedDurationMs: 0,
+        },
+        { status: 200, headers }
+      );
+    }
 
     await cache.del(cacheKeys.activeSession(session.user.id));
 
@@ -92,7 +118,7 @@ export async function POST(request: NextRequest) {
           data: {
             userId: user.id,
             userName: user.name,
-            newStartedAt: updatedSession.startedAt,
+            newStartedAt: newStartedAt,
           },
         }))
       ),
@@ -107,7 +133,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         message: "Session resumed successfully",
-        newStartedAt: updatedSession.startedAt,
+        newStartedAt: newStartedAt,
         pausedDurationMs: pausedDurationMs,
       },
       { headers }
