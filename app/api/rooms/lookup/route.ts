@@ -16,6 +16,7 @@ import {
   withRateLimit,
 } from "@/app/lib/rate-limit";
 import { ROOM_CODE_PATTERN, normalizeRoomCode } from "@/app/lib/room-code";
+import { ACTIVE_SESSION_MAX_AGE_MS } from "@/app/lib/session-presence";
 
 /**
  * Read-only room preview for the join dialog. Unlike /api/rooms/[code] this
@@ -61,17 +62,11 @@ export async function GET(request: NextRequest) {
     const room = await prisma.room.findUnique({
       where: { code },
       select: {
+        id: true,
         code: true,
         name: true,
         hostId: true,
-        members: {
-          select: {
-            userId: true,
-            user: {
-              select: { id: true, name: true, image: true, avatarId: true },
-            },
-          },
-        },
+        _count: { select: { members: true } },
       },
     });
 
@@ -79,29 +74,35 @@ export async function GET(request: NextRequest) {
       throw new NotFoundError("Room");
     }
 
-    const memberIds = room.members.map((member) => member.userId);
-    const studyingNow =
-      memberIds.length > 0
-        ? await prisma.activeSession.count({
-            where: { userId: { in: memberIds }, isPaused: false },
-          })
-        : 0;
+    const activeCutoff = new Date(Date.now() - ACTIVE_SESSION_MAX_AGE_MS);
 
-    const host = room.members.find((member) => member.userId === room.hostId);
+    const [host, membership, studyingNow] = await Promise.all([
+      prisma.user.findUnique({
+        where: { id: room.hostId },
+        select: { name: true },
+      }),
+      prisma.roomMember.findUnique({
+        where: {
+          roomId_userId: { roomId: room.id, userId: session.user.id },
+        },
+        select: { userId: true },
+      }),
+      prisma.activeSession.count({
+        where: {
+          isPaused: false,
+          startedAt: { gte: activeCutoff },
+          user: { roomMemberships: { some: { roomId: room.id } } },
+        },
+      }),
+    ]);
 
     const preview = {
       code: room.code,
       name: room.name,
-      hostName: host?.user.name ?? null,
-      hostAvatarId: host?.user.avatarId ?? null,
-      memberCount: room.members.length,
+      hostName: host?.name ?? null,
+      memberCount: room._count.members,
       studyingNow,
-      alreadyMember: memberIds.includes(session.user.id),
-      members: room.members.slice(0, 5).map((member) => ({
-        name: member.user.name,
-        image: member.user.image,
-        avatarId: member.user.avatarId,
-      })),
+      alreadyMember: membership !== null,
     };
 
     await cache.set(cacheKey, preview, 15);

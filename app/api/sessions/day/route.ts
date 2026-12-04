@@ -81,7 +81,7 @@ export async function GET(request: NextRequest) {
     // can draw the live block.
     const activeSession = await prisma.activeSession.findUnique({
       where: { userId: user.id },
-      select: { tag: true, startedAt: true, isPaused: true },
+      select: { tag: true, startedAt: true, isPaused: true, pausedAt: true },
     });
 
     // A row left behind by a dead tab must not render as a live block.
@@ -91,6 +91,7 @@ export async function GET(request: NextRequest) {
             tag: activeSession.tag,
             startedAt: activeSession.startedAt.toISOString(),
             isPaused: activeSession.isPaused,
+            pausedAt: activeSession.pausedAt?.toISOString() ?? null,
           }
         : null;
 
