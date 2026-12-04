@@ -5,11 +5,25 @@ import { UserLock } from "lucide-react";
 import { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface AuthGateProps {
   children: ReactNode;
   title?: string;
   description?: string;
+}
+
+function AuthGateFallback() {
+  return (
+    <div
+      className="flex h-full min-h-[240px] flex-col gap-3 rounded-panel border border-line bg-surface p-6"
+      aria-hidden="true"
+    >
+      <Skeleton className="h-4 w-24" />
+      <Skeleton className="h-28 w-full rounded-panel" />
+      <Skeleton className="h-3 w-32" />
+    </div>
+  );
 }
 
 export default function AuthGate({
@@ -19,6 +33,7 @@ export default function AuthGate({
 }: AuthGateProps) {
   const { status } = useSession();
   const isGuest = status === "unauthenticated";
+  const isAuthenticated = status === "authenticated";
 
   return (
     <div className="relative h-full w-full">
@@ -46,7 +61,7 @@ export default function AuthGate({
             : "h-full transition-all duration-500"
         }
       >
-        {children}
+        {isAuthenticated ? children : <AuthGateFallback />}
       </div>
     </div>
   );

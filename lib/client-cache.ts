@@ -5,6 +5,9 @@ const inflight = new Map<string, Promise<unknown>>();
 // Bumped on invalidation: a response that was already in flight when the data
 // changed must not repopulate the cache with the stale value.
 const epochs = new Map<string, number>();
+// Bumped when the whole cache is cleared (sign-in/sign-out): responses still in
+// flight for the previous user must not repopulate the fresh cache.
+let generation = 0;
 
 const MAX_RETRY_SECONDS = 10;
 
@@ -47,11 +50,16 @@ export async function cachedJson<T>(
   if (pending) return (await pending) as T | null;
 
   const epoch = epochs.get(key) ?? 0;
+  const requestGeneration = generation;
 
   const request = fetchJson(url)
     .catch(() => null)
     .then((data) => {
-      if (data !== null && (epochs.get(key) ?? 0) === epoch) {
+      if (
+        data !== null &&
+        generation === requestGeneration &&
+        (epochs.get(key) ?? 0) === epoch
+      ) {
         store.set(key, { at: Date.now(), data });
       }
       if (inflight.get(key) === request) inflight.delete(key);
@@ -66,6 +74,14 @@ export function invalidateCache(key: string) {
   store.delete(key);
   inflight.delete(key);
   epochs.set(key, (epochs.get(key) ?? 0) + 1);
+}
+
+/** Drops every cached response and throws away requests already in flight. */
+export function clearClientCache() {
+  store.clear();
+  inflight.clear();
+  epochs.clear();
+  generation += 1;
 }
 
 /** Reads a cached entry without treating a miss as a request. */
