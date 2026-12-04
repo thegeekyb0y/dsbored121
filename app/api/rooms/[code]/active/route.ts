@@ -1,6 +1,7 @@
 import { getRequestSession } from "@/app/lib/request-session";
+import { handleRouteError } from "@/app/lib/api-error";
 import { cache, cacheKeys } from "@/app/lib/cache";
-import { handleApiError, UnauthorizedError } from "@/app/lib/errors";
+import { UnauthorizedError } from "@/app/lib/errors";
 import { logger } from "@/app/lib/logger";
 import prisma from "@/app/lib/prisma";
 import { requireRoomMember } from "@/app/lib/room-access";
@@ -9,7 +10,36 @@ import {
   rateLimiters,
   withRateLimit,
 } from "@/app/lib/rate-limit";
+import { isActiveSessionFresh } from "@/app/lib/session-presence";
+import { resolveTimeZone, zonedDayBounds } from "@/app/lib/tz";
 import { NextRequest, NextResponse } from "next/server";
+
+type CachedActiveSession = {
+  id: string;
+  userId: string;
+  startedAt: string;
+  tag: string;
+  isPaused: boolean;
+  pausedAt: string | null;
+};
+
+function toCachedActiveSession(row: {
+  id: string;
+  userId: string;
+  startedAt: Date;
+  tag: string;
+  isPaused: boolean;
+  pausedAt: Date | null;
+}): CachedActiveSession {
+  return {
+    id: row.id,
+    userId: row.userId,
+    startedAt: row.startedAt.toISOString(),
+    tag: row.tag,
+    isPaused: row.isPaused,
+    pausedAt: row.pausedAt ? row.pausedAt.toISOString() : null,
+  };
+}
 
 export async function GET(
   request: NextRequest,
@@ -46,16 +76,9 @@ export async function GET(
       Vary: "Cookie",
     };
 
-    const cacheKey = cacheKeys.roomActive(access.roomCode);
-    const cached = await cache.get(cacheKey);
-
-    if (cached) {
-      const elapsed = Date.now() - startTime;
-      logger.apiResponse("GET", "/api/rooms/[redacted]/active", 200, elapsed);
-      return NextResponse.json(cached, {
-        headers: { ...responseHeaders, "X-Cache": "HIT" },
-      });
-    }
+    const tz = resolveTimeZone(request.nextUrl.searchParams.get("tz"));
+    const now = new Date();
+    const { start: todayStart, end: todayEnd } = zonedDayBounds(tz, now);
 
     // The membership query already authorized this room; reuse its id to load
     // the member list without a second code/membership lookup.
@@ -73,19 +96,21 @@ export async function GET(
       );
     }
 
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    // Cache only the timezone-independent live rows. Daily totals depend on the
+    // requester's zone and are always computed for this request.
+    const cacheKey = cacheKeys.roomActive(access.roomCode);
+    const cached = await cache.get<CachedActiveSession[]>(cacheKey);
 
-    const [completedTodayByUser, activeSessions] = await Promise.all([
-      prisma.studySession.groupBy({
-        by: ["userId"],
-        where: {
-          userId: { in: userIds },
-          createdAt: { gte: today },
-        },
-        _sum: { duration: true },
-      }),
-      prisma.activeSession.findMany({
+    let activeSessions: CachedActiveSession[];
+    let cacheStatus: "HIT" | "MISS";
+
+    if (cached) {
+      activeSessions = cached.filter((activeSession) =>
+        isActiveSessionFresh(activeSession.startedAt, now)
+      );
+      cacheStatus = "HIT";
+    } else {
+      const rows = await prisma.activeSession.findMany({
         where: { userId: { in: userIds } },
         select: {
           id: true,
@@ -95,8 +120,25 @@ export async function GET(
           isPaused: true,
           pausedAt: true,
         },
-      }),
-    ]);
+      });
+
+      activeSessions = rows
+        .filter((activeSession) =>
+          isActiveSessionFresh(activeSession.startedAt, now)
+        )
+        .map(toCachedActiveSession);
+      await cache.set(cacheKey, activeSessions, 10);
+      cacheStatus = "MISS";
+    }
+
+    const completedTodayByUser = await prisma.studySession.groupBy({
+      by: ["userId"],
+      where: {
+        userId: { in: userIds },
+        createdAt: { gte: todayStart, lt: todayEnd },
+      },
+      _sum: { duration: true },
+    });
 
     const studyDurationToday: Record<string, number> = {};
     completedTodayByUser.forEach((item) => {
@@ -113,15 +155,18 @@ export async function GET(
       studyDurationToday,
     };
 
-    await cache.set(cacheKey, result, 10);
-
     const elapsed = Date.now() - startTime;
     logger.apiResponse("GET", "/api/rooms/[redacted]/active", 200, elapsed);
 
     return NextResponse.json(result, {
-      headers: { ...responseHeaders, "X-Cache": "MISS" },
+      headers: { ...responseHeaders, "X-Cache": cacheStatus },
     });
   } catch (error) {
-    return handleApiError(error);
+    return handleRouteError(error, {
+      request,
+      method: "GET",
+      path: "/api/rooms/[redacted]/active",
+      startTime,
+    });
   }
 }

@@ -1,7 +1,7 @@
 import { getRequestSession } from "@/app/lib/request-session";
+import { handleRouteError } from "@/app/lib/api-error";
 import { cache, cacheKeys } from "@/app/lib/cache";
 import {
-  handleApiError,
   UnauthorizedError,
   validateStrict,
 } from "@/app/lib/errors";
@@ -12,6 +12,7 @@ import {
   rateLimiters,
   withRateLimit,
 } from "@/app/lib/rate-limit";
+import { guardMutation } from "@/app/lib/request-guard";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(request: NextRequest) {
@@ -65,7 +66,12 @@ export async function GET(request: NextRequest) {
       { headers: { ...headers, "X-Cache": "MISS" } }
     );
   } catch (error) {
-    return handleApiError(error);
+    return handleRouteError(error, {
+      request,
+      method: "GET",
+      path: "/api/todos",
+      startTime,
+    });
   }
 }
 
@@ -73,6 +79,11 @@ export async function POST(request: NextRequest) {
   const startTime = Date.now();
 
   try {
+    const guardResponse = guardMutation(request, { bodyRequired: true });
+    if (guardResponse) {
+      return guardResponse;
+    }
+
     const { success, headers, identifier } = await withRateLimit(
       request,
       rateLimiters.write
@@ -115,6 +126,11 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ todo }, { headers });
   } catch (error) {
-    return handleApiError(error);
+    return handleRouteError(error, {
+      request,
+      method: "POST",
+      path: "/api/todos",
+      startTime,
+    });
   }
 }

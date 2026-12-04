@@ -5,6 +5,8 @@ import { Moon, Sun } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
+const THEME_CHANGED_EVENT = "kraked:theme-changed";
+
 /**
  * Theme is stored in a cookie and applied on the server (root layout), so the
  * first paint is already correct and no inline script is needed under CSP.
@@ -13,11 +15,16 @@ export function ThemeToggle({ className }: { className?: string }) {
   const [dark, setDark] = useState(false);
 
   useEffect(() => {
-    // Deferred so the effect body does not set state synchronously.
-    const id = setTimeout(() => {
+    const sync = () =>
       setDark(document.documentElement.classList.contains("dark"));
-    }, 0);
-    return () => clearTimeout(id);
+
+    // Deferred so the effect body does not set state synchronously.
+    const id = setTimeout(sync, 0);
+    window.addEventListener(THEME_CHANGED_EVENT, sync);
+    return () => {
+      clearTimeout(id);
+      window.removeEventListener(THEME_CHANGED_EVENT, sync);
+    };
   }, []);
 
   const toggle = () => {
@@ -28,6 +35,7 @@ export function ThemeToggle({ className }: { className?: string }) {
     document.cookie = `theme=${
       next ? "dark" : "light"
     }; path=/; max-age=31536000; samesite=lax`;
+    window.dispatchEvent(new CustomEvent(THEME_CHANGED_EVENT));
   };
 
   return (

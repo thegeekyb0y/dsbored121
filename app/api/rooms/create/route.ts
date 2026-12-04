@@ -2,6 +2,7 @@ import { getRequestSession } from "@/app/lib/request-session";
 import prisma from "@/app/lib/prisma";
 import { NextRequest, NextResponse } from "next/server";
 
+import { handleRouteError } from "@/app/lib/api-error";
 import { cache, cacheKeys } from "@/app/lib/cache";
 import { logger } from "@/app/lib/logger";
 import {
@@ -12,16 +13,21 @@ import {
 } from "@/app/lib/rate-limit";
 import {
   ForbiddenError,
-  handleApiError,
   UnauthorizedError,
   validateStrict,
 } from "@/app/lib/errors";
+import { guardMutation } from "@/app/lib/request-guard";
 import { generateRoomCode } from "@/app/lib/room-code";
 
 export async function POST(request: NextRequest) {
   const startTime = Date.now();
 
   try {
+    const guardResponse = guardMutation(request, { bodyRequired: true });
+    if (guardResponse) {
+      return guardResponse;
+    }
+
     const { success, unavailable, headers, identifier } = await withRateLimit(
       request,
       rateLimiters.rooms,
@@ -101,6 +107,11 @@ export async function POST(request: NextRequest) {
       { headers }
     );
   } catch (error) {
-    return handleApiError(error);
+    return handleRouteError(error, {
+      request,
+      method: "POST",
+      path: "/api/rooms/create",
+      startTime,
+    });
   }
 }

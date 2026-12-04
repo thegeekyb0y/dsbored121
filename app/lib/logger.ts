@@ -72,12 +72,19 @@ class Logger {
     });
   }
 
-  apiResponse(method: string, path: string, status: number, duration: number) {
+  apiResponse(
+    method: string,
+    path: string,
+    status: number,
+    duration: number,
+    requestId?: string
+  ) {
     this.info("API Response", {
       method,
       path,
       status,
       duration: `${duration}ms`,
+      ...(requestId ? { requestId } : {}),
     });
   }
 

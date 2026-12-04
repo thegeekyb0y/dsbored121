@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { handleRouteError } from "@/app/lib/api-error";
 import { cache, cacheKeys, getUserStatsVersion } from "@/app/lib/cache";
-import { handleApiError, UnauthorizedError } from "@/app/lib/errors";
+import { UnauthorizedError } from "@/app/lib/errors";
 import { logger } from "@/app/lib/logger";
 import {
   createRateLimitResponse,
@@ -96,8 +97,11 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(data, { headers: responseHeaders });
   } catch (error) {
-    const elapsed = Date.now() - startedAt;
-    logger.apiResponse("GET", "/api/stats", 500, elapsed);
-    return handleApiError(error);
+    return handleRouteError(error, {
+      request,
+      method: "GET",
+      path: "/api/stats",
+      startTime: startedAt,
+    });
   }
 }

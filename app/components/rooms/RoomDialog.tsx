@@ -33,7 +33,6 @@ type Preview = {
   memberCount: number;
   studyingNow: number;
   alreadyMember: boolean;
-  members: { name: string | null; image: string | null }[];
 };
 
 function AnimatedHeight({ children }: { children: ReactNode }) {
@@ -61,30 +60,6 @@ function AnimatedHeight({ children }: { children: ReactNode }) {
     >
       <div ref={inner}>{children}</div>
     </div>
-  );
-}
-
-function AvatarStack({ members }: { members: Preview["members"] }) {
-  return (
-    <span className="flex items-center">
-      {members.slice(0, 4).map((member, index) => (
-        <span
-          key={`${member.name ?? "member"}-${index}`}
-          className="-ml-1.5 inline-flex size-6 items-center justify-center overflow-hidden rounded-full border border-[color:var(--card)] bg-[color:var(--track)] text-[10px] font-semibold text-[color:var(--ink)] first:ml-0"
-        >
-          {member.image ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={member.image}
-              alt=""
-              className="size-full object-cover"
-            />
-          ) : (
-            (member.name ?? "?").slice(0, 1).toUpperCase()
-          )}
-        </span>
-      ))}
-    </span>
   );
 }
 
@@ -452,7 +427,6 @@ export function RoomDialog({
           </div>
 
           <div className="mt-3 flex items-center gap-2 text-12 text-ink-2">
-            <AvatarStack members={preview.members} />
             <span>
               {preview.memberCount}{" "}
               {preview.memberCount === 1 ? "member" : "members"}

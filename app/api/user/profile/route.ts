@@ -1,6 +1,7 @@
 import { getRequestSession } from "@/app/lib/request-session";
+import { handleRouteError } from "@/app/lib/api-error";
 import { cache, cacheKeys } from "@/app/lib/cache";
-import { handleApiError, UnauthorizedError, validateStrict } from "@/app/lib/errors";
+import { UnauthorizedError, validateStrict } from "@/app/lib/errors";
 import { logger } from "@/app/lib/logger";
 import prisma from "@/app/lib/prisma";
 import {
@@ -9,6 +10,7 @@ import {
   rateLimiters,
   withRateLimit,
 } from "@/app/lib/rate-limit";
+import { guardMutation } from "@/app/lib/request-guard";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(request: NextRequest) {
@@ -68,7 +70,12 @@ export async function GET(request: NextRequest) {
       { headers: { ...responseHeaders, "X-Cache": "MISS" } }
     );
   } catch (error) {
-    return handleApiError(error);
+    return handleRouteError(error, {
+      request,
+      method: "GET",
+      path: "/api/user/profile",
+      startTime,
+    });
   }
 }
 
@@ -76,6 +83,11 @@ export async function PATCH(request: NextRequest) {
   const startTime = Date.now();
 
   try {
+    const guardResponse = guardMutation(request, { bodyRequired: true });
+    if (guardResponse) {
+      return guardResponse;
+    }
+
     const { success, unavailable, headers, identifier } = await withRateLimit(
       request,
       rateLimiters.write,
@@ -146,6 +158,11 @@ export async function PATCH(request: NextRequest) {
       }
     );
   } catch (error) {
-    return handleApiError(error);
+    return handleRouteError(error, {
+      request,
+      method: "PATCH",
+      path: "/api/user/profile",
+      startTime,
+    });
   }
 }

@@ -17,6 +17,7 @@ type CalendarSession = {
   end: string;
   seconds: number;
   live?: boolean;
+  paused?: boolean;
 };
 
 type Placed = {
@@ -137,7 +138,12 @@ function placeSessions(items: CalendarSession[]): Placed[] {
 export function DayCalendar() {
   const [now, setNow] = useState<Date | null>(null);
   const [sessions, setSessions] = useState<CalendarSession[]>([]);
-  const [active, setActive] = useState<{ tag: string; startedAt: string } | null>(null);
+  const [active, setActive] = useState<{
+    tag: string;
+    startedAt: string;
+    isPaused: boolean;
+    pausedAt: string | null;
+  } | null>(null);
   const [loading, setLoading] = useState(true);
   const [reloadKey, setReloadKey] = useState(0);
   const [view, setView] = useState<"day" | "week">("day");
@@ -201,9 +207,16 @@ export function DayCalendar() {
       controller = next;
 
       try {
-        const response = await fetch(`/api/sessions/day?days=${WINDOW_DAYS}`, {
-          signal: next.signal,
-        });
+        const timeZone =
+          Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+        const response = await fetch(
+          `/api/sessions/day?days=${WINDOW_DAYS}&tz=${encodeURIComponent(
+            timeZone
+          )}`,
+          {
+            signal: next.signal,
+          }
+        );
         if (!response.ok) return;
         const data = await response.json();
         if (!cancelled) {
@@ -282,16 +295,19 @@ export function DayCalendar() {
 
     if (active && now && activeKey === dayKeyOf(new Date(active.startedAt))) {
       const startedAt = new Date(active.startedAt);
+      const end =
+        active.isPaused && active.pausedAt ? new Date(active.pausedAt) : now;
       list.push({
         id: "live",
         tag: active.tag,
         start: active.startedAt,
-        end: now.toISOString(),
+        end: end.toISOString(),
         seconds: Math.max(
           1,
-          Math.floor((now.getTime() - startedAt.getTime()) / 1000)
+          Math.floor((end.getTime() - startedAt.getTime()) / 1000)
         ),
         live: true,
+        paused: active.isPaused,
       });
     }
 
@@ -339,11 +355,6 @@ export function DayCalendar() {
     const ratio = (event.clientY - rect.top) / rect.height;
     const minutes = DAY_START + ratio * SPAN;
     setHoverMin(Math.round(minutes / 15) * 15);
-  };
-
-  const startHere = () => {
-    window.dispatchEvent(new CustomEvent("kraked:start-session"));
-    setSlot(null);
   };
 
   const tooltipPosition = (() => {
@@ -682,7 +693,7 @@ export function DayCalendar() {
                             aria-hidden="true"
                             className="size-1.5 rounded-full bg-[color:var(--mint)] animate-pulse motion-reduce:animate-none"
                           />
-                          Live
+                          {item.session.paused ? "Paused" : "Live"}
                         </span>
                       ) : null}
                       {showDuration ? (
@@ -720,13 +731,6 @@ export function DayCalendar() {
                   <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-3">
                     {clockFromMinutes(slot)}
                   </p>
-                  <button
-                    type="button"
-                    onClick={startHere}
-                    className="mt-2 inline-flex h-8 items-center gap-1.5 rounded-pill bg-[color:var(--accent)] px-3 text-12 font-medium text-white transition-[filter] duration-[var(--duration-ui)] hover:brightness-110 focus-visible:outline-none focus-visible:shadow-focus"
-                  >
-                    Start a session here
-                  </button>
                 </div>
               ) : null}
             </div>
@@ -761,7 +765,7 @@ export function DayCalendar() {
                         aria-hidden="true"
                         className="size-1.5 rounded-full bg-[color:var(--mint)]"
                       />
-                      Live
+                      {tooltip.session.paused ? "Paused" : "Live"}
                     </span>
                   ) : null}
                 </div>
