@@ -27,7 +27,7 @@ export async function GET(
       request,
       rateLimiters.read
     );
-    logger.apiRequest("GET", `/api/rooms/${code}`, identifier);
+    logger.apiRequest("GET", "/api/rooms/[redacted]", identifier);
 
     if (!success) {
       return createRateLimitResponse(headers);
@@ -51,7 +51,7 @@ export async function GET(
       }
 
       const elapsed = Date.now() - startTime;
-      logger.apiResponse("GET", `/api/rooms/${code}`, 200, elapsed);
+      logger.apiResponse("GET", "/api/rooms/[redacted]", 200, elapsed);
       return NextResponse.json(cached, {
         headers: { ...headers, "X-Cache": "HIT" },
       });
@@ -101,7 +101,7 @@ export async function GET(
     await cache.set(cacheKey, roomData, 60);
 
     const elapsed = Date.now() - startTime;
-    logger.apiResponse("GET", `/api/rooms/${code}`, 200, elapsed);
+    logger.apiResponse("GET", "/api/rooms/[redacted]", 200, elapsed);
 
     return NextResponse.json(roomData, {
       headers: { ...headers, "X-Cache": "MISS" },

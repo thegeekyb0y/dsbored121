@@ -5,14 +5,14 @@ const globalForPrisma = global as unknown as { prisma: PrismaClient };
 
 function createClient() {
   // Pooled connection for application traffic (sslmode=require comes from the
-  // Neon URL). One connection per instance by default keeps a burst of
-  // functions from exhausting the Neon limit; raise PRISMA_POOL_MAX after
-  // benchmarking concurrent queries, since parallel Prisma calls serialize on
-  // a single connection.
-  const poolMax = Number(process.env.PRISMA_POOL_MAX ?? 1);
+  // Neon URL). Five connections per instance balances parallel Prisma queries
+  // against the Neon limit; override with PRISMA_POOL_MAX when needed.
+  const poolMax = Number(process.env.PRISMA_POOL_MAX ?? 5);
   const adapter = new PrismaPg({
     connectionString: process.env.DATABASE_URL,
-    max: Number.isFinite(poolMax) && poolMax > 0 ? poolMax : 1,
+    max: Number.isFinite(poolMax) && poolMax > 0 ? poolMax : 5,
+    connectionTimeoutMillis: 10_000,
+    idleTimeoutMillis: 30_000,
   });
 
   return new PrismaClient({

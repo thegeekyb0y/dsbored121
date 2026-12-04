@@ -1,3 +1,4 @@
+import { Prisma } from "@/app/generated/prisma/client";
 import { getRequestSession } from "@/app/lib/request-session";
 import { cache, cacheKeys } from "@/app/lib/cache";
 import {
@@ -15,7 +16,7 @@ import {
   rateLimiters,
   withRateLimit,
 } from "@/app/lib/rate-limit";
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 
 export async function POST(request: NextRequest) {
   const startTime = Date.now();
@@ -73,16 +74,56 @@ export async function POST(request: NextRequest) {
 
     const completedSeconds = completedToday._sum.duration || 0;
 
-    const activeSession = await prisma.activeSession.upsert({
-      where: { userId: user.id },
-      create: { userId: user.id, tag: validatedData.tag },
-      update: {
-        startedAt: new Date(),
-        tag: validatedData.tag,
-        isPaused: false,
-        pausedAt: null,
-      },
-    });
+    let activeSession: {
+      id: string;
+      startedAt: Date;
+      tag: string;
+    } | null = null;
+
+    try {
+      activeSession = await prisma.activeSession.create({
+        data: { userId: user.id, tag: validatedData.tag },
+      });
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === "P2002"
+      ) {
+        const existingSession = await prisma.activeSession.findUnique({
+          where: { userId: user.id },
+        });
+
+        logger.apiResponse(
+          "POST",
+          "/api/sessions/start",
+          409,
+          Date.now() - startTime
+        );
+
+        return NextResponse.json(
+          {
+            error: "Session already active",
+            code: "SESSION_ACTIVE",
+            activeSession: existingSession
+              ? {
+                  id: existingSession.id,
+                  startedAt: existingSession.startedAt.toISOString(),
+                  tag: existingSession.tag,
+                  isPaused: existingSession.isPaused,
+                  pausedAt: existingSession.pausedAt?.toISOString() ?? null,
+                }
+              : null,
+          },
+          { status: 409, headers }
+        );
+      }
+
+      throw error;
+    }
+
+    if (!activeSession) {
+      throw new Error("Active session was not created");
+    }
 
     await cache.del(cacheKeys.activeSession(session.user.id));
 
@@ -91,26 +132,39 @@ export async function POST(request: NextRequest) {
       select: { room: { select: { code: true } } },
     });
 
-    await Promise.all([
-      triggerRoomEvents(
-        memberships.map((member) => ({
-          channel: roomChannel(member.room.code),
-          name: "session-started",
-          data: {
-            userId: user.id,
-            userName: user.name,
-            userImage: user.image,
-            avatarId: user.avatarId,
-            tag: validatedData.tag,
-            startedAt: activeSession.startedAt.toISOString(),
-            completedToday: completedSeconds,
-          },
-        }))
-      ),
-      ...memberships.map((member) =>
+    const startedAt = activeSession.startedAt.toISOString();
+
+    const roomEvents = memberships.map((member) => ({
+      channel: roomChannel(member.room.code),
+      name: "session-started",
+      data: {
+        userId: user.id,
+        userName: user.name,
+        userImage: user.image,
+        avatarId: user.avatarId,
+        tag: validatedData.tag,
+        startedAt,
+        completedToday: completedSeconds,
+      },
+    }));
+
+    await Promise.all(
+      memberships.map((member) =>
         cache.del(cacheKeys.roomActive(member.room.code))
-      ),
-    ]);
+      )
+    );
+
+    after(async () => {
+      try {
+        await triggerRoomEvents(roomEvents);
+      } catch (error) {
+        logger.error(
+          "Pusher room fan-out failed",
+          error instanceof Error ? error : new Error(String(error)),
+          { endpoint: "/api/sessions/start" }
+        );
+      }
+    });
 
     const duration = Date.now() - startTime;
     logger.apiResponse("POST", "/api/sessions/start", 200, duration);

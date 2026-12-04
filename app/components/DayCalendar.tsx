@@ -150,54 +150,104 @@ export function DayCalendar() {
     rect: DOMRect;
   } | null>(null);
   const timelineRef = useRef<HTMLDivElement>(null);
+  const hasActiveSession = active !== null;
 
   useEffect(() => {
     const id = setTimeout(() => setNow(new Date()), 0);
-    const interval = setInterval(() => {
+    let interval: ReturnType<typeof setInterval> | null = null;
+
+    const tick = () => {
       setNow(new Date());
       // Keep the live block and the tracked total honest.
       setReloadKey((key) => key + 1);
-    }, 30000);
+    };
+
+    const stop = () => {
+      if (interval === null) return;
+      clearInterval(interval);
+      interval = null;
+    };
+
+    const start = () => {
+      if (interval !== null) return;
+      interval = setInterval(tick, 30000);
+    };
+
+    const sync = () => {
+      if (document.hidden || !hasActiveSession) {
+        stop();
+        return;
+      }
+      setNow(new Date());
+      start();
+    };
+
+    if (!document.hidden && hasActiveSession) start();
+    document.addEventListener("visibilitychange", sync);
     return () => {
       clearTimeout(id);
-      clearInterval(interval);
+      stop();
+      document.removeEventListener("visibilitychange", sync);
     };
-  }, []);
+  }, [hasActiveSession]);
 
   useEffect(() => {
     let cancelled = false;
+    let controller: AbortController | null = null;
 
     const load = async () => {
+      controller?.abort();
+      const next = new AbortController();
+      controller = next;
+
       try {
-        const response = await fetch(`/api/sessions/day?days=${WINDOW_DAYS}`);
+        const response = await fetch(`/api/sessions/day?days=${WINDOW_DAYS}`, {
+          signal: next.signal,
+        });
         if (!response.ok) return;
         const data = await response.json();
         if (!cancelled) {
           setSessions(data.sessions ?? []);
           setActive(data.active ?? null);
         }
-      } catch {
+      } catch (error) {
+        if (error instanceof Error && error.name === "AbortError") return;
         // An empty timeline is a fine fallback for a failed fetch.
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled && controller === next) setLoading(false);
       }
+    };
+
+    const handleVisibility = () => {
+      if (!document.hidden) load();
     };
 
     load();
     window.addEventListener("focus", load);
+    document.addEventListener("visibilitychange", handleVisibility);
     return () => {
       cancelled = true;
+      controller?.abort();
       window.removeEventListener("focus", load);
+      document.removeEventListener("visibilitychange", handleVisibility);
     };
   }, [reloadKey]);
 
   // The timer tells the calendar when a session starts or stops.
   useEffect(() => {
+    const timers = new Set<number>();
     const bump = () => {
-      window.setTimeout(() => setReloadKey((key) => key + 1), 900);
+      const id = window.setTimeout(() => {
+        timers.delete(id);
+        setReloadKey((key) => key + 1);
+      }, 900);
+      timers.add(id);
     };
     window.addEventListener("kraked:session-changed", bump);
-    return () => window.removeEventListener("kraked:session-changed", bump);
+    return () => {
+      window.removeEventListener("kraked:session-changed", bump);
+      timers.forEach((id) => window.clearTimeout(id));
+    };
   }, []);
 
   const days = useMemo(() => {

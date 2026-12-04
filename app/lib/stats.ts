@@ -54,11 +54,6 @@ export interface StatsContribution {
   thresholds: [number, number, number, number];
 }
 
-export interface StatsDailyTotals {
-  current: StatsContributionDay[];
-  previous: StatsContributionDay[];
-}
-
 export interface StatsPacePoint {
   label: string;
   current: number;
@@ -129,7 +124,6 @@ export interface StatsStreak {
   best: number;
   thresholdHours: number;
   last14: StatsStreakDay[];
-  monthDays: StatsStreakDay[];
   monthReached: number;
   monthTotal: number;
   monthLabel: string;
@@ -181,7 +175,6 @@ export interface StatsPagePayload {
     streak: StatsKpi;
   };
   contribution: StatsContribution;
-  dailyTotals: StatsDailyTotals;
   pace: StatsPace;
   sessions: StatsSessionBlock[];
   subjects: StatsSubject[];
@@ -191,5 +184,4 @@ export interface StatsPagePayload {
   streak: StatsStreak;
   records: StatsRecords;
   insights: StatsInsight[];
-  focusQuality: null;
 }

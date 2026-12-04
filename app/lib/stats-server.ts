@@ -662,21 +662,6 @@ export async function getStats({
   const contributionActiveDays = contributionValues.filter(
     (value) => value > 0
   ).length;
-  const dailyTotals = {
-    current: selectedKeys.map((date) => ({
-      date,
-      seconds: daily.get(date) ?? 0,
-      sessions: dailyCounts.get(date) ?? 0,
-    })),
-    previous: dayKeysBetween(
-      previous.startKey,
-      previous.endKeyExclusive
-    ).map((date) => ({
-      date,
-      seconds: daily.get(date) ?? 0,
-      sessions: dailyCounts.get(date) ?? 0,
-    })),
-  };
   const contribution: StatsContribution = {
     mode: range === "year" ? "year" : "month",
     label:
@@ -971,12 +956,9 @@ export async function getStats({
     addDaysKey(todayKey, 1)
   );
   const monthTotal = monthKeys.length;
-  const monthDays: StatsStreakDay[] = monthKeys.map((key) => ({
-    date: key,
-    seconds: daily.get(key) ?? 0,
-    reached: (daily.get(key) ?? 0) >= thresholdSeconds,
-  }));
-  const monthReached = monthDays.filter((day) => day.reached).length;
+  const monthReached = monthKeys.filter(
+    (key) => (daily.get(key) ?? 0) >= thresholdSeconds
+  ).length;
   const last14Days: StatsStreakDay[] = last14Keys.map((key) => ({
     date: key,
     seconds: daily.get(key) ?? 0,
@@ -987,7 +969,6 @@ export async function getStats({
     best: streak.best,
     thresholdHours: Math.max(1, Math.min(4, thresholdHours)),
     last14: last14Days,
-    monthDays,
     monthReached,
     monthTotal,
     monthLabel: format(parseKey(currentMonthStartKey), "MMMM"),
@@ -1106,7 +1087,6 @@ export async function getStats({
       streak: streakKpi,
     },
     contribution,
-    dailyTotals,
     pace,
     sessions: last14Sessions,
     subjects,
@@ -1116,6 +1096,5 @@ export async function getStats({
     streak: streakData,
     records,
     insights,
-    focusQuality: null,
   };
 }
