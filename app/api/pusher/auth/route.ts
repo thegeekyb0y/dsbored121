@@ -1,6 +1,6 @@
 import { getRequestSession } from "@/app/lib/request-session";
+import { handleRouteError } from "@/app/lib/api-error";
 import {
-  handleApiError,
   UnauthorizedError,
   ValidationError,
 } from "@/app/lib/errors";
@@ -69,6 +69,11 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(auth, { headers });
   } catch (error) {
-    return handleApiError(error);
+    return handleRouteError(error, {
+      request,
+      method: "POST",
+      path: "/api/pusher/auth",
+      startTime,
+    });
   }
 }

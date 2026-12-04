@@ -1,8 +1,8 @@
 import { getRequestSession } from "@/app/lib/request-session";
 import { cache, cacheKeys } from "@/app/lib/cache";
+import { handleRouteError } from "@/app/lib/api-error";
 import {
   ForbiddenError,
-  handleApiError,
   NotFoundError,
   UnauthorizedError,
   ValidationError,
@@ -19,6 +19,7 @@ import {
   rateLimiters,
   withRateLimit,
 } from "@/app/lib/rate-limit";
+import { guardMutation } from "@/app/lib/request-guard";
 import { ROOM_CODE_PATTERN, normalizeRoomCode } from "@/app/lib/room-code";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -26,6 +27,11 @@ export async function POST(request: NextRequest) {
   const startTime = Date.now();
 
   try {
+    const guardResponse = guardMutation(request, { bodyRequired: true });
+    if (guardResponse) {
+      return guardResponse;
+    }
+
     const ipOutcome = await withRateLimit(request, rateLimiters.joinIp, {
       failClosed: true,
       identifier: `ip:${getClientIp(request)}`,
@@ -141,6 +147,11 @@ export async function POST(request: NextRequest) {
       { headers }
     );
   } catch (error) {
-    return handleApiError(error);
+    return handleRouteError(error, {
+      request,
+      method: "POST",
+      path: "/api/rooms/join",
+      startTime,
+    });
   }
 }

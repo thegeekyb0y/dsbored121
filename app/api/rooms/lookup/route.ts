@@ -1,9 +1,9 @@
 import { getRequestSession } from "@/app/lib/request-session";
 import { NextRequest, NextResponse } from "next/server";
 
+import { handleRouteError } from "@/app/lib/api-error";
 import { cache, cacheKeys } from "@/app/lib/cache";
 import {
-  handleApiError,
   NotFoundError,
   UnauthorizedError,
   ValidationError,
@@ -114,6 +114,11 @@ export async function GET(request: NextRequest) {
       { headers: { ...headers, "X-Cache": "MISS" } }
     );
   } catch (error) {
-    return handleApiError(error);
+    return handleRouteError(error, {
+      request,
+      method: "GET",
+      path: "/api/rooms/lookup",
+      startTime,
+    });
   }
 }

@@ -1,7 +1,7 @@
 import { getRequestSession } from "@/app/lib/request-session";
 import { cache, cacheKeys } from "@/app/lib/cache";
+import { handleRouteError } from "@/app/lib/api-error";
 import {
-  handleApiError,
   NotFoundError,
   UnauthorizedError,
 } from "@/app/lib/errors";
@@ -14,11 +14,17 @@ import {
   rateLimiters,
   withRateLimit,
 } from "@/app/lib/rate-limit";
+import { guardMutation } from "@/app/lib/request-guard";
 import { after, NextRequest, NextResponse } from "next/server";
 
 export async function POST(request: NextRequest) {
   const startTime = Date.now();
   try {
+    const guardResponse = guardMutation(request);
+    if (guardResponse) {
+      return guardResponse;
+    }
+
     const { success, headers, identifier } = await withRateLimit(
       request,
       rateLimiters.write
@@ -114,6 +120,11 @@ export async function POST(request: NextRequest) {
       { headers }
     );
   } catch (error) {
-    return handleApiError(error);
+    return handleRouteError(error, {
+      request,
+      method: "POST",
+      path: "/api/sessions/pause",
+      startTime,
+    });
   }
 }
