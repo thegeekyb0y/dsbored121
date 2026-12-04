@@ -14,7 +14,7 @@ import {
   rateLimiters,
   withRateLimit,
 } from "@/app/lib/rate-limit";
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 
 export async function POST(request: NextRequest) {
   const startTime = Date.now();
@@ -56,7 +56,11 @@ export async function POST(request: NextRequest) {
 
     if (!activeSession.isPaused || !activeSession.pausedAt) {
       return NextResponse.json(
-        { message: "Session is already running" },
+        {
+          message: "Session is already running",
+          newStartedAt: activeSession.startedAt,
+          pausedDurationMs: 0,
+        },
         { status: 200, headers }
       );
     }
@@ -66,14 +70,36 @@ export async function POST(request: NextRequest) {
     const newStartedAtMs = activeSession.startedAt.getTime() + pausedDurationMs;
     const newStartedAt = new Date(newStartedAtMs);
 
-    const updatedSession = await prisma.activeSession.update({
-      where: { userId: user.id },
+    const resumeResult = await prisma.activeSession.updateMany({
+      where: {
+        userId: user.id,
+        isPaused: true,
+      },
       data: {
         isPaused: false,
         startedAt: newStartedAt,
         pausedAt: null,
       },
     });
+
+    if (resumeResult.count === 0) {
+      const currentSession = await prisma.activeSession.findUnique({
+        where: { userId: user.id },
+      });
+
+      if (!currentSession) {
+        throw new NotFoundError("Active Session");
+      }
+
+      return NextResponse.json(
+        {
+          message: "Session is already running",
+          newStartedAt: currentSession.startedAt,
+          pausedDurationMs: 0,
+        },
+        { status: 200, headers }
+      );
+    }
 
     await cache.del(cacheKeys.activeSession(session.user.id));
 
@@ -84,22 +110,33 @@ export async function POST(request: NextRequest) {
       select: { room: { select: { code: true } } },
     });
 
-    await Promise.all([
-      triggerRoomEvents(
-        memberships.map((member) => ({
-          channel: roomChannel(member.room.code),
-          name: "session-resumed",
-          data: {
-            userId: user.id,
-            userName: user.name,
-            newStartedAt: updatedSession.startedAt,
-          },
-        }))
-      ),
-      ...memberships.map((member) =>
+    const roomEvents = memberships.map((member) => ({
+      channel: roomChannel(member.room.code),
+      name: "session-resumed",
+      data: {
+        userId: user.id,
+        userName: user.name,
+        newStartedAt: newStartedAt,
+      },
+    }));
+
+    await Promise.all(
+      memberships.map((member) =>
         cache.del(cacheKeys.roomActive(member.room.code))
-      ),
-    ]);
+      )
+    );
+
+    after(async () => {
+      try {
+        await triggerRoomEvents(roomEvents);
+      } catch (error) {
+        logger.error(
+          "Pusher room fan-out failed",
+          error instanceof Error ? error : new Error(String(error)),
+          { endpoint: "/api/sessions/resume" }
+        );
+      }
+    });
 
     const elapsed = Date.now() - startTime;
     logger.apiResponse("POST", "/api/sessions/resume", 200, elapsed);
@@ -107,7 +144,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         message: "Session resumed successfully",
-        newStartedAt: updatedSession.startedAt,
+        newStartedAt: newStartedAt,
         pausedDurationMs: pausedDurationMs,
       },
       { headers }

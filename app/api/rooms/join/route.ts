@@ -1,6 +1,7 @@
 import { getRequestSession } from "@/app/lib/request-session";
 import { cache, cacheKeys } from "@/app/lib/cache";
 import {
+  ForbiddenError,
   handleApiError,
   NotFoundError,
   UnauthorizedError,
@@ -89,6 +90,15 @@ export async function POST(request: NextRequest) {
           roomCode,
         },
         { status: 200, headers }
+      );
+    }
+
+    const memberCount = await prisma.roomMember.count({
+      where: { roomId: room.id },
+    });
+    if (memberCount >= 50) {
+      throw new ForbiddenError(
+        "This room is full. Rooms are limited to 50 members."
       );
     }
 

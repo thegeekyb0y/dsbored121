@@ -11,6 +11,7 @@ import {
   withRateLimit,
 } from "@/app/lib/rate-limit";
 import {
+  ForbiddenError,
   handleApiError,
   UnauthorizedError,
   validateStrict,
@@ -59,6 +60,15 @@ export async function POST(request: NextRequest) {
     }
 
     const room = await prisma.$transaction(async (tx) => {
+      const roomsHosted = await tx.room.count({
+        where: { hostId: session.user.id },
+      });
+      if (roomsHosted >= 20) {
+        throw new ForbiddenError(
+          "Room limit reached. You can host up to 20 rooms."
+        );
+      }
+
       const newRoom = await tx.room.create({
         data: {
           code: roomCode,

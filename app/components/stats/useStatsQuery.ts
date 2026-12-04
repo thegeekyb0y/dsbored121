@@ -3,16 +3,11 @@
 import { useCallback, useEffect, useState } from "react";
 
 import type { StatsPagePayload } from "@/app/lib/stats";
-import {
-  canStepForward,
-  shiftAnchor,
-  type StatsRange,
-} from "@/app/lib/stats-range";
+import type { StatsRange } from "@/app/lib/stats-range";
 
 const TTL_MS = 60_000;
 
 const cache = new Map<string, { at: number; data: StatsPagePayload }>();
-const inflight = new Map<string, Promise<StatsPagePayload | null>>();
 // Bumped on clear: requests that were already in flight for the previous user
 // must not repopulate the cache.
 let generation = 0;
@@ -56,35 +51,9 @@ function readCache(key: string) {
   return hit.data;
 }
 
-function prefetch(
-  range: StatsRange,
-  anchor: string,
-  timeZone: string,
-  threshold: number
-) {
-  const key = `${range}|${anchor}|${timeZone}|${threshold}`;
-  if (readCache(key) || inflight.has(key)) return;
-
-  const requestGeneration = generation;
-  const request = fetchStats(range, anchor, timeZone, threshold)
-    .then((data) => {
-      if (data && generation === requestGeneration) {
-        cache.set(key, { at: Date.now(), data });
-      }
-      return data;
-    })
-    .catch(() => null)
-    .finally(() => {
-      if (inflight.get(key) === request) inflight.delete(key);
-    });
-
-  inflight.set(key, request);
-}
-
 /** Drops the stats page cache and invalidates any request still in flight. */
 export function clearStatsQueryCache() {
   cache.clear();
-  inflight.clear();
   generation += 1;
 }
 
@@ -123,20 +92,6 @@ export function useStatsQuery(
       setError(null);
       setLoading(false);
       setFetching(false);
-      prefetch(
-        range,
-        shiftAnchor(range, anchor, -1),
-        timeZone,
-        thresholdHours
-      );
-      if (canStepForward(range, anchor)) {
-        prefetch(
-          range,
-          shiftAnchor(range, anchor, 1),
-          timeZone,
-          thresholdHours
-        );
-      }
       return;
     }
 
@@ -156,20 +111,6 @@ export function useStatsQuery(
         }
         cache.set(key, { at: Date.now(), data: result });
         setData(result);
-        prefetch(
-          range,
-          shiftAnchor(range, anchor, -1),
-          timeZone,
-          thresholdHours
-        );
-        if (canStepForward(range, anchor)) {
-          prefetch(
-            range,
-            shiftAnchor(range, anchor, 1),
-            timeZone,
-            thresholdHours
-          );
-        }
       })
       .catch((reason) => {
         if (

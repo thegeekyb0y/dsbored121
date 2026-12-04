@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { signIn, useSession } from "next-auth/react";
@@ -19,11 +20,9 @@ import {
 } from "@/app/lib/stats-range";
 import { KpiRow } from "@/app/components/stats/KpiRow";
 import { ContributionHeatmap } from "@/app/components/stats/ContributionHeatmap";
-import { PaceChart } from "@/app/components/stats/PaceChart";
 import { WeekGlance } from "@/app/components/stats/WeekGlance";
 import { SubjectDonut } from "@/app/components/stats/SubjectDonut";
 import { StartStopChart } from "@/app/components/stats/StartStopChart";
-import { HourHistogram } from "@/app/components/stats/HourHistogram";
 import { StreakPanel } from "@/app/components/stats/StreakPanel";
 import { RecordsPanel } from "@/app/components/stats/RecordsPanel";
 import { InsightsPanel } from "@/app/components/stats/InsightsPanel";
@@ -31,7 +30,54 @@ import { StatsHeader } from "@/app/components/stats/StatsHeader";
 import { StatsPageSkeleton } from "@/app/components/stats/StatsPageSkeleton";
 import { StatsCard } from "@/app/components/stats/StatsCard";
 import { useStatsQuery } from "@/app/components/stats/useStatsQuery";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+
+function PaceChartSkeleton() {
+  return (
+    <StatsCard className="flex h-full min-w-0 flex-col" delay={300}>
+      <div className="flex items-start justify-between gap-3">
+        <Skeleton className="h-[22px] w-40" />
+        <Skeleton className="h-4 w-32" />
+      </div>
+      <Skeleton className="mt-4 min-h-[250px] w-full flex-1 rounded-panel max-[700px]:min-h-[200px]" />
+      <Skeleton className="mt-3 h-[38px] rounded-pill" />
+    </StatsCard>
+  );
+}
+
+function HourHistogramSkeleton() {
+  return (
+    <StatsCard className="flex h-full min-w-0 flex-col" delay={540}>
+      <div className="flex items-start justify-between gap-3">
+        <Skeleton className="h-[22px] w-40" />
+        <Skeleton className="h-4 w-20" />
+      </div>
+      <Skeleton className="mt-4 h-[210px] w-full rounded-panel" />
+      <Skeleton className="mt-2 h-[18px] w-44" />
+    </StatsCard>
+  );
+}
+
+const PaceChart = dynamic(
+  () =>
+    import("@/app/components/stats/PaceChart").then((mod) => mod.PaceChart),
+  {
+    ssr: false,
+    loading: () => <PaceChartSkeleton />,
+  }
+);
+
+const HourHistogram = dynamic(
+  () =>
+    import("@/app/components/stats/HourHistogram").then(
+      (mod) => mod.HourHistogram
+    ),
+  {
+    ssr: false,
+    loading: () => <HourHistogramSkeleton />,
+  }
+);
 
 function GuestOverlay() {
   const router = useRouter();

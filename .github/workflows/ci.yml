@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+
+    # Placeholder values only. These are required at config/module load time
+    # (Prisma reads DATABASE_URL_UNPOOLED in prisma.config.ts), so they must
+    # be present even though CI never connects to real services.
+    env:
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci?schema=public
+      DATABASE_URL_UNPOOLED: postgresql://ci:ci@localhost:5432/ci?schema=public
+      PRISMA_POOL_MAX: "5"
+      NEXTAUTH_SECRET: ci-placeholder-nextauth-secret
+      NEXTAUTH_URL: http://localhost:3000
+      GOOGLE_CLIENT_ID: ci-placeholder-google-client-id
+      GOOGLE_CLIENT_SECRET: ci-placeholder-google-client-secret
+      UPSTASH_REDIS_REST_URL: https://example.upstash.io
+      UPSTASH_REDIS_REST_TOKEN: ci-placeholder-upstash-token
+      PUSHER_APP_ID: ci-placeholder-app-id
+      PUSHER_KEY: ci-placeholder-key
+      PUSHER_SECRET: ci-placeholder-secret
+      PUSHER_CLUSTER: ci-placeholder-cluster
+      NEXT_PUBLIC_PUSHER_KEY: ci-placeholder-key
+      NEXT_PUBLIC_PUSHER_CLUSTER: ci-placeholder-cluster
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma client
+        run: npx prisma generate
+
+      - name: Type check
+        run: npx tsc --noEmit
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
