@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { signIn, useSession } from "next-auth/react";
 import { AlertTriangle, LogIn, RefreshCw } from "lucide-react";
-import { useEffect, useMemo } from "react";
+import { useEffect } from "react";
 
 import { useSettings } from "@/app/lib/settings-context";
 import {
@@ -31,7 +31,6 @@ import { StatsHeader } from "@/app/components/stats/StatsHeader";
 import { StatsPageSkeleton } from "@/app/components/stats/StatsPageSkeleton";
 import { StatsCard } from "@/app/components/stats/StatsCard";
 import { useStatsQuery } from "@/app/components/stats/useStatsQuery";
-import { buildMockStats } from "@/app/lib/stats-mock";
 import { cn } from "@/lib/utils";
 
 function GuestOverlay() {
@@ -278,28 +277,12 @@ export default function StatsPage() {
   );
   const canNext = canStepForward(range, anchor);
 
-  const demo = search.get("demo") === "1";
-  const {
-    data: liveData,
-    error: liveError,
-    loading: liveLoading,
-    fetching: liveFetching,
-    retry,
-  } = useStatsQuery(
+  const { data, error, loading, fetching, retry } = useStatsQuery(
     range,
     anchor,
     streakThreshold,
-    status === "authenticated" && !demo
+    status === "authenticated"
   );
-
-  const mockData = useMemo(
-    () => (demo ? buildMockStats(range, anchor, streakThreshold) : null),
-    [anchor, demo, range, streakThreshold]
-  );
-  const data = demo ? mockData : liveData;
-  const error = demo ? null : liveError;
-  const loading = demo ? false : liveLoading;
-  const fetching = demo ? false : liveFetching;
 
   useEffect(() => {
     const validRange = isStatsRange(search.get("range"));
@@ -308,30 +291,18 @@ export default function StatsPage() {
 
     // Canonicalise the default view without adding a history entry, so the
     // range and anchor are always shareable and Back keeps working.
-    const params = new URLSearchParams(search.toString());
-    params.set("range", range);
-    params.set("date", anchor);
-    router.replace(`/stats?${params.toString()}`, { scroll: false });
+    router.replace(`/stats?range=${range}&date=${anchor}`, { scroll: false });
   }, [anchor, range, router, search]);
-
-  const statsUrl = (nextRange: StatsRange, nextAnchor: string) => {
-    const params = new URLSearchParams({
-      range: nextRange,
-      date: nextAnchor,
-    });
-    if (demo) params.set("demo", "1");
-    return `/stats?${params.toString()}`;
-  };
 
   const goToRange = (next: StatsRange) => {
     const nextAnchor = defaultAnchor(next);
-    router.push(statsUrl(next, nextAnchor), { scroll: false });
+    router.push(`/stats?range=${next}&date=${nextAnchor}`, { scroll: false });
   };
 
   const goToStep = (amount: number) => {
     if (amount > 0 && !canNext) return;
     const nextAnchor = shiftAnchor(range, anchor, amount);
-    router.push(statsUrl(range, nextAnchor), {
+    router.push(`/stats?range=${range}&date=${nextAnchor}`, {
       scroll: false,
     });
   };
@@ -393,16 +364,6 @@ export default function StatsPage() {
         <span className="sr-only" role="status" aria-live="polite">
           Updating stats
         </span>
-      ) : null}
-
-      {demo ? (
-        <div className="inline-flex w-fit items-center gap-2 rounded-pill border border-white/20 bg-white/10 px-3 py-1.5 text-11 font-medium text-white/90 backdrop-blur-md">
-          <span
-            aria-hidden="true"
-            className="size-1.5 rounded-full bg-[color:var(--mint)]"
-          />
-          Demo data
-        </div>
       ) : null}
 
       {!data.hasSessions ? <EmptyBanner /> : null}
