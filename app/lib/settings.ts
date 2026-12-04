@@ -6,6 +6,7 @@ export type AccentChoice = "azure" | "cyan" | "teal" | "mint" | "sky" | "amber";
 export type DensityChoice = "comfortable" | "compact";
 export type DigitChoice = "mono" | "sans";
 export type MotionChoice = "system" | "reduced";
+export type StreakThreshold = 1 | 2 | 3 | 4;
 
 export interface Settings {
   accent: AccentChoice;
@@ -14,6 +15,8 @@ export interface Settings {
   density: DensityChoice;
   digits: DigitChoice;
   motion: MotionChoice;
+  /** Hours a day must reach to count toward the streak card. */
+  streakThreshold: StreakThreshold;
 }
 
 export const SETTINGS_KEY = "kraked.settings.v1";
@@ -24,6 +27,7 @@ export const DEFAULT_SETTINGS: Settings = {
   density: "comfortable",
   digits: "mono",
   motion: "system",
+  streakThreshold: 1,
 };
 
 export const ACCENT_OPTIONS: {
@@ -43,6 +47,7 @@ const ACCENTS = ACCENT_OPTIONS.map((option) => option.value);
 const DENSITIES: DensityChoice[] = ["comfortable", "compact"];
 const DIGITS: DigitChoice[] = ["mono", "sans"];
 const MOTIONS: MotionChoice[] = ["system", "reduced"];
+const THRESHOLDS: StreakThreshold[] = [1, 2, 3, 4];
 
 function pick<T extends string>(value: unknown, allowed: T[], fallback: T): T {
   return allowed.includes(value as T) ? (value as T) : fallback;
@@ -67,6 +72,11 @@ export function parseSettings(raw: string | null): Settings {
       density: pick(data.density, DENSITIES, DEFAULT_SETTINGS.density),
       digits: pick(data.digits, DIGITS, DEFAULT_SETTINGS.digits),
       motion: pick(data.motion, MOTIONS, DEFAULT_SETTINGS.motion),
+      streakThreshold: THRESHOLDS.includes(
+        Number(data.streakThreshold) as StreakThreshold
+      )
+        ? (Number(data.streakThreshold) as StreakThreshold)
+        : DEFAULT_SETTINGS.streakThreshold,
     };
   } catch {
     return { ...DEFAULT_SETTINGS };
