@@ -221,7 +221,7 @@ export function ContributionHeatmap({
                   }}
                   onKeyDown={(event) => onKeyDown(event, index)}
                 >
-                  <span className="hidden min-[400px]:inline">
+                  <span className="text-[10px] min-[400px]:text-12">
                     {formatDateKey(cell.date, "d")}
                   </span>
                 </button>

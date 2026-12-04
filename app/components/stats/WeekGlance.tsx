@@ -40,8 +40,12 @@ function blockContent(session: StatsSessionBlock) {
 
 export function WeekGlance({ data }: { data: StatsPagePayload }) {
   const { tip, bind } = useStatsTooltip();
+  const today = useMemo(
+    () => (data.generatedAt ? new Date(data.generatedAt) : new Date()),
+    [data.generatedAt]
+  );
+  const todayKey = keyOf(today);
   const days = useMemo(() => {
-    const today = new Date();
     return Array.from({ length: 7 }, (_, index) => {
       const date = addDays(today, -index);
       const key = keyOf(date);
@@ -55,7 +59,7 @@ export function WeekGlance({ data }: { data: StatsPagePayload }) {
         seconds: sessions.reduce((sum, session) => sum + session.seconds, 0),
       };
     });
-  }, [data.sessions]);
+  }, [data.sessions, today]);
 
   const subjects = useMemo(() => {
     const map = new Map<string, { label: string; color: string }>();
@@ -78,87 +82,89 @@ export function WeekGlance({ data }: { data: StatsPagePayload }) {
     <StatsCard className="flex h-full min-w-0 flex-col" delay={360}>
       <SectionHeader title="Your week at a glance" right="Last 7 days" />
 
-      <div className="mt-4 w-full min-w-0 overflow-x-auto pb-2 [scrollbar-width:thin]">
-        <div className="w-full min-w-[560px]">
-          <div className="grid grid-cols-[72px_minmax(0,1fr)_64px] items-center gap-2 text-[10px] text-ink-2">
-            <span />
-            <div className="relative h-4">
-              {(
-                [
-                  { minutes: 6 * 60, label: "6a", align: "left" },
-                  { minutes: 12 * 60, label: "12p", align: "center" },
-                  { minutes: 18 * 60, label: "6p", align: "center" },
-                  { minutes: 24 * 60, label: "12a", align: "center" },
-                  { minutes: 26 * 60, label: "2a", align: "right" },
-                ] as const
-              ).map(({ minutes, label, align }) => (
-                <span
-                  key={label}
-                  className={cn(
-                    "absolute top-0",
-                    align === "left"
-                      ? ""
-                      : align === "right"
-                        ? "-translate-x-full"
-                        : "-translate-x-1/2"
-                  )}
-                  style={{ left: `${pct(minutes)}%` }}
-                >
-                  {label}
-                </span>
-              ))}
-            </div>
-            <span />
-          </div>
-
-          <div className="mt-1 flex flex-col gap-1.5">
-            {days.map((day) => (
-              <div
-                key={day.key}
-                className="grid grid-cols-[72px_minmax(0,1fr)_64px] items-center gap-2"
+      <div className="mt-4 w-full min-w-0">
+        <div className="grid grid-cols-1 items-center gap-2 text-[10px] text-ink-2 min-[700px]:grid-cols-[72px_minmax(0,1fr)_64px]">
+          <span className="hidden min-[700px]:block" />
+          <div className="relative h-4">
+            {(
+              [
+                { minutes: 6 * 60, label: "6a", align: "left" },
+                { minutes: 12 * 60, label: "12p", align: "center" },
+                { minutes: 18 * 60, label: "6p", align: "center" },
+                { minutes: 24 * 60, label: "12a", align: "center" },
+                { minutes: 26 * 60, label: "2a", align: "right" },
+              ] as const
+            ).map(({ minutes, label, align }) => (
+              <span
+                key={label}
+                className={cn(
+                  "absolute top-0",
+                  align === "left"
+                    ? ""
+                    : align === "right"
+                      ? "-translate-x-full"
+                      : "-translate-x-1/2"
+                )}
+                style={{ left: `${pct(minutes)}%` }}
               >
-                <div className="min-w-0">
-                  <p
-                    className={cn(
-                      "truncate text-11 font-medium",
-                      day.key === keyOf(new Date()) ? "text-ink" : "text-ink-2"
-                    )}
-                  >
-                    {format(day.date, "EEE")}
-                  </p>
-                  <p className="text-[10px] text-ink-2">
-                    {format(day.date, "M/d")}
-                  </p>
-                </div>
-                <div className="relative h-7 rounded-[7px] bg-[color:var(--surface-2)]/45">
-                  {day.sessions.map((session) => {
-                    const start = Math.max(START, session.startMinutes);
-                    const end = Math.min(END, session.endMinutes);
-                    if (end <= start) return null;
-                    const width = Math.max(0.8, pct(end) - pct(start));
-                    const content = blockContent(session);
-                    return (
-                      <button
-                        key={session.id}
-                        type="button"
-                        className="absolute top-1/2 h-5 -translate-y-1/2 rounded-[5px] transition-[scale,box-shadow] duration-150 hover:z-20 hover:scale-[1.08] focus-visible:z-20 focus-visible:outline-none focus-visible:shadow-focus"
-                        style={{
-                          left: `${pct(start)}%`,
-                          width: `${width}%`,
-                          backgroundColor: session.color,
-                        }}
-                        aria-label={`${session.label}, ${formatClock(session.startMinutes)} to ${formatClock(session.endMinutes)}, ${formatDuration(session.seconds)}`}
-                        {...bind(content)}
-                      />
-                    );
-                  })}
-                </div>
-                <span className="text-right text-11 font-medium tabular-nums text-ink-2">
-                  {formatDuration(day.seconds)}
-                </span>
-              </div>
+                {label}
+              </span>
             ))}
           </div>
+          <span className="hidden min-[700px]:block" />
+        </div>
+
+        <div className="mt-1 flex flex-col gap-2 min-[700px]:gap-1.5">
+          {days.map((day) => (
+            <div
+              key={day.key}
+              className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 py-0.5 min-[700px]:grid-cols-[72px_minmax(0,1fr)_64px]"
+            >
+              <div className="min-w-0">
+                <p className="flex items-baseline gap-1.5 truncate text-11 font-medium">
+                  <span
+                    className={
+                      day.key === todayKey ? "text-ink" : "text-ink-2"
+                    }
+                  >
+                    {format(day.date, "EEE")}
+                  </span>
+                  <span className="text-[10px] font-normal text-ink-2">
+                    {format(day.date, "M/d")}
+                  </span>
+                </p>
+              </div>
+              <span className="text-right text-11 font-medium tabular-nums text-ink-2 min-[700px]:hidden">
+                {formatDuration(day.seconds)}
+              </span>
+              <div className="relative col-span-2 h-8 rounded-[7px] bg-[color:var(--surface-2)]/45 min-[700px]:col-span-1 min-[700px]:h-7">
+                {day.sessions.map((session) => {
+                  const start = Math.max(START, session.startMinutes);
+                  const end = Math.min(END, session.endMinutes);
+                  if (end <= start) return null;
+                  const width = Math.max(0.8, pct(end) - pct(start));
+                  const content = blockContent(session);
+                  return (
+                    <button
+                      key={session.id}
+                      type="button"
+                      className="absolute top-1/2 h-5 -translate-y-1/2 rounded-[5px] transition-[scale,box-shadow] duration-150 hover:z-20 hover:scale-[1.08] focus-visible:z-20 focus-visible:outline-none focus-visible:shadow-focus"
+                      style={{
+                        left: `${pct(start)}%`,
+                        width: `${width}%`,
+                        backgroundColor: session.color,
+                      }}
+                      aria-label={`${session.label}, ${formatClock(session.startMinutes)} to ${formatClock(session.endMinutes)}, ${formatDuration(session.seconds)}`}
+                      {...bind(content)}
+                    />
+                  );
+                })}
+              </div>
+              <span className="hidden text-right text-11 font-medium tabular-nums text-ink-2 min-[700px]:block">
+                {formatDuration(day.seconds)}
+              </span>
+            </div>
+          ))}
         </div>
       </div>
 

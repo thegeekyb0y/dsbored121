@@ -346,7 +346,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                       active
                         ? "segment-active"
                         : canvas
-                          ? "text-white/70"
+                          ? "text-[color:var(--ink-2)] dark:text-white/70"
                           : "text-[color:var(--ink-2)]"
                     )}
                   >
@@ -356,10 +356,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                     className={`text-[11px] leading-none ${cn(
                       active
                         ? canvas
-                          ? "font-medium text-white"
+                          ? "font-medium text-ink dark:text-white"
                           : "font-medium text-ink"
                         : canvas
-                          ? "text-white/60"
+                          ? "text-ink-2 dark:text-white/60"
                           : "text-ink-2"
                     )}`}
                   >

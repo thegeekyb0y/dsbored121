@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { signIn, useSession } from "next-auth/react";
 import { AlertTriangle, LogIn, RefreshCw } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 
 import { useSettings } from "@/app/lib/settings-context";
 import {
@@ -31,6 +31,7 @@ import { StatsHeader } from "@/app/components/stats/StatsHeader";
 import { StatsPageSkeleton } from "@/app/components/stats/StatsPageSkeleton";
 import { StatsCard } from "@/app/components/stats/StatsCard";
 import { useStatsQuery } from "@/app/components/stats/useStatsQuery";
+import { buildMockStats } from "@/app/lib/stats-mock";
 import { cn } from "@/lib/utils";
 
 function GuestOverlay() {
@@ -181,7 +182,7 @@ function StatsErrorState({
   const footerTitles = ["Personal records", "Insights"];
 
   return (
-    <div className="dashboard-canvas flex w-full flex-col gap-5 tabular-nums">
+    <div className="dashboard-canvas flex w-full flex-col gap-4 sm:gap-5 tabular-nums">
       <StatsHeader
         range={range}
         label={label}
@@ -193,7 +194,7 @@ function StatsErrorState({
         Stats could not load. Each card has a retry button.
       </p>
 
-      <div className="grid grid-cols-2 gap-5 min-[1200px]:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 sm:gap-5 min-[1200px]:grid-cols-4">
         {["Today", "This week", "Selected range", "Current streak"].map(
           (title, index) => (
             <ErrorCard
@@ -207,7 +208,7 @@ function StatsErrorState({
         )}
       </div>
 
-      <div className="grid gap-5 min-[700px]:grid-cols-2 min-[1200px]:grid-cols-[1.05fr_1fr]">
+      <div className="grid gap-4 min-[700px]:gap-5 min-[700px]:grid-cols-2 min-[1200px]:grid-cols-[1.05fr_1fr]">
         {chartTitles.map((title, index) => (
           <ErrorCard
             key={title}
@@ -219,7 +220,7 @@ function StatsErrorState({
         ))}
       </div>
 
-      <div className="grid gap-5 min-[700px]:grid-cols-2 min-[1200px]:grid-cols-[1.05fr_1fr]">
+      <div className="grid gap-4 min-[700px]:gap-5 min-[700px]:grid-cols-2 min-[1200px]:grid-cols-[1.05fr_1fr]">
         {middleTitles.map((title, index) => (
           <ErrorCard
             key={title}
@@ -231,7 +232,7 @@ function StatsErrorState({
         ))}
       </div>
 
-      <div className="grid gap-5 min-[700px]:grid-cols-2 min-[1200px]:grid-cols-3">
+      <div className="grid gap-4 min-[700px]:gap-5 min-[700px]:grid-cols-2 min-[1200px]:grid-cols-3">
         {lowerTitles.map((title, index) => (
           <ErrorCard
             key={title}
@@ -243,7 +244,7 @@ function StatsErrorState({
         ))}
       </div>
 
-      <div className="grid gap-5 min-[700px]:grid-cols-2">
+      <div className="grid gap-4 min-[700px]:gap-5 min-[700px]:grid-cols-2">
         {footerTitles.map((title, index) => (
           <ErrorCard
             key={title}
@@ -277,12 +278,28 @@ export default function StatsPage() {
   );
   const canNext = canStepForward(range, anchor);
 
-  const { data, error, loading, fetching, retry } = useStatsQuery(
+  const demo = search.get("demo") === "1";
+  const {
+    data: liveData,
+    error: liveError,
+    loading: liveLoading,
+    fetching: liveFetching,
+    retry,
+  } = useStatsQuery(
     range,
     anchor,
     streakThreshold,
-    status === "authenticated"
+    status === "authenticated" && !demo
   );
+
+  const mockData = useMemo(
+    () => (demo ? buildMockStats(range, anchor, streakThreshold) : null),
+    [anchor, demo, range, streakThreshold]
+  );
+  const data = demo ? mockData : liveData;
+  const error = demo ? null : liveError;
+  const loading = demo ? false : liveLoading;
+  const fetching = demo ? false : liveFetching;
 
   useEffect(() => {
     const validRange = isStatsRange(search.get("range"));
@@ -291,18 +308,30 @@ export default function StatsPage() {
 
     // Canonicalise the default view without adding a history entry, so the
     // range and anchor are always shareable and Back keeps working.
-    router.replace(`/stats?range=${range}&date=${anchor}`, { scroll: false });
+    const params = new URLSearchParams(search.toString());
+    params.set("range", range);
+    params.set("date", anchor);
+    router.replace(`/stats?${params.toString()}`, { scroll: false });
   }, [anchor, range, router, search]);
+
+  const statsUrl = (nextRange: StatsRange, nextAnchor: string) => {
+    const params = new URLSearchParams({
+      range: nextRange,
+      date: nextAnchor,
+    });
+    if (demo) params.set("demo", "1");
+    return `/stats?${params.toString()}`;
+  };
 
   const goToRange = (next: StatsRange) => {
     const nextAnchor = defaultAnchor(next);
-    router.push(`/stats?range=${next}&date=${nextAnchor}`, { scroll: false });
+    router.push(statsUrl(next, nextAnchor), { scroll: false });
   };
 
   const goToStep = (amount: number) => {
     if (amount > 0 && !canNext) return;
     const nextAnchor = shiftAnchor(range, anchor, amount);
-    router.push(`/stats?range=${range}&date=${nextAnchor}`, {
+    router.push(statsUrl(range, nextAnchor), {
       scroll: false,
     });
   };
@@ -349,7 +378,7 @@ export default function StatsPage() {
 
   return (
     <div
-      className="dashboard-canvas flex w-full flex-col gap-5 tabular-nums"
+      className="dashboard-canvas flex w-full flex-col gap-4 sm:gap-5 tabular-nums"
       aria-busy={fetching}
     >
       <StatsHeader
@@ -366,29 +395,39 @@ export default function StatsPage() {
         </span>
       ) : null}
 
+      {demo ? (
+        <div className="inline-flex w-fit items-center gap-2 rounded-pill border border-white/20 bg-white/10 px-3 py-1.5 text-11 font-medium text-white/90 backdrop-blur-md">
+          <span
+            aria-hidden="true"
+            className="size-1.5 rounded-full bg-[color:var(--mint)]"
+          />
+          Demo data
+        </div>
+      ) : null}
+
       {!data.hasSessions ? <EmptyBanner /> : null}
 
       {error ? <ErrorBanner message={error} onRetry={retry} /> : null}
 
       <KpiRow data={data} />
 
-      <div className="grid gap-5 min-[700px]:grid-cols-2 min-[1200px]:grid-cols-[1.05fr_1fr]">
+      <div className="grid gap-4 min-[700px]:gap-5 min-[700px]:grid-cols-2 min-[1200px]:grid-cols-[1.05fr_1fr]">
         <ContributionHeatmap contribution={data.contribution} />
         <PaceChart data={data} />
       </div>
 
-      <div className="grid gap-5 min-[700px]:grid-cols-2 min-[1200px]:grid-cols-[1.05fr_1fr]">
+      <div className="grid gap-4 min-[700px]:gap-5 min-[700px]:grid-cols-2 min-[1200px]:grid-cols-[1.05fr_1fr]">
         <WeekGlance data={data} />
         <SubjectDonut data={data} />
       </div>
 
-      <div className="grid gap-5 min-[700px]:grid-cols-2 min-[1200px]:grid-cols-3">
+      <div className="grid gap-4 min-[700px]:gap-5 min-[700px]:grid-cols-2 min-[1200px]:grid-cols-3">
         <StartStopChart data={data} />
         <HourHistogram data={data} />
         <StreakPanel data={data} />
       </div>
 
-      <div className="grid gap-5 min-[700px]:grid-cols-2">
+      <div className="grid gap-4 min-[700px]:gap-5 min-[700px]:grid-cols-2">
         <RecordsPanel data={data} />
         <InsightsPanel data={data} />
       </div>

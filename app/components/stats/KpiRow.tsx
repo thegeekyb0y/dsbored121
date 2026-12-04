@@ -22,10 +22,15 @@ const CARD_COLORS = {
 
 const COMPARISONS = {
   today: "yesterday",
-  week: "same days last week",
+  week: "last week",
   range: "",
   streak: "",
 } as const;
+
+function formatKpiDuration(seconds: number) {
+  if (seconds >= 100 * 3600) return `${Math.round(seconds / 3600)}h`;
+  return formatDuration(seconds);
+}
 
 function KpiCard({
   kpi,
@@ -45,7 +50,7 @@ function KpiCard({
   return (
     <StatsCard
       delay={delay}
-      className="group relative min-w-0 overflow-hidden p-5 hover:-translate-y-0.5"
+      className="group relative min-h-[144px] min-w-0 overflow-hidden p-4 hover:-translate-y-0.5 sm:p-6"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2 text-12 font-medium text-ink-2">
@@ -54,12 +59,23 @@ function KpiCard({
             className="size-2 rounded-full"
             style={{ backgroundColor: color }}
           />
-          <span className="truncate">{kpi.label}</span>
+          <span className="truncate">
+            {isStreak ? (
+              <>
+                <span className="min-[380px]:hidden">Streak</span>
+                <span className="hidden min-[380px]:inline">
+                  Current streak
+                </span>
+              </>
+            ) : (
+              kpi.label
+            )}
+          </span>
         </div>
         {isStreak ? (
           <Flame
             aria-hidden="true"
-            className="size-9 shrink-0 text-[color:var(--amber)]"
+            className="size-7 shrink-0 text-[color:var(--amber)] min-[380px]:size-9"
             strokeWidth={1.7}
           />
         ) : (
@@ -76,16 +92,16 @@ function KpiCard({
           value={kpi.seconds}
           format={(value) => {
             if (isStreak) return String(Math.round(value));
-            return formatDuration(value);
+            return formatKpiDuration(value);
           }}
-          className="text-[34px] font-bold leading-none tracking-[-0.03em] text-ink"
+          className="text-[clamp(24px,6.8vw,34px)] font-bold leading-none tracking-[-0.03em] text-ink"
         />
         {isStreak ? (
           <span className="text-12 font-medium text-ink-2">days</span>
         ) : null}
       </div>
 
-      <p className="mt-3 flex min-w-0 items-center gap-1.5 text-12">
+      <p className="mt-3 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-12">
         {isStreak ? (
           <span className="text-ink-2">
             Best {formatDays(kpi.bestDays ?? 0)}
@@ -93,7 +109,7 @@ function KpiCard({
         ) : kpi.trend === null ? (
           <>
             <span className="font-medium text-ink-2">N/A</span>
-            <span className="truncate text-ink-2">vs {comparison}</span>
+            <span className="text-ink-2">vs {comparison}</span>
           </>
         ) : (
           <>
@@ -108,7 +124,7 @@ function KpiCard({
               <TrendIcon className="size-3.5" aria-hidden="true" />
               {formatTrend(kpi.trend)}
             </span>
-            <span className="truncate text-ink-2">vs {comparison}</span>
+            <span className="text-ink-2">vs {comparison}</span>
           </>
         )}
       </p>
@@ -121,13 +137,13 @@ export function KpiRow({ data }: { data: StatsPagePayload }) {
     data.range === "day"
       ? "yesterday"
       : data.range === "week"
-        ? "same days last week"
+        ? "last week"
         : data.range === "year"
           ? "last year"
           : data.previousShortLabel;
 
   return (
-    <div className="grid grid-cols-2 gap-5 min-[1200px]:grid-cols-4">
+    <div className="grid grid-cols-2 gap-4 sm:gap-5 min-[1200px]:grid-cols-4">
       <KpiCard
         kpi={data.kpis.today}
         comparison={COMPARISONS.today}

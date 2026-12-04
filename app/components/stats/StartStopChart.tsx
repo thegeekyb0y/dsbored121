@@ -14,7 +14,7 @@ import {
 
 const START = 6 * 60;
 const END = 26 * 60;
-const WIDTH = 620;
+const WIDTH = 420;
 const HEIGHT = 232;
 const PAD = { left: 40, right: 12, top: 16, bottom: 28 };
 const PLOT_W = WIDTH - PAD.left - PAD.right;
@@ -26,6 +26,10 @@ function yFor(minutes: number) {
 
 function clampedY(minutes: number) {
   return Math.max(PAD.top, Math.min(PAD.top + PLOT_H, yFor(minutes)));
+}
+
+function pct(minutes: number) {
+  return ((minutes - START) / (END - START)) * 100;
 }
 
 function tickLabel(minutes: number) {
@@ -68,6 +72,111 @@ export function StartStopChart({ data }: { data: StatsPagePayload }) {
             No daily start or stop data yet
           </div>
         ) : (
+          <>
+            <div className="min-[700px]:hidden">
+              <div className="grid grid-cols-[46px_minmax(0,1fr)] gap-2 text-[10px] text-ink-2">
+                <span />
+                <div className="relative h-4">
+                  {(
+                    [
+                      { minutes: 6 * 60, label: "6a", align: "left" },
+                      { minutes: 12 * 60, label: "12p", align: "center" },
+                      { minutes: 18 * 60, label: "6p", align: "center" },
+                      { minutes: 24 * 60, label: "12a", align: "center" },
+                      { minutes: 26 * 60, label: "2a", align: "right" },
+                    ] as const
+                  ).map(({ minutes, label, align }) => (
+                    <span
+                      key={label}
+                      className={`absolute top-0 ${
+                        align === "left"
+                          ? ""
+                          : align === "right"
+                            ? "-translate-x-full"
+                            : "-translate-x-1/2"
+                      }`}
+                      style={{ left: `${pct(minutes)}%` }}
+                    >
+                      {label}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div className="mt-1 flex flex-col gap-1.5">
+                {days.map((day) => {
+                  const startMinutes = day.startMinutes;
+                  const endMinutes = day.endMinutes;
+                  const visible =
+                    startMinutes !== null &&
+                    endMinutes !== null &&
+                    startMinutes < END &&
+                    endMinutes > START;
+                  const start =
+                    startMinutes !== null
+                      ? Math.max(START, startMinutes)
+                      : START;
+                  const end =
+                    endMinutes !== null ? Math.min(END, endMinutes) : START;
+                  const content = tooltipContent(day);
+                  const label =
+                    startMinutes !== null && endMinutes !== null
+                      ? `${formatDateKey(
+                          day.date,
+                          "EEEE, MMM d"
+                        )}: ${formatClock(startMinutes)} to ${formatClock(
+                          endMinutes
+                        )}, ${formatDuration(day.seconds)}`
+                      : "";
+
+                  return (
+                    <div
+                      key={day.date}
+                      className="grid grid-cols-[46px_minmax(0,1fr)] items-center gap-2"
+                    >
+                      <span className="text-[10px] text-ink-2">
+                        {formatDateKey(day.date, "EEE d")}
+                      </span>
+                      {startMinutes !== null && endMinutes !== null ? (
+                        <button
+                          type="button"
+                          aria-label={label}
+                          className="relative h-6 w-full rounded-[5px] bg-[color:var(--surface-2)]/45 focus-visible:outline-none focus-visible:shadow-focus"
+                          {...bind(content)}
+                        >
+                          {visible ? (
+                            <>
+                              <span
+                                className="absolute top-1/2 h-1.5 -translate-y-1/2 rounded-pill bg-[color:var(--azure)]"
+                                style={{
+                                  left: `${pct(start)}%`,
+                                  width: `${Math.max(1.2, pct(end) - pct(start))}%`,
+                                }}
+                              />
+                              <span
+                                className="absolute top-1/2 size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[color:var(--azure)]"
+                                style={{ left: `${pct(start)}%` }}
+                              />
+                              <span
+                                className="absolute top-1/2 size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[color:var(--ink-2)]"
+                                style={{ left: `${pct(end)}%` }}
+                              />
+                            </>
+                          ) : null}
+                        </button>
+                      ) : (
+                        <span
+                          aria-hidden="true"
+                          className="block h-6 w-full rounded-[5px] bg-[color:var(--surface-2)]/25"
+                        />
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="hidden min-[700px]:block">
           <svg
             role="group"
             aria-label="Start and stop times for the last 14 days"
@@ -96,7 +205,7 @@ export function StartStopChart({ data }: { data: StatsPagePayload }) {
                   y={yFor(tick) + 3}
                   textAnchor="end"
                   fill="var(--ink-2)"
-                  fontSize="9"
+                  fontSize="10"
                 >
                   {tickLabel(tick)}
                 </text>
@@ -168,7 +277,7 @@ export function StartStopChart({ data }: { data: StatsPagePayload }) {
                       y={HEIGHT - 10}
                       textAnchor="middle"
                       fill="var(--ink-2)"
-                      fontSize="8.5"
+                      fontSize="9"
                     >
                       {formatDateKey(day.date, "d")}
                     </text>
@@ -177,6 +286,8 @@ export function StartStopChart({ data }: { data: StatsPagePayload }) {
               );
             })}
           </svg>
+            </div>
+          </>
         )}
       </div>
 
