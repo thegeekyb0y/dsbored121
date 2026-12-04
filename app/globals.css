@@ -1173,3 +1173,156 @@ html.kraked-timer-active,
 html.kraked-timer-active body {
   overscroll-behavior-y: none;
 }
+
+/* Stats page: reveal, heatmap ramps and chart draw. */
+@keyframes stats-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.stats-reveal {
+  /* `backwards` applies the hidden start state during the stagger delay but
+     releases the animation transform afterwards, so hover lifts still work. */
+  animation: stats-reveal 420ms var(--ease-out) backwards;
+  animation-delay: var(--reveal-delay, 0ms);
+}
+
+@keyframes stats-tooltip-in {
+  from {
+    opacity: 0;
+    scale: 0.96;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+.stats-tooltip {
+  animation: stats-tooltip-in 120ms ease-out;
+}
+
+@keyframes stats-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.stats-sparkline {
+  animation: stats-draw 700ms var(--ease-out) forwards;
+}
+
+.stats-chart .recharts-surface:focus-visible {
+  border-radius: 12px;
+  outline: 2px solid var(--ink);
+  outline-offset: 4px;
+}
+
+.dark .stats-chart .recharts-surface:focus-visible {
+  outline-color: #eaf4ff;
+}
+
+@keyframes stats-cell-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.stats-cell-in {
+  animation: stats-cell-in 360ms var(--ease-out) backwards;
+  animation-delay: var(--cell-delay, 0ms);
+}
+
+.stats-heat-0 {
+  background-color: #eef6ff;
+  color: var(--ink-2);
+}
+.stats-heat-1 {
+  background-color: #dbeafe;
+  color: #08233d;
+}
+.stats-heat-2 {
+  background-color: #bfdbfe;
+  color: #08233d;
+}
+.stats-heat-3 {
+  background-color: #93c5fd;
+  color: #08233d;
+}
+.stats-heat-4 {
+  background-color: #3b82f6;
+  color: #04101c;
+}
+.stats-heat-5 {
+  background-color: #0b6bd0;
+  color: #ffffff;
+}
+.dark .stats-heat-0 {
+  background-color: #12283f;
+  color: var(--ink-2);
+}
+.dark .stats-heat-1 {
+  background-color: #0b2942;
+  color: #cfe8ff;
+}
+.dark .stats-heat-2 {
+  background-color: #0e3a63;
+  color: #dbeafe;
+}
+.dark .stats-heat-3 {
+  background-color: #0b4a7a;
+  color: #eaf4ff;
+}
+.dark .stats-heat-4 {
+  background-color: #0b6bd0;
+  color: #ffffff;
+}
+.dark .stats-heat-5 {
+  background-color: #2e9bff;
+  color: #04101c;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stats-reveal,
+  .stats-cell-in,
+  .stats-sparkline,
+  .stats-tooltip {
+    animation: none !important;
+  }
+  .stats-sparkline {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes stats-donut-in {
+  from {
+    opacity: 0;
+    transform: rotate(-18deg) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+  }
+}
+
+.stats-donut {
+  transform-origin: 50px 50px;
+  animation: stats-donut-in 620ms var(--ease-out) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stats-donut {
+    animation: none !important;
+  }
+}

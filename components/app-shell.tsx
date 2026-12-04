@@ -31,7 +31,10 @@ import {
   saveSettings,
   type Settings,
 } from "@/app/lib/settings";
-import { SettingsContext } from "@/app/lib/settings-context";
+import {
+  SettingsContext,
+  SettingsUpdateContext,
+} from "@/app/lib/settings-context";
 import { cn } from "@/lib/utils";
 
 const NAV = [
@@ -59,7 +62,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { data: session, status } = useSession();
   const roomsCanvas = pathname.startsWith("/rooms");
-  const canvas = pathname === "/dashboard" || roomsCanvas;
+  const statsCanvas = pathname.startsWith("/stats");
+  const canvas = pathname === "/dashboard" || roomsCanvas || statsCanvas;
 
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const navRef = useRef<HTMLElement>(null);
@@ -142,7 +146,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 
   return (
-    <SettingsContext.Provider value={settings}>
+    <SettingsUpdateContext.Provider value={updateSettings}>
+      <SettingsContext.Provider value={settings}>
       <div
         data-accent={settings.accent}
         data-density={settings.density}
@@ -375,6 +380,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           onReset={resetSettings}
         />
       </div>
-    </SettingsContext.Provider>
+      </SettingsContext.Provider>
+    </SettingsUpdateContext.Provider>
   );
 }
