@@ -48,9 +48,9 @@ export const cacheKeys = {
   ) =>
     `stats:v1:${userId}:v${version}:${range}:${anchor}:${timeZone}:${thresholdHours}`,
   roomData: (roomCode: string) => `room:v2:${roomCode}`,
-  roomActive: (roomCode: string) => `room-active:v2:${roomCode}`,
+  roomActive: (roomCode: string) => `room-active:v3:${roomCode}`,
   roomLookup: (roomCode: string, userId: string) =>
-    `room-lookup:v1:${roomCode}:${userId}`,
+    `room-lookup:v2:${roomCode}:${userId}`,
   userRooms: (userId: string) => `rooms:user:${userId}`,
   todos: (userId: string) => `todos:${userId}`,
   activeSession: (userId: string) => `active-session:${userId}`,

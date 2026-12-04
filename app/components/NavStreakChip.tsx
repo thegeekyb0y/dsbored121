@@ -13,7 +13,7 @@ export function NavStreakChip() {
   useEffect(() => {
     let cancelled = false;
     getStats().then((stats) => {
-      if (!cancelled) setStreak(stats.insights?.currentStreak ?? 0);
+      if (!cancelled && stats) setStreak(stats.streak.current);
     });
     return () => {
       cancelled = true;

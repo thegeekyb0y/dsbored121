@@ -1,9 +1,7 @@
 import { getRequestSession } from "@/app/lib/request-session";
+import { handleRouteError } from "@/app/lib/api-error";
 import { cache, cacheKeys } from "@/app/lib/cache";
-import {
-  handleApiError,
-  UnauthorizedError,
-} from "@/app/lib/errors";
+import { UnauthorizedError } from "@/app/lib/errors";
 import { logger } from "@/app/lib/logger";
 import prisma from "@/app/lib/prisma";
 import {
@@ -73,6 +71,11 @@ export async function GET(request: NextRequest) {
       { headers: { ...headers, "X-Cache": "MISS" } }
     );
   } catch (error) {
-    return handleApiError(error);
+    return handleRouteError(error, {
+      request,
+      method: "GET",
+      path: "/api/rooms/my-rooms",
+      startTime,
+    });
   }
 }

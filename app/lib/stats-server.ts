@@ -13,6 +13,13 @@ import {
 
 import prisma from "@/app/lib/prisma";
 import {
+  addZonedDays,
+  resolveTimeZone,
+  zonedDayKey,
+  zonedParts,
+  zonedStartOfDay,
+} from "@/app/lib/tz";
+import {
   NO_SUBJECT_COLOR,
   NO_SUBJECT_LABEL,
   subjectColor,
@@ -47,91 +54,7 @@ import {
   type StatsRange,
 } from "@/app/lib/stats-range";
 
-const MINUTE = 60_000;
 const DAY_MINUTES = 24 * 60;
-
-type ZonedParts = {
-  year: number;
-  month: number;
-  day: number;
-  hour: number;
-  minute: number;
-  second: number;
-};
-
-const formatterCache = new Map<string, Intl.DateTimeFormat>();
-
-function formatterFor(timeZone: string) {
-  let formatter = formatterCache.get(timeZone);
-  if (!formatter) {
-    formatter = new Intl.DateTimeFormat("en-US", {
-      timeZone,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-      hourCycle: "h23",
-    });
-    formatterCache.set(timeZone, formatter);
-  }
-  return formatter;
-}
-
-function zonedParts(date: Date, timeZone: string): ZonedParts {
-  const parts = formatterFor(timeZone).formatToParts(date);
-  const lookup = Object.fromEntries(
-    parts
-      .filter((part) => part.type !== "literal")
-      .map((part) => [part.type, part.value])
-  );
-
-  return {
-    year: Number(lookup.year),
-    month: Number(lookup.month),
-    day: Number(lookup.day),
-    hour: Number(lookup.hour),
-    minute: Number(lookup.minute),
-    second: Number(lookup.second),
-  };
-}
-
-function offsetMinutes(date: Date, timeZone: string) {
-  const parts = zonedParts(date, timeZone);
-  const asUtc = Date.UTC(
-    parts.year,
-    parts.month - 1,
-    parts.day,
-    parts.hour,
-    parts.minute,
-    parts.second
-  );
-  return (asUtc - date.getTime()) / MINUTE;
-}
-
-/** UTC instant for local midnight of a YYYY-MM-DD key. */
-function zonedStartOfDay(key: string, timeZone: string): Date {
-  const [year, month, day] = key.split("-").map(Number);
-  const utc = Date.UTC(year, month - 1, day);
-  let instant = utc;
-
-  // Two passes handle DST offsets without a timezone library.
-  for (let index = 0; index < 3; index += 1) {
-    const next = utc - offsetMinutes(new Date(instant), timeZone) * MINUTE;
-    if (next === instant) break;
-    instant = next;
-  }
-
-  return new Date(instant);
-}
-
-function dateKeyInTz(date: Date, timeZone: string): string {
-  const parts = zonedParts(date, timeZone);
-  return `${parts.year}-${String(parts.month).padStart(2, "0")}-${String(
-    parts.day
-  ).padStart(2, "0")}`;
-}
 
 function parseKey(key: string): Date {
   const [year, month, day] = key.split("-").map(Number);
@@ -139,7 +62,7 @@ function parseKey(key: string): Date {
 }
 
 function addDaysKey(key: string, amount: number): string {
-  return format(addDays(parseKey(key), amount), "yyyy-MM-dd");
+  return addZonedDays(key, amount);
 }
 
 function dayKeysBetween(startKey: string, endKeyExclusive: string): string[] {
@@ -259,7 +182,7 @@ function boundsFor(
   const lastDayKey = future
     ? addDaysKey(startKey, -1)
     : current
-      ? dateKeyInTz(now, timeZone)
+      ? zonedDayKey(now, timeZone)
       : addDaysKey(endKeyExclusive, -1);
 
   return {
@@ -507,10 +430,10 @@ export async function getStats({
   thresholdHours: number;
   now?: Date;
 }): Promise<StatsPagePayload> {
-  const timeZone = tz;
+  const timeZone = resolveTimeZone(tz);
   const anchorDate = parseAnchorDate(range, anchor) ?? now;
   const thresholdSeconds = Math.max(1, Math.min(4, thresholdHours)) * 3600;
-  const todayKey = dateKeyInTz(now, timeZone);
+  const todayKey = zonedDayKey(now, timeZone);
 
   const rawSessions = await prisma.studySession.findMany({
     where: { userId },
@@ -523,8 +446,8 @@ export async function getStats({
     .map((session) => {
       const end = session.createdAt;
       const start = new Date(end.getTime() - session.duration * 1000);
-      const endKey = dateKeyInTz(end, timeZone);
-      const startKey = dateKeyInTz(start, timeZone);
+      const endKey = zonedDayKey(end, timeZone);
+      const startKey = zonedDayKey(start, timeZone);
       const startParts = zonedParts(start, timeZone);
       const endParts = zonedParts(end, timeZone);
       const dayDelta = differenceInCalendarDays(parseKey(endKey), parseKey(startKey));

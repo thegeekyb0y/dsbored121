@@ -1,11 +1,8 @@
 import { getRequestSession } from "@/app/lib/request-session";
 import { NextRequest, NextResponse } from "next/server";
 
-import {
-  handleApiError,
-  NotFoundError,
-  UnauthorizedError,
-} from "@/app/lib/errors";
+import { handleRouteError } from "@/app/lib/api-error";
+import { NotFoundError, UnauthorizedError } from "@/app/lib/errors";
 import { logger } from "@/app/lib/logger";
 import prisma from "@/app/lib/prisma";
 import {
@@ -13,6 +10,13 @@ import {
   rateLimiters,
   withRateLimit,
 } from "@/app/lib/rate-limit";
+import { isActiveSessionFresh } from "@/app/lib/session-presence";
+import {
+  addZonedDays,
+  resolveTimeZone,
+  zonedDayBounds,
+  zonedStartOfDay,
+} from "@/app/lib/tz";
 
 const MAX_DAYS = 31;
 const DEFAULT_DAYS = 7;
@@ -49,15 +53,15 @@ export async function GET(request: NextRequest) {
       throw new NotFoundError("User");
     }
 
+    const tz = resolveTimeZone(request.nextUrl.searchParams.get("tz"));
     const raw = request.nextUrl.searchParams.get("days");
     const requested = raw === null ? NaN : Number(raw);
     const days = Number.isFinite(requested)
       ? Math.min(MAX_DAYS, Math.max(1, Math.floor(requested)))
       : DEFAULT_DAYS;
 
-    const from = new Date();
-    from.setHours(0, 0, 0, 0);
-    from.setDate(from.getDate() - (days - 1));
+    const { dateKey } = zonedDayBounds(tz);
+    const from = zonedStartOfDay(addZonedDays(dateKey, -(days - 1)), tz);
 
     const sessions = await prisma.studySession.findMany({
       where: { userId: user.id, createdAt: { gte: from } },
@@ -77,8 +81,19 @@ export async function GET(request: NextRequest) {
     // can draw the live block.
     const activeSession = await prisma.activeSession.findUnique({
       where: { userId: user.id },
-      select: { tag: true, startedAt: true, isPaused: true },
+      select: { tag: true, startedAt: true, isPaused: true, pausedAt: true },
     });
+
+    // A row left behind by a dead tab must not render as a live block.
+    const active =
+      activeSession && isActiveSessionFresh(activeSession.startedAt)
+        ? {
+            tag: activeSession.tag,
+            startedAt: activeSession.startedAt.toISOString(),
+            isPaused: activeSession.isPaused,
+            pausedAt: activeSession.pausedAt?.toISOString() ?? null,
+          }
+        : null;
 
     const elapsed = Date.now() - startTime;
     logger.apiResponse("GET", "/api/sessions/day", 200, elapsed);
@@ -86,17 +101,16 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(
       {
         sessions: payload,
-        active: activeSession
-          ? {
-              tag: activeSession.tag,
-              startedAt: activeSession.startedAt.toISOString(),
-              isPaused: activeSession.isPaused,
-            }
-          : null,
+        active,
       },
       { headers }
     );
   } catch (error) {
-    return handleApiError(error);
+    return handleRouteError(error, {
+      request,
+      method: "GET",
+      path: "/api/sessions/day",
+      startTime,
+    });
   }
 }

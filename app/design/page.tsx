@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Showcase } from "./showcase";
@@ -10,6 +11,10 @@ export const metadata: Metadata = {
 };
 
 export default function DesignPage() {
+  if (process.env.NODE_ENV === "production") {
+    notFound();
+  }
+
   return (
     <div className="min-h-screen bg-bg text-text">
       <header className="mx-auto flex w-full max-w-content items-center justify-between px-6 py-4">

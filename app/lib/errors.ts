@@ -1,6 +1,7 @@
 // app/lib/errors.ts
 import { NextResponse } from "next/server";
 import { logger } from "./logger";
+import { getRequestId } from "./request-id";
 import { Prisma } from "@/app/generated/prisma/client";
 
 export class AppError extends Error {
@@ -42,12 +43,46 @@ export class ForbiddenError extends AppError {
   }
 }
 
+export function getErrorStatus(error: unknown): number {
+  if (error instanceof AppError) {
+    return error.statusCode;
+  }
+
+  if (error instanceof Prisma.PrismaClientKnownRequestError) {
+    if (error.code === "P2002") {
+      return 409;
+    }
+    if (error.code === "P2003") {
+      return 400;
+    }
+    if (error.code === "P2025") {
+      return 404;
+    }
+  }
+
+  if (error instanceof Prisma.PrismaClientValidationError) {
+    return 400;
+  }
+
+  return 500;
+}
+
 // Global error handler for API routes
-export function handleApiError(error: unknown): NextResponse {
+export function handleApiError(
+  error: unknown,
+  options?: { requestId?: string }
+): NextResponse {
+  const status = getErrorStatus(error);
+  const requestId = options?.requestId;
+  const responseHeaders = requestId
+    ? { "X-Request-Id": requestId }
+    : undefined;
+
   // Log the error
   logger.error(
     "API Error",
-    error instanceof Error ? error : new Error(String(error))
+    error instanceof Error ? error : new Error(String(error)),
+    { status, requestId }
   );
 
   // Handle known error types
@@ -57,7 +92,7 @@ export function handleApiError(error: unknown): NextResponse {
         error: error.message,
         code: error.code,
       },
-      { status: error.statusCode }
+      { status, headers: responseHeaders }
     );
   }
 
@@ -70,7 +105,7 @@ export function handleApiError(error: unknown): NextResponse {
           error: "A record with this value already exists",
           code: "DUPLICATE_ERROR",
         },
-        { status: 409 }
+        { status, headers: responseHeaders }
       );
     }
 
@@ -81,7 +116,7 @@ export function handleApiError(error: unknown): NextResponse {
           error: "Related record not found",
           code: "FOREIGN_KEY_ERROR",
         },
-        { status: 400 }
+        { status, headers: responseHeaders }
       );
     }
 
@@ -92,7 +127,7 @@ export function handleApiError(error: unknown): NextResponse {
           error: "Record not found",
           code: "NOT_FOUND",
         },
-        { status: 404 }
+        { status, headers: responseHeaders }
       );
     }
   }
@@ -104,7 +139,7 @@ export function handleApiError(error: unknown): NextResponse {
         error: "Invalid data provided",
         code: "VALIDATION_ERROR",
       },
-      { status: 400 }
+      { status, headers: responseHeaders }
     );
   }
 
@@ -114,7 +149,7 @@ export function handleApiError(error: unknown): NextResponse {
       error: "An unexpected error occurred",
       code: "INTERNAL_ERROR",
     },
-    { status: 500 }
+    { status, headers: responseHeaders }
   );
 }
 
@@ -255,7 +290,7 @@ export function withErrorHandler(
     try {
       return await handler(req, context);
     } catch (error) {
-      return handleApiError(error);
+      return handleApiError(error, { requestId: getRequestId(req) });
     }
   };
 }

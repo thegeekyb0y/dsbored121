@@ -4,8 +4,8 @@ import {
   cache,
   cacheKeys,
 } from "@/app/lib/cache";
+import { handleRouteError } from "@/app/lib/api-error";
 import {
-  handleApiError,
   NotFoundError,
   UnauthorizedError,
 } from "@/app/lib/errors";
@@ -18,6 +18,7 @@ import {
   rateLimiters,
   withRateLimit,
 } from "@/app/lib/rate-limit";
+import { guardMutation } from "@/app/lib/request-guard";
 import { after, NextRequest, NextResponse } from "next/server";
 
 type StoppedStudySession = {
@@ -33,6 +34,11 @@ export async function POST(request: NextRequest) {
   const startTime = Date.now();
 
   try {
+    const guardResponse = guardMutation(request, { allowBeacon: true });
+    if (guardResponse) {
+      return guardResponse;
+    }
+
     const { success, headers, identifier } = await withRateLimit(
       request,
       rateLimiters.write
@@ -152,8 +158,11 @@ export async function POST(request: NextRequest) {
       { headers }
     );
   } catch (error) {
-    const elapsed = Date.now() - startTime;
-    logger.apiResponse("POST", "/api/sessions/stop", 500, elapsed);
-    return handleApiError(error);
+    return handleRouteError(error, {
+      request,
+      method: "POST",
+      path: "/api/sessions/stop",
+      startTime,
+    });
   }
 }

@@ -1,7 +1,7 @@
 import { getRequestSession } from "@/app/lib/request-session";
+import { handleRouteError } from "@/app/lib/api-error";
 import { cache, cacheKeys } from "@/app/lib/cache";
 import {
-  handleApiError,
   NotFoundError,
   UnauthorizedError,
 } from "@/app/lib/errors";
@@ -107,6 +107,11 @@ export async function GET(
       headers: { ...headers, "X-Cache": "MISS" },
     });
   } catch (error) {
-    return handleApiError(error);
+    return handleRouteError(error, {
+      request,
+      method: "GET",
+      path: "/api/rooms/[redacted]",
+      startTime,
+    });
   }
 }
