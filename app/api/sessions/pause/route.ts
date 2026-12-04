@@ -14,7 +14,7 @@ import {
   rateLimiters,
   withRateLimit,
 } from "@/app/lib/rate-limit";
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 
 export async function POST(request: NextRequest) {
   const startTime = Date.now();
@@ -78,22 +78,33 @@ export async function POST(request: NextRequest) {
       select: { room: { select: { code: true } } },
     });
 
-    await Promise.all([
-      triggerRoomEvents(
-        memberships.map((member) => ({
-          channel: roomChannel(member.room.code),
-          name: "session-paused",
-          data: {
-            userId: user.id,
-            userName: user.name,
-            pausedAt: now,
-          },
-        }))
-      ),
-      ...memberships.map((member) =>
+    const roomEvents = memberships.map((member) => ({
+      channel: roomChannel(member.room.code),
+      name: "session-paused",
+      data: {
+        userId: user.id,
+        userName: user.name,
+        pausedAt: now,
+      },
+    }));
+
+    await Promise.all(
+      memberships.map((member) =>
         cache.del(cacheKeys.roomActive(member.room.code))
-      ),
-    ]);
+      )
+    );
+
+    after(async () => {
+      try {
+        await triggerRoomEvents(roomEvents);
+      } catch (error) {
+        logger.error(
+          "Pusher room fan-out failed",
+          error instanceof Error ? error : new Error(String(error)),
+          { endpoint: "/api/sessions/pause" }
+        );
+      }
+    });
 
     const elapsed = Date.now() - startTime;
     logger.apiResponse("POST", "/api/sessions/pause", 200, elapsed);
