@@ -24,6 +24,7 @@ import { Button } from "@/components/ui/button";
 import { CustomiseDrawer } from "@/app/components/CustomiseDrawer";
 import { NavStreakChip } from "@/app/components/NavStreakChip";
 import { UserAvatarMenu } from "@/app/components/UserAvatarMenu";
+import { clearStatsQueryCache } from "@/app/components/stats/useStatsQuery";
 import {
   DEFAULT_SETTINGS,
   clearSettings,
@@ -35,6 +36,8 @@ import {
   SettingsContext,
   SettingsUpdateContext,
 } from "@/app/lib/settings-context";
+import { clearStatsCache } from "@/app/lib/stats-client";
+import { clearClientCache } from "@/lib/client-cache";
 import { cn } from "@/lib/utils";
 
 const NAV = [
@@ -61,6 +64,7 @@ const CANVAS_PILL =
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { data: session, status } = useSession();
+  const userId = session?.user?.id ?? null;
   const roomsCanvas = pathname.startsWith("/rooms");
   const statsCanvas = pathname.startsWith("/stats");
   const canvas = pathname === "/dashboard" || roomsCanvas || statsCanvas;
@@ -75,6 +79,13 @@ export function AppShell({ children }: { children: ReactNode }) {
     const id = setTimeout(() => setSettings(loadSettings()), 0);
     return () => clearTimeout(id);
   }, []);
+
+  useEffect(() => {
+    // A different user (or a sign-out) must not inherit cached data.
+    clearClientCache();
+    clearStatsCache();
+    clearStatsQueryCache();
+  }, [userId]);
 
   const isActive = (href: string) =>
     pathname === href || pathname.startsWith(`${href}/`);
@@ -113,7 +124,11 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const renderAccount = (compact = false) =>
     status === "loading" ? null : session?.user ? (
-      <UserAvatarMenu compact={compact} onDark={canvas} />
+      <UserAvatarMenu
+        key={session.user.id ?? "user"}
+        compact={compact}
+        onDark={canvas}
+      />
     ) : (
       <Button
         size="sm"
@@ -259,7 +274,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </nav>
 
           <div className="flex items-center gap-2">
-            {canvas ? <NavStreakChip /> : null}
+            {canvas && status === "authenticated" ? <NavStreakChip /> : null}
             {renderCustomise()}
             <ThemeToggle
               className={cn(canvas && `${CANVAS_MUTED} ${CANVAS_HOVER}`)}
@@ -313,6 +328,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <main
         id="main"
+        key={userId ?? "guest"}
         className="mx-auto w-full max-w-[1760px] px-[clamp(20px,3vw,48px)] pb-28 pt-4 md:pb-12 md:pt-8"
       >
         {children}

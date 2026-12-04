@@ -32,9 +32,10 @@ export function formatTrend(value: number | null) {
 
 export function formatClock(minutes: number | null) {
   if (minutes === null || !Number.isFinite(minutes)) return "—";
-  const normalised = ((minutes % 1440) + 1440) % 1440;
+  const totalMinutes = Math.round(minutes);
+  const normalised = ((totalMinutes % 1440) + 1440) % 1440;
   const hour24 = Math.floor(normalised / 60);
-  const minute = Math.round(normalised % 60);
+  const minute = normalised % 60;
   const suffix = hour24 >= 12 ? "PM" : "AM";
   const hour12 = hour24 % 12 || 12;
   return `${hour12}:${String(minute).padStart(2, "0")} ${suffix}`;

@@ -13,12 +13,22 @@ export const rateLimiters = {
   }),
 
   // NextAuth POST only: 120/min per IP (a shared campus NAT must not lock out
-  // a whole cohort). GET session polling is never limited.
+  // a whole cohort). GET is guarded by ipGuard below.
   authIp: new Ratelimit({
     redis,
     limiter: Ratelimit.slidingWindow(120, "1 m"),
     analytics: true,
     prefix: "@upstash/ratelimit/auth-ip",
+  }),
+
+  // Pre-auth guard for routes that resolve a session. It runs before
+  // getRequestSession so invalid cookies cannot trigger database lookups.
+  // Kept high for shared campus NAT; per-route budgets still apply.
+  ipGuard: new Ratelimit({
+    redis,
+    limiter: Ratelimit.slidingWindow(600, "1 m"),
+    analytics: true,
+    prefix: "@upstash/ratelimit/ip-guard",
   }),
 
   write: new Ratelimit({
@@ -98,6 +108,23 @@ function secondsUntil(reset: number): string {
   return String(Math.max(1, Math.ceil((reset - Date.now()) / 1000)));
 }
 
+function rateLimitHeaders(result: {
+  success: boolean;
+  limit: number;
+  reset: number;
+  remaining: number;
+}): Record<string, string> {
+  const headers: Record<string, string> = {
+    "X-RateLimit-Limit": result.limit.toString(),
+    "X-RateLimit-Remaining": result.remaining.toString(),
+    "X-RateLimit-Reset": new Date(result.reset).toISOString(),
+  };
+  if (!result.success) {
+    headers["Retry-After"] = secondsUntil(result.reset);
+  }
+  return headers;
+}
+
 export async function getClientIdentifier(
   request: NextRequest
 ): Promise<string> {
@@ -132,26 +159,44 @@ export async function withRateLimit(
   limiter: Ratelimit,
   options: { failClosed?: boolean; identifier?: string } = {}
 ): Promise<RateLimitOutcome> {
-  const identifier =
-    options.identifier ?? (await getClientIdentifier(request));
+  let identifier: string;
 
-  try {
-    const { success, limit, reset, remaining } = await limiter.limit(identifier);
-
-    const headers: Record<string, string> = {
-      "X-RateLimit-Limit": limit.toString(),
-      "X-RateLimit-Remaining": remaining.toString(),
-      "X-RateLimit-Reset": new Date(reset).toISOString(),
-    };
-    if (!success) {
-      headers["Retry-After"] = secondsUntil(reset);
+  if (options.identifier) {
+    identifier = options.identifier;
+  } else {
+    // Resolve the IP and apply the guard before getClientIdentifier(), which
+    // would otherwise perform a database-backed session lookup.
+    const ipIdentifier = `ip:${getClientIp(request)}`;
+    try {
+      const guard = await rateLimiters.ipGuard.limit(ipIdentifier);
+      if (!guard.success) {
+        return {
+          success: false,
+          unavailable: false,
+          degraded: false,
+          headers: rateLimitHeaders(guard),
+          identifier: ipIdentifier,
+        };
+      }
+    } catch (error) {
+      logger.warn("IP rate limiter unavailable", {
+        identifier: ipIdentifier,
+        error: error instanceof Error ? error.message : String(error),
+      });
+      // Fail open and let the route's own limiter apply its outage policy.
     }
 
+    identifier = await getClientIdentifier(request);
+  }
+
+  try {
+    const result = await limiter.limit(identifier);
+
     return {
-      success,
+      success: result.success,
       unavailable: false,
       degraded: false,
-      headers,
+      headers: rateLimitHeaders(result),
       identifier,
     };
   } catch (error) {

@@ -68,7 +68,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(data, {
       headers: {
         ...headers,
-        "Cache-Control": "private, max-age=0, must-revalidate",
+        "Cache-Control": "private, no-store",
+        Vary: "Cookie",
       },
     });
   } catch (error) {

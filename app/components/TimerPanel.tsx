@@ -19,6 +19,7 @@ import { cachedJson } from "@/lib/client-cache";
 import { formatDuration } from "@/lib/format-duration";
 import {
   clearSessionHandoff,
+  markSessionHandoff,
   takeSessionHandoff,
   type SessionHandoff,
 } from "@/lib/session-handoff";
@@ -78,35 +79,57 @@ export function TimerPanel({ variant = "page" }: { variant?: "page" | "card" }) 
 
       let label = formatDuration(handoff.elapsed);
 
+      const restoreHandoff = () => {
+        if (userStartedRef.current) {
+          clearSessionHandoff();
+          return;
+        }
+        // Re-arm the marker for a retry; reset the in-memory copy so a later
+        // mount reads the freshly written value from sessionStorage.
+        clearSessionHandoff();
+        markSessionHandoff(handoff.elapsed, handoff.startedAt);
+        toast.error("Could not confirm the previous session was saved", {
+          description:
+            "The save could not be confirmed. Reload the page to try again.",
+        });
+      };
+
       try {
         const response = await fetch("/api/sessions/active");
-        if (response.ok) {
-          const data = await response.json();
-          const session = data.activeSession;
+        if (!response.ok) {
+          restoreHandoff();
+          return;
+        }
 
-          if (session) {
-            const serverStartedAt = new Date(session.startedAt).getTime();
-            const sameSession =
-              handoff.startedAt === null ||
-              Math.abs(serverStartedAt - handoff.startedAt) < 15_000;
+        const data = await response.json();
+        const session = data.activeSession;
 
-            // Someone already started a new session: never touch it.
-            if (!sameSession || userStartedRef.current) {
-              clearSessionHandoff();
-              return;
-            }
+        if (session) {
+          const serverStartedAt = new Date(session.startedAt).getTime();
+          const sameSession =
+            handoff.startedAt === null ||
+            Math.abs(serverStartedAt - handoff.startedAt) < 15_000;
 
-            const stop = await fetch("/api/sessions/stop", { method: "POST" });
-            if (stop.ok) {
-              const saved = await stop.json().catch(() => null);
-              if (typeof saved?.duration === "number") {
-                label = formatDuration(saved.duration);
-              }
-            }
+          // Someone already started a new session: never touch it.
+          if (!sameSession || userStartedRef.current) {
+            clearSessionHandoff();
+            return;
+          }
+
+          const stop = await fetch("/api/sessions/stop", { method: "POST" });
+          if (!stop.ok) {
+            restoreHandoff();
+            return;
+          }
+
+          const saved = await stop.json().catch(() => null);
+          if (typeof saved?.duration === "number") {
+            label = formatDuration(saved.duration);
           }
         }
       } catch {
-        // Offline or rate limited: the beacon was still the best effort.
+        restoreHandoff();
+        return;
       }
 
       if (userStartedRef.current) {
@@ -171,6 +194,11 @@ export function TimerPanel({ variant = "page" }: { variant?: "page" | "card" }) 
   const handleStartClick = () => {
     userStartedRef.current = true;
     setStartedByUser(true);
+  };
+
+  const handleStartFailed = () => {
+    userStartedRef.current = false;
+    setStartedByUser(false);
   };
 
   const handleComplete = () => {
@@ -247,6 +275,7 @@ export function TimerPanel({ variant = "page" }: { variant?: "page" | "card" }) 
         onComplete={handleComplete}
         subject={subject}
         autoStart
+        onStartFailed={handleStartFailed}
         pomodoroMinutes={pomodoroMinutes}
         modeSlot={modePills}
         subjectSlot={subjectPill}

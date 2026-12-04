@@ -13,6 +13,9 @@ const TTL_MS = 60_000;
 
 const cache = new Map<string, { at: number; data: StatsPagePayload }>();
 const inflight = new Map<string, Promise<StatsPagePayload | null>>();
+// Bumped on clear: requests that were already in flight for the previous user
+// must not repopulate the cache.
+let generation = 0;
 
 function urlFor(
   range: StatsRange,
@@ -62,17 +65,27 @@ function prefetch(
   const key = `${range}|${anchor}|${timeZone}|${threshold}`;
   if (readCache(key) || inflight.has(key)) return;
 
+  const requestGeneration = generation;
   const request = fetchStats(range, anchor, timeZone, threshold)
     .then((data) => {
-      if (data) cache.set(key, { at: Date.now(), data });
+      if (data && generation === requestGeneration) {
+        cache.set(key, { at: Date.now(), data });
+      }
       return data;
     })
     .catch(() => null)
     .finally(() => {
-      inflight.delete(key);
+      if (inflight.get(key) === request) inflight.delete(key);
     });
 
   inflight.set(key, request);
+}
+
+/** Drops the stats page cache and invalidates any request still in flight. */
+export function clearStatsQueryCache() {
+  cache.clear();
+  inflight.clear();
+  generation += 1;
 }
 
 export function useStatsQuery(
@@ -129,13 +142,14 @@ export function useStatsQuery(
 
     let cancelled = false;
     const controller = new AbortController();
+    const requestGeneration = generation;
     setError(null);
     setLoading((current) => (data ? current : true));
     setFetching(true);
 
     fetchStats(range, anchor, timeZone, thresholdHours, controller.signal)
       .then((result) => {
-        if (cancelled) return;
+        if (cancelled || generation !== requestGeneration) return;
         if (!result) {
           setError("Could not load your stats.");
           return;
@@ -158,7 +172,13 @@ export function useStatsQuery(
         }
       })
       .catch((reason) => {
-        if (cancelled || reason?.name === "AbortError") return;
+        if (
+          cancelled ||
+          generation !== requestGeneration ||
+          reason?.name === "AbortError"
+        ) {
+          return;
+        }
         setError("Could not load your stats.");
       })
       .finally(() => {
@@ -179,8 +199,7 @@ export function useStatsQuery(
   useEffect(() => {
     if (!enabled) return;
     const onSessionChanged = () => {
-      cache.clear();
-      inflight.clear();
+      clearStatsQueryCache();
       setNonce((value) => value + 1);
     };
     window.addEventListener("kraked:session-changed", onSessionChanged);

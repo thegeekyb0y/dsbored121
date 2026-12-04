@@ -21,13 +21,14 @@ export function UserAvatarMenu({
   const [isOpen, setIsOpen] = useState(false);
   const [avatarId, setAvatarId] = useState<string | null>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const userId = session?.user?.id;
 
   useEffect(() => {
-    if (!session?.user?.email) return;
+    if (!userId) return;
 
     let cancelled = false;
     cachedJson<{ user?: { avatarId?: string } }>(
-      "profile",
+      `profile:${userId}`,
       "/api/user/profile",
       60_000
     ).then((data) => {
@@ -37,7 +38,7 @@ export function UserAvatarMenu({
     return () => {
       cancelled = true;
     };
-  }, [session]);
+  }, [userId]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {

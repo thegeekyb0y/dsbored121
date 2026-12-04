@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { toast } from "sonner";
 import useStopwatch from "@/app/hooks/useStopwatch";
 import { useTimer } from "@/app/hooks/useTimer";
 import { RefreshSessionDialog } from "@/app/components/RefreshSessionDialog";
@@ -28,11 +29,15 @@ interface UnifiedTimerProps {
   initialStartedAt?: string;
   /** Start the stopwatch on mount (restored session). */
   initialRunning?: boolean;
-  /** The user just pressed Start: begin now, without waiting for the server. */
+  /** The user just pressed Start: begin on mount instead of waiting for a click. */
   autoStart?: boolean;
+  /** The authenticated start request failed; let the parent unlock the idle UI. */
+  onStartFailed?: () => void;
   /** Pomodoro focus length. */
   pomodoroMinutes?: number;
 }
+
+type SessionAction = "start" | "pause" | "resume" | "stop";
 
 export default function UnifiedTimer({
   mode,
@@ -46,10 +51,11 @@ export default function UnifiedTimer({
   initialStartedAt,
   initialRunning = false,
   autoStart = false,
+  onStartFailed,
   pomodoroMinutes = 25,
 }: UnifiedTimerProps) {
   const [sessionActive, setSessionActive] = useState(
-    Boolean(initialRunning) || initialElapsed > 0 || autoStart
+    Boolean(initialRunning) || initialElapsed > 0
   );
   // Clock time the session began. Stored rather than derived from Date.now()
   // during render, so the "since" label stays put while a session is paused.
@@ -68,6 +74,7 @@ export default function UnifiedTimer({
   const seededRef = useRef(false);
   const autoStartedRef = useRef(false);
   const handedOffRef = useRef(false);
+  const mutationInFlightRef = useRef(false);
   const elapsedRef = useRef(0);
   const startedAtRef = useRef<number | null>(sessionStartedAt);
   const handleStartRef = useRef<() => Promise<void>>(async () => {});
@@ -75,6 +82,18 @@ export default function UnifiedTimer({
 
   const { formattedTime, isRunning, startTimer, pauseTimer, resetTimer } =
     mode === "focus" ? stopwatch : pomodoro;
+
+  const showSessionError = (action: SessionAction, status?: number) => {
+    const description =
+      status === 401
+        ? "Your sign-in expired. Sign in again, then retry."
+        : status === 429
+          ? "Too many requests. Wait a moment, then retry."
+          : action === "stop"
+            ? "Your session is still active. Check your connection and retry."
+            : "Your timer was not changed. Check your connection and retry.";
+    toast.error(`Could not ${action} the session.`, { description });
+  };
 
   // A restored session starts counting on mount, without a round-trip.
   useEffect(() => {
@@ -89,77 +108,153 @@ export default function UnifiedTimer({
       : pomodoro.timeLeft === pomodoro.initialDuration;
 
   const handlePause = async () => {
-    pauseTimer();
-    setSessionActive(true);
-    invalidateCache("active-session");
-    if (isGuest) return;
+    if (isGuest) {
+      pauseTimer();
+      setSessionActive(true);
+      return;
+    }
+    if (mutationInFlightRef.current) return;
+    mutationInFlightRef.current = true;
+
     try {
-      await fetch("/api/sessions/pause", { method: "POST", keepalive: true });
-    } catch (error) {
-      console.error("Failed to pause session:", error);
+      const response = await fetch("/api/sessions/pause", {
+        method: "POST",
+        keepalive: true,
+      });
+      if (!response.ok) {
+        showSessionError("pause", response.status);
+        return;
+      }
+      pauseTimer();
+      setSessionActive(true);
+      invalidateCache("active-session");
+    } catch {
+      showSessionError("pause");
+    } finally {
+      mutationInFlightRef.current = false;
     }
   };
 
   const handleResume = async () => {
-    startTimer();
-    setSessionActive(true);
-    invalidateCache("active-session");
-    if (isGuest) return;
+    if (isGuest) {
+      startTimer();
+      setSessionActive(true);
+      return;
+    }
+    if (mutationInFlightRef.current) return;
+    mutationInFlightRef.current = true;
+
     try {
-      await fetch("/api/sessions/resume", { method: "POST", keepalive: true });
-    } catch (error) {
-      console.error("Failed to resume session:", error);
+      const response = await fetch("/api/sessions/resume", {
+        method: "POST",
+        keepalive: true,
+      });
+      if (!response.ok) {
+        showSessionError("resume", response.status);
+        return;
+      }
+      startTimer();
+      setSessionActive(true);
+      invalidateCache("active-session");
+    } catch {
+      showSessionError("resume");
+    } finally {
+      mutationInFlightRef.current = false;
     }
   };
 
   const handleStop = async () => {
-    pauseTimer();
-    setRefreshPromptOpen(false);
     const durationToSave =
       mode === "focus"
         ? stopwatch.elapsedSeconds
         : pomodoro.initialDuration - pomodoro.timeLeft;
 
-    if (mode === "pomodoro") {
-      completionCalledRef.current = true;
+    if (isGuest) {
+      pauseTimer();
+      setRefreshPromptOpen(false);
+      if (mode === "pomodoro") {
+        completionCalledRef.current = true;
+      }
+      setSessionActive(false);
+      setSessionStartedAt(null);
+      onComplete(durationToSave);
+      resetTimer();
+      invalidateCache("active-session");
+      return;
     }
+    if (mutationInFlightRef.current) return;
+    mutationInFlightRef.current = true;
+    setRefreshPromptOpen(false);
 
-    // Return to idle immediately. The save below is a background sync; the
-    // session-changed event fires once the server has actually stored it.
-    setSessionActive(false);
-    setSessionStartedAt(null);
-    onComplete(durationToSave);
-    resetTimer();
-    invalidateCache("active-session");
-
-    if (isGuest) return;
     try {
-      await fetch("/api/sessions/stop", { method: "POST", keepalive: true });
-    } catch (error) {
-      console.error("Failed to stop session:", error);
+      const response = await fetch("/api/sessions/stop", {
+        method: "POST",
+        keepalive: true,
+      });
+      if (!response.ok) {
+        showSessionError("stop", response.status);
+        return;
+      }
+      pauseTimer();
+      if (mode === "pomodoro") {
+        completionCalledRef.current = true;
+      }
+      setSessionActive(false);
+      setSessionStartedAt(null);
+      onComplete(durationToSave);
+      resetTimer();
+      invalidateCache("active-session");
+      window.dispatchEvent(new Event("kraked:session-changed"));
+    } catch {
+      showSessionError("stop");
+    } finally {
+      mutationInFlightRef.current = false;
     }
-    window.dispatchEvent(new Event("kraked:session-changed"));
   };
 
   const handleStart = async () => {
-    startTimer();
-    setSessionActive(true);
-    setSessionStartedAt(Date.now());
-    if (isGuest) return;
+    if (isGuest) {
+      startTimer();
+      setSessionActive(true);
+      setSessionStartedAt(Date.now());
+      return;
+    }
+    if (mutationInFlightRef.current) return;
+    mutationInFlightRef.current = true;
+    // Paint the timer immediately, but keep sessionActive false until the
+    // server confirms so pagehide cannot save a session that was never created.
     // Invalidate before the request lands so a concurrent read cannot cache
     // the idle state that is about to change.
     invalidateCache("active-session");
+    startTimer();
+    setSessionStartedAt(Date.now());
+
     try {
-      await fetch("/api/sessions/start", {
+      const response = await fetch("/api/sessions/start", {
         keepalive: true,
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ tag: subject.trim() || NO_SUBJECT_LABEL }),
       });
-    } catch (error) {
-      console.error("Failed to start session:", error);
+      if (!response.ok) {
+        pauseTimer();
+        resetTimer();
+        setSessionStartedAt(null);
+        showSessionError("start", response.status);
+        onStartFailed?.();
+        return;
+      }
+      setSessionActive(true);
+      window.dispatchEvent(new Event("kraked:session-changed"));
+    } catch {
+      pauseTimer();
+      resetTimer();
+      setSessionStartedAt(null);
+      showSessionError("start");
+      onStartFailed?.();
+    } finally {
+      mutationInFlightRef.current = false;
     }
-    window.dispatchEvent(new Event("kraked:session-changed"));
   };
 
   // Keep the latest callbacks reachable from effects without re-running them.
@@ -168,7 +263,7 @@ export default function UnifiedTimer({
     handleStopRef.current = handleStop;
   });
 
-  // The user pressed Start before this card mounted: begin immediately.
+  // The user pressed Start before this card mounted: begin on mount.
   useEffect(() => {
     if (!autoStart || isGuest || autoStartedRef.current) return;
     autoStartedRef.current = true;

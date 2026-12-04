@@ -30,6 +30,12 @@ export async function GET(request: NextRequest) {
       throw new UnauthorizedError();
     }
 
+    const responseHeaders = {
+      ...headers,
+      "Cache-Control": "private, no-store",
+      Vary: "Cookie",
+    };
+
     const cacheKey = cacheKeys.userProfileSelf(session.user.id);
     const cached = await cache.get(cacheKey);
 
@@ -38,7 +44,7 @@ export async function GET(request: NextRequest) {
       logger.apiResponse("GET", "/api/user/profile", 200, elapsed);
       return NextResponse.json(
         { user: cached },
-        { headers: { ...headers, "X-Cache": "HIT" } }
+        { headers: { ...responseHeaders, "X-Cache": "HIT" } }
       );
     }
 
@@ -59,7 +65,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(
       { user },
-      { headers: { ...headers, "X-Cache": "MISS" } }
+      { headers: { ...responseHeaders, "X-Cache": "MISS" } }
     );
   } catch (error) {
     return handleApiError(error);
@@ -129,7 +135,16 @@ export async function PATCH(request: NextRequest) {
     const elapsed = Date.now() - startTime;
     logger.apiResponse("PATCH", "/api/user/profile", 200, elapsed);
 
-    return NextResponse.json({ success: true, user: updatedUser }, { headers });
+    return NextResponse.json(
+      { success: true, user: updatedUser },
+      {
+        headers: {
+          ...headers,
+          "Cache-Control": "private, no-store",
+          Vary: "Cookie",
+        },
+      }
+    );
   } catch (error) {
     return handleApiError(error);
   }
