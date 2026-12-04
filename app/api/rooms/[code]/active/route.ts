@@ -1,8 +1,9 @@
 import { getRequestSession } from "@/app/lib/request-session";
 import { cache, cacheKeys } from "@/app/lib/cache";
-import { handleApiError, NotFoundError, UnauthorizedError } from "@/app/lib/errors";
+import { handleApiError, UnauthorizedError } from "@/app/lib/errors";
 import { logger } from "@/app/lib/logger";
 import prisma from "@/app/lib/prisma";
+import { requireRoomMember } from "@/app/lib/room-access";
 import {
   createRateLimitResponse,
   rateLimiters,
@@ -35,39 +36,40 @@ export async function GET(
       throw new UnauthorizedError();
     }
 
-    const cacheKey = cacheKeys.roomActive(code);
+    // Authorize before reading the room-wide cache: a warm entry must never
+    // bypass the membership check.
+    const access = await requireRoomMember(session.user.id, code);
+
+    const responseHeaders = {
+      ...headers,
+      "Cache-Control": "private, no-store",
+      Vary: "Cookie",
+    };
+
+    const cacheKey = cacheKeys.roomActive(access.roomCode);
     const cached = await cache.get(cacheKey);
 
     if (cached) {
       const elapsed = Date.now() - startTime;
       logger.apiResponse("GET", `/api/rooms/${code}/active`, 200, elapsed);
       return NextResponse.json(cached, {
-        headers: { ...headers, "X-Cache": "HIT" },
+        headers: { ...responseHeaders, "X-Cache": "HIT" },
       });
     }
 
-    // Membership check and the member list in one query.
-    const room = await prisma.room.findFirst({
-      where: {
-        code,
-        members: { some: { userId: session.user.id } },
-      },
-      select: {
-        id: true,
-        members: { select: { userId: true } },
-      },
+    // The membership query already authorized this room; reuse its id to load
+    // the member list without a second code/membership lookup.
+    const members = await prisma.roomMember.findMany({
+      where: { roomId: access.roomId },
+      select: { userId: true },
     });
 
-    if (!room) {
-      throw new NotFoundError("Room");
-    }
-
-    const userIds = room.members.map((member) => member.userId);
+    const userIds = members.map((member) => member.userId);
 
     if (userIds.length === 0) {
       return NextResponse.json(
         { activeSessions: [], studyDurationToday: {} },
-        { headers }
+        { headers: responseHeaders }
       );
     }
 
@@ -117,7 +119,7 @@ export async function GET(
     logger.apiResponse("GET", `/api/rooms/${code}/active`, 200, elapsed);
 
     return NextResponse.json(result, {
-      headers: { ...headers, "X-Cache": "MISS" },
+      headers: { ...responseHeaders, "X-Cache": "MISS" },
     });
   } catch (error) {
     return handleApiError(error);

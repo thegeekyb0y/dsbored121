@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
   try {
     const { success, headers, identifier } = await withRateLimit(
       request,
-      rateLimiters.write
+      rateLimiters.read
     );
     logger.apiRequest("GET", "/api/sessions/stats", identifier);
 
@@ -41,6 +41,12 @@ export async function GET(request: NextRequest) {
       throw new NotFoundError("User");
     }
 
+    const responseHeaders = {
+      ...headers,
+      "Cache-Control": "private, no-store",
+      Vary: "Cookie",
+    };
+
     const cacheKey = cacheKeys.userStats(user.id);
     const cachedStats = await cache.get(cacheKey);
 
@@ -48,7 +54,7 @@ export async function GET(request: NextRequest) {
       const elapsed = Date.now() - startTime;
       logger.apiResponse("GET", "/api/sessions/stats", 200, elapsed);
       return NextResponse.json(cachedStats, {
-        headers: { ...headers, "X-Cache": "HIT" },
+        headers: { ...responseHeaders, "X-Cache": "HIT" },
       });
     }
 
@@ -278,7 +284,7 @@ export async function GET(request: NextRequest) {
     logger.apiResponse("GET", "/api/sessions/stats", 200, elapsed);
 
     return NextResponse.json(statsData, {
-      headers: { ...headers, "X-Cache": "MISS" },
+      headers: { ...responseHeaders, "X-Cache": "MISS" },
     });
   } catch (error) {
     return handleApiError(error);
