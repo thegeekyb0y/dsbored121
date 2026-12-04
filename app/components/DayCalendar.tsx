@@ -201,9 +201,16 @@ export function DayCalendar() {
       controller = next;
 
       try {
-        const response = await fetch(`/api/sessions/day?days=${WINDOW_DAYS}`, {
-          signal: next.signal,
-        });
+        const timeZone =
+          Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+        const response = await fetch(
+          `/api/sessions/day?days=${WINDOW_DAYS}&tz=${encodeURIComponent(
+            timeZone
+          )}`,
+          {
+            signal: next.signal,
+          }
+        );
         if (!response.ok) return;
         const data = await response.json();
         if (!cancelled) {

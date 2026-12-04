@@ -6,8 +6,21 @@ import { LastSevenDays } from "@/app/components/LastSevenDays";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StreakCard } from "@/app/components/StreakCard";
 import { useSettings } from "@/app/lib/settings-context";
-import type { StatsPayload } from "@/app/lib/stats";
+import type {
+  ActivityPoint,
+  DayPoint,
+  StatsPagePayload,
+} from "@/app/lib/stats";
 import { getStats, invalidateStats } from "@/app/lib/stats-client";
+
+const weekdayFormatter = new Intl.DateTimeFormat("en-US", {
+  weekday: "short",
+  timeZone: "UTC",
+});
+
+function shortWeekday(dateKey: string) {
+  return weekdayFormatter.format(new Date(`${dateKey}T00:00:00Z`));
+}
 
 function RailSkeleton() {
   return (
@@ -67,25 +80,25 @@ function RailSkeleton() {
 /** Both rail cards share one stats request. */
 export function DashboardRail() {
   const { goalHours } = useSettings();
-  const [data, setData] = useState<StatsPayload | null>(null);
+  const [data, setData] = useState<StatsPagePayload | null>(null);
 
   useEffect(() => {
     let cancelled = false;
 
     getStats().then((stats) => {
-      if (!cancelled) setData(stats);
+      if (!cancelled && stats) setData(stats);
     });
 
     const onFocus = () => {
       getStats().then((stats) => {
-        if (!cancelled) setData(stats);
+        if (!cancelled && stats) setData(stats);
       });
     };
 
     const onSessionChanged = () => {
       invalidateStats();
       getStats().then((stats) => {
-        if (!cancelled) setData(stats);
+        if (!cancelled && stats) setData(stats);
       });
     };
 
@@ -100,20 +113,30 @@ export function DashboardRail() {
 
   if (!data) return <RailSkeleton />;
 
-  const days = data.dailyData ?? [];
+  const last14 = data.streak.last14;
+  const days: DayPoint[] = last14.slice(-7).map((entry) => ({
+    date: entry.date,
+    day: shortWeekday(entry.date),
+    minutes: Math.floor(entry.seconds / 60),
+    seconds: entry.seconds,
+  }));
+  const monthActivity: ActivityPoint[] = last14.map((entry) => ({
+    date: entry.date,
+    minutes: Math.floor(entry.seconds / 60),
+  }));
 
   return (
     <div className="flex flex-col gap-6">
       <StreakCard
         days={days}
-        streak={data.insights?.currentStreak ?? 0}
-        best={data.insights?.longestStreak ?? 0}
+        streak={data.streak.current}
+        best={data.streak.best}
         goalHours={goalHours}
       />
       <LastSevenDays
         days={days}
-        sessions={data.week?.sessionCount ?? 0}
-        monthActivity={data.monthActivity ?? []}
+        sessions={data.kpis.week.sessions}
+        monthActivity={monthActivity}
       />
     </div>
   );

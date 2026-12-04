@@ -153,7 +153,11 @@ export default function RoomPage() {
     activeInFlightRef.current = true;
 
     try {
-      const response = await fetch(`/api/rooms/${code}/active`);
+      const timeZone =
+        Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+      const response = await fetch(
+        `/api/rooms/${code}/active?tz=${encodeURIComponent(timeZone)}`
+      );
       if (!response.ok) return;
 
       const data = await response.json();

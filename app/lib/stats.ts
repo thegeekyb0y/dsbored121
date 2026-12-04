@@ -10,19 +10,6 @@ export interface ActivityPoint {
   minutes: number;
 }
 
-/** Shape used by the dashboard rail and the nav streak chip. */
-export interface StatsPayload {
-  today?: { totalMinutes: number; sessionCount: number };
-  week?: { totalMinutes: number; sessionCount: number };
-  dailyData?: DayPoint[];
-  monthActivity?: ActivityPoint[];
-  insights?: {
-    currentStreak?: number;
-    longestStreak?: number;
-    mostStudiedSubject?: string;
-  };
-}
-
 import type { StatsRange } from "@/app/lib/stats-range";
 
 export type StatsTrend = number | null;
